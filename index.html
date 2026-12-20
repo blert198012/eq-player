@@ -155,6 +155,11 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
 .plbtns .warn{background:#5a1f12;color:#ffb59a}
 #plView[hidden],#libHome[hidden]{display:none}
 .yton .graph,.yton .knobs{opacity:.35}
+.link{color:var(--or);text-decoration:underline;padding:6px 0;font-size:14px}
+.steps{margin:0 6px 12px;padding-left:22px;line-height:1.5}
+.steps li{margin-bottom:10px}
+.steps-link{margin:0 6px 12px;overflow-wrap:anywhere}
+.steps-link a{color:var(--or)}
 .toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);background:#2b2b2b;padding:10px 18px;border-radius:20px;font-size:14px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:0s!important}}
@@ -200,7 +205,7 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
     <button class="pill" id="presetsBtn">PRESETS</button>
     <button class="pill" id="saveBtn">SAVE</button>
   </div>
-  <p class="eqnote" id="eqNote" hidden>This song is playing in YouTube’s player, which the EQ can’t reach. Songs from the Audius and Apple tabs go through the EQ.</p>
+  <div class="eqnote" id="eqNote" hidden>This song plays in YouTube’s player, which the EQ can’t reach by itself. <button class="link" id="ytHelpBtn">Turn on EQ for YouTube</button></div>
   <div class="hd"><h2>EQUALIZER</h2><button class="tog" id="eqTog" role="switch" aria-checked="true" aria-label="Equalizer on"></button></div>
   <div class="sub"><div><small id="presetName">Custom</small><span>AUTO HEADROOM</span></div><button class="tog" id="hrTog" role="switch" aria-checked="true" aria-label="Auto headroom (prevents distortion)"></button></div>
   <div class="graph" id="graph">
@@ -263,6 +268,21 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
     <input id="renName" maxlength="40" autocomplete="off" aria-label="Playlist name">
     <div class="acts"><button type="button" id="renCancel">Cancel</button><button type="submit" class="go">Save</button></div>
   </form>
+</div>
+
+<!-- YOUTUBE EQ HELP -->
+<div class="scrim" id="ytHelp" hidden>
+  <div class="sheet" role="dialog" aria-label="Turn on EQ for YouTube">
+    <h3>EQ for YouTube songs <button class="ib" id="ytHelpClose" aria-label="Close">✕</button></h3>
+    <ol class="steps">
+      <li>Install the free <b>Userscripts</b> app from the App Store.</li>
+      <li>Open <b>Settings → Apps → Safari → Extensions → Userscripts</b>, turn it on, and set <b>All Websites</b> to <b>Allow</b>.</li>
+      <li>In Safari, open the script link below, tap the <b>aA</b> (or puzzle) button in the address bar → <b>Userscripts</b> → <b>Install</b>.</li>
+      <li>Use EQ Player in a <b>Safari tab</b> (Safari extensions don’t run in Home Screen apps). Play a YouTube song and tap the video once.</li>
+    </ol>
+    <p class="steps-link">Script link:<br><a href="https://raw.githubusercontent.com/blert198012/eq-player/main/eq-youtube.user.js" target="_blank" rel="noopener">raw.githubusercontent.com/blert198012/eq-player/main/eq-youtube.user.js</a></p>
+    <p class="addSong" style="white-space:normal">When it’s working, the player bar says “YouTube player · EQ on”. If it says the EQ can’t reach the video, YouTube is streaming that video in a way iPhone won’t let any page process.</p>
+  </div>
 </div>
 
 <!-- SAVE SHEET -->
@@ -336,16 +356,20 @@ function ensureCtx() {
   if (ctx.state !== 'running') ctx.resume().catch(()=>{});
 }
 
+function eqValues() {
+  const g = S.eqOn ? gains().slice() : [0, 0, 0, 0, 0, 0, 0, 0];
+  const bass = S.bassOn ? S.bass * 15 : 0, treble = S.bassOn ? S.treble * 12 : 0;
+  const peak = Math.max(0, ...g) + Math.max(bass, treble) * 0.6;
+  return {g, bass, treble, pre: S.hr ? -peak * 0.55 : 0};
+}
 function apply() {
+  if (typeof sendYtEq === 'function') sendYtEq();
   if (!ctx) return;
-  const t = ctx.currentTime, g = gains();
-  nodes.forEach((b, i) => b.gain.setTargetAtTime(S.eqOn ? g[i] : 0, t, 0.03));
-  const bd = S.bassOn ? S.bass * 15 : 0, td = S.bassOn ? S.treble * 12 : 0;
-  bassF.gain.setTargetAtTime(bd, t, 0.03);
-  trebF.gain.setTargetAtTime(td, t, 0.03);
-  const peak = Math.max(0, ...(S.eqOn ? g : [0]).map(x => x)) + Math.max(bd, td) * 0.6;
-  const db = S.hr ? -peak * 0.55 : 0;
-  pre.gain.setTargetAtTime(Math.pow(10, db / 20), t, 0.05);
+  const t = ctx.currentTime, v = eqValues();
+  nodes.forEach((b, i) => b.gain.setTargetAtTime(v.g[i], t, 0.03));
+  bassF.gain.setTargetAtTime(v.bass, t, 0.03);
+  trebF.gain.setTargetAtTime(v.treble, t, 0.03);
+  pre.gain.setTargetAtTime(Math.pow(10, v.pre / 20), t, 0.05);
 }
 
 /* ---------- sources ---------- */
@@ -499,6 +523,31 @@ const P = {
 function stopAll() { fx.pause(); raw.pause(); try { yt?.pauseVideo?.(); } catch {} }
 function setEqNote(on) { $('eqNote').hidden = !on; $('vEq').classList.toggle('yton', on); }
 
+// YouTube songs: the "EQ Player – YouTube EQ" userscript (Userscripts app) runs inside YouTube's
+// player and applies these settings there. ytEq: '' (no script heard from), waiting, needtap, on, unsupported.
+let ytEq = '';
+function sendYtEq() {
+  if (mode !== 'yt' || !yt?.getIframe) return;
+  try { yt.getIframe().contentWindow.postMessage({eqp: 'set', ...eqValues()}, '*'); } catch {}
+}
+function ytEqMsg() {
+  if (mode !== 'yt') return;
+  const m = {
+    on: 'YouTube player · EQ on',
+    needtap: 'Tap the video once to switch the EQ on for YouTube',
+    unsupported: 'YouTube player · EQ can’t reach this video on this device',
+    waiting: 'YouTube player · connecting the EQ…'
+  }[ytEq] || 'YouTube player · EQ is off for this song';
+  setMsg(m);
+  setEqNote(ytEq !== 'on');
+}
+addEventListener('message', e => {
+  if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+  const d = e.data;
+  if (d && d.eqp === 'status' && typeof d.s === 'string') { ytEq = d.s; ytEqMsg(); }
+});
+setInterval(() => { if (mode === 'yt' && ytEq !== 'on') sendYtEq(); }, 1000);
+
 function setNow(t) {
   $('npT').textContent = t.title; $('npA').textContent = t.artist + (t.full ? '' : ' · 30s preview');
   const art = $('npArt');
@@ -518,8 +567,10 @@ function startAudio(t, url) {
 }
 function startYT(t) {
   mode = 'yt';
-  $('ytWrap').hidden = false; setEqNote(true);
-  setMsg('Playing in YouTube’s player, so the EQ is off for this song. If it doesn’t start, tap the video once.');
+  $('ytWrap').hidden = false;
+  if (ytEq !== 'on') ytEq = ytEq ? 'waiting' : '';
+  setEqNote(ytEq !== 'on');
+  setMsg(ytEq ? 'YouTube player · connecting the EQ…' : 'YouTube player · EQ off (see Equalizer tab to turn it on). If it doesn’t start, tap the video once.');
   if (ytReady) yt.loadVideoById(t.yt); else ytPending = t.yt;
 }
 
@@ -580,7 +631,7 @@ window.onYouTubeIframeAPIReady = () => {
       onReady: () => { ytReady = true; if (ytPending) { yt.loadVideoById(ytPending); ytPending = null; } },
       onStateChange: e => {
         if (mode !== 'yt') return;
-        if (e.data === 1) { setPlayIcon(true); setMsg('YouTube player · EQ is off for this song'); }
+        if (e.data === 1) { setPlayIcon(true); sendYtEq(); ytEqMsg(); }
         if (e.data === 2) setPlayIcon(false);
         if (e.data === 0) playIdx(idx + 1);
       },
@@ -832,7 +883,10 @@ $('saveForm').addEventListener('submit', e => {
   S.custom[n] = [...gains()]; S.names[S.slot] = n; persist(); drawBands();
   $('saveSheet').hidden = true; toast('Saved “' + n + '”');
 });
-addEventListener('keydown', e => { if (e.key === 'Escape') for (const id of ['preSheet', 'saveSheet', 'addSheet', 'renSheet']) $(id).hidden = true; });
+addEventListener('keydown', e => { if (e.key === 'Escape') for (const id of ['preSheet', 'saveSheet', 'addSheet', 'renSheet', 'ytHelp']) $(id).hidden = true; });
+$('ytHelpBtn').addEventListener('click', () => $('ytHelp').hidden = false);
+$('ytHelpClose').addEventListener('click', () => $('ytHelp').hidden = true);
+$('ytHelp').addEventListener('click', e => { if (e.target === $('ytHelp')) $('ytHelp').hidden = true; });
 
 /* ---------- boot ---------- */
 drawBands(); drawKnobs(); drawTabs(); probePiped();
