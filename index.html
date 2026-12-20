@@ -155,6 +155,8 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
 .plbtns .warn{background:#5a1f12;color:#ffb59a}
 #plView[hidden],#libHome[hidden]{display:none}
 .yton .graph,.yton .knobs{opacity:.35}
+.chk{display:flex;align-items:center;gap:10px;margin-top:8px;font-weight:700}
+.chk input{width:24px;height:24px;accent-color:var(--or)}
 .sub2{margin:16px 6px 8px;color:var(--or);font-weight:700}
 .hint{color:var(--dim);font-size:14px;margin:14px 0 0}
 .dlbtn{display:flex;align-items:center;justify-content:center;width:100%;height:52px;border-radius:14px;background:var(--or);margin:0 0 6px;font-weight:700;color:#161616;text-decoration:none}
@@ -309,7 +311,16 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
       <li>When a-Shell shows its <b>$</b> prompt again, come back here.</li>
       <li><b>Library → On this phone → Import songs</b> → Browse → <b>On My iPhone → a-Shell → EQ</b> → <b>Select</b> all → Open. Songs you already imported are skipped, so you can save several songs first and import them together.</li>
     </ol>
-    <p class="addSong" style="white-space:normal">If saving fails, tap <button class="link" id="dlUpdate">update the downloader</button>, then try again. Prefer typing? <b>Copy download command</b> and paste it into a-Shell.</p>
+    <p class="sub2">Optional: save in the background (iOS 27)</p>
+    <p class="addSong" style="white-space:normal">With this shortcut, Save to phone downloads without opening a-Shell. Shortcuts flashes up for a moment, then swipe back. It also lets you save straight from the YouTube app: Share → EQ Save. It needs iOS 27 and the latest a-Shell (with the <b>Execute Long Command</b> action).</p>
+    <ol class="steps">
+      <li>Shortcuts app → <b>+</b> → name it exactly <b>EQ Save</b>. In <b>ⓘ</b> turn on <b>Show in Share Sheet</b>.</li>
+      <li>Add <b>Match Text</b>. Pattern: <code class="cmd" id="scPat"></code> <button class="link" id="scPatCopy">Copy</button> Text: <b>Shortcut Input</b>.</li>
+      <li>Add <b>If</b>: <b>Matches</b> <b>has any value</b>.</li>
+      <li>Inside the If, add a-Shell’s <b>Execute Long Command</b>. Paste: <code class="cmd" id="scCmd"></code> <button class="link" id="scCmdCopy">Copy</button> then replace <b>LINK</b> with the <b>Matches</b> variable.</li>
+      <li>Done. Then turn this on: <label class="chk"><input type="checkbox" id="useSc"> Save in the background with my EQ Save shortcut</label></li>
+    </ol>
+    <p class="addSong" style="white-space:normal">The shortcut only accepts YouTube links, so nothing else can use it to run commands. If saving fails, tap <button class="link" id="dlUpdate">update the downloader</button>, then try again. Prefer typing? <b>Copy download command</b> and paste it into a-Shell.</p>
   </div>
 </div>
 
@@ -938,10 +949,24 @@ const DL = link => `pip install -q yt-dlp && yt-dlp -f "bestaudio[ext=m4a]/besta
 const ashell = cmd => 'ashell://' + encodeURIComponent(cmd);
 const dlCmd = id => DL(ytUrl(id));
 $('dlUpdate').addEventListener('click', () => { location.href = ashell('pip install -U yt-dlp'); });
+// Background saving: the "EQ Save" shortcut gets only the YouTube link; it checks the link and builds the command itself.
+const SC_PAT = String.raw`^https://(www\.|m\.|music\.)?(youtube\.com/watch\?v=|youtu\.be/)[A-Za-z0-9_-]{11}`;
+$('scPat').textContent = SC_PAT; $('scCmd').textContent = DL('LINK');
+$('scPatCopy').addEventListener('click', () => copyText(SC_PAT, 'Pattern copied'));
+$('scCmdCopy').addEventListener('click', () => copyText(DL('LINK'), 'Command copied'));
+let useSc = false;
+try { useSc = localStorage.getItem('eqp-sc') === '1'; } catch {}
+$('useSc').checked = useSc;
+$('useSc').addEventListener('change', () => { useSc = $('useSc').checked; try { localStorage.setItem('eqp-sc', useSc ? '1' : '0'); } catch {} toast(useSc ? 'Save to phone now uses your EQ Save shortcut' : 'Save to phone now opens a-Shell'); });
 $('saveSc').addEventListener('click', e => {
   if (!addTarget?.yt) { e.preventDefault(); return; }
-  $('saveSc').href = ashell(dlCmd(addTarget.yt));
-  toast('Opening a-Shell… come back when it’s done');
+  if (useSc) {
+    $('saveSc').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('EQ Save') + '&input=text&text=' + encodeURIComponent(ytUrl(addTarget.yt));
+    toast('Saving in the background… swipe back to EQ Player');
+  } else {
+    $('saveSc').href = ashell(dlCmd(addTarget.yt));
+    toast('Opening a-Shell… come back when it’s done');
+  }
 });
 async function copyText(txt, ok) {
   try { await navigator.clipboard.writeText(txt); toast(ok); }
