@@ -264,7 +264,7 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
   <div class="sheet" role="dialog" aria-label="Add to playlist">
     <h3>Add to playlist <button class="ib" id="addClose" aria-label="Close">✕</button></h3>
     <p class="addSong" id="addSong"></p>
-    <div id="addDl" hidden><a class="dlbtn" id="saveSc" href="#">⬇ Save to phone (EQ Save shortcut)</a><button class="dlbtn alt" id="copyCmd">Copy download command</button><button class="link" data-dl>How saving works / set up the shortcut</button></div>
+    <div id="addDl" hidden><a class="dlbtn" id="saveSc" href="#">⬇ Save to phone</a><button class="dlbtn alt" id="copyCmd">Copy download command</button><button class="link" data-dl>How saving works</button></div>
     <ul class="pls" id="addList" style="padding:0"></ul>
     <form class="newpl" id="addNew"><input id="addNewName" maxlength="40" placeholder="New playlist name" autocomplete="off" aria-label="New playlist name"><button type="submit" class="go">Create</button></form>
   </div>
@@ -299,20 +299,17 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
   <div class="sheet" role="dialog" aria-label="Save YouTube songs to your phone">
     <h3>YouTube songs with full EQ <button class="ib" id="dlHelpClose" aria-label="Close">✕</button></h3>
     <p class="addSong" style="white-space:normal">Save a song to your phone once, import it, and it plays from this app with the full EQ, even offline. For your own personal listening.</p>
-    <p class="sub2">One-time setup (about 3 minutes)</p>
+    <p class="sub2">One-time setup</p>
     <ol class="steps">
-      <li>Install the free <b>a-Shell</b> app from the App Store. Open it and run:<br><code class="cmd">pip install yt-dlp</code> <button class="link" data-copy="pip install yt-dlp">Copy</button></li>
-      <li>Open the <b>Shortcuts</b> app → <b>+</b>. Name the shortcut exactly <b>EQ Save</b>.</li>
-      <li>Tap the <b>ⓘ</b> (Details) button and turn on <b>Show in Share Sheet</b>.</li>
-      <li>Add the action <b>Execute Command</b> (from a-Shell). Paste this as the command: <br><code class="cmd" id="scCmdShow"></code> <button class="link" id="scCmdCopy">Copy</button><br>Then replace the word <b>LINK</b> with the <b>Shortcut Input</b> variable (tap LINK, choose Shortcut Input).</li>
-      <li>Tap <b>Done</b>.</li>
+      <li>Open the App Store, search <b>a-Shell</b>, and install it (free). That’s all. The downloader installs itself the first time you save a song.</li>
     </ol>
-    <p class="sub2">Every song after that</p>
+    <p class="sub2">Every song</p>
     <ol class="steps">
-      <li>Tap <b>⋯</b> next to a YouTube song → <b>Save to phone</b>. (Or in the YouTube app: Share → EQ Save.) a-Shell downloads it.</li>
-      <li>Whenever you like: <b>Library → On this phone → Import songs</b> → Browse → <b>On My iPhone → a-Shell → EQ</b> → <b>Select</b> all → Open. Songs you already imported are skipped.</li>
+      <li>Tap <b>⋯</b> next to a YouTube song → <b>Save to phone</b> → <b>Open</b>. a-Shell opens and downloads it. The first time takes a minute longer while it sets itself up.</li>
+      <li>When a-Shell shows its <b>$</b> prompt again, come back here.</li>
+      <li><b>Library → On this phone → Import songs</b> → Browse → <b>On My iPhone → a-Shell → EQ</b> → <b>Select</b> all → Open. Songs you already imported are skipped, so you can save several songs first and import them together.</li>
     </ol>
-    <p class="addSong" style="white-space:normal">If saving fails, run <code class="cmd">pip install -U yt-dlp</code> in a-Shell to update the downloader. No shortcut? Use <b>Copy download command</b> and paste it into a-Shell instead.</p>
+    <p class="addSong" style="white-space:normal">If saving fails, tap <button class="link" id="dlUpdate">update the downloader</button>, then try again. Prefer typing? <b>Copy download command</b> and paste it into a-Shell.</p>
   </div>
 </div>
 
@@ -936,15 +933,15 @@ function drawAdd() {
 }
 function openAdd(t) { if (!t) return; addTarget = slim(t); $('addDl').hidden = !t.yt; drawAdd(); $('addSheet').hidden = false; }
 const ytUrl = id => 'https://www.youtube.com/watch?v=' + id;
-const DL = link => `mkdir -p ~/Documents/EQ; yt-dlp -f "bestaudio[ext=m4a]/bestaudio" -P ~/Documents/EQ -o "%(title)s.%(ext)s" "${link}"`;
+const DL = link => `pip install -q yt-dlp && yt-dlp -f "bestaudio[ext=m4a]/bestaudio" -P ~/Documents/EQ -o "%(title)s.%(ext)s" "${link}"`;
+// a-Shell runs whatever command follows "ashell://" in a link (see a-Shell's SceneDelegate openURLContexts).
+const ashell = cmd => 'ashell://' + encodeURIComponent(cmd);
 const dlCmd = id => DL(ytUrl(id));
-$('scCmdShow').textContent = DL('LINK');
-$('scCmdCopy').addEventListener('click', () => copyText(DL('LINK'), 'Copied. Paste it into Execute Command'));
+$('dlUpdate').addEventListener('click', () => { location.href = ashell('pip install -U yt-dlp'); });
 $('saveSc').addEventListener('click', e => {
   if (!addTarget?.yt) { e.preventDefault(); return; }
-  // Hands the link to the "EQ Save" shortcut, which runs the download in a-Shell.
-  $('saveSc').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('EQ Save') + '&input=text&text=' + encodeURIComponent(ytUrl(addTarget.yt));
-  toast('Opening Shortcuts… come back when it’s done');
+  $('saveSc').href = ashell(dlCmd(addTarget.yt));
+  toast('Opening a-Shell… come back when it’s done');
 });
 async function copyText(txt, ok) {
   try { await navigator.clipboard.writeText(txt); toast(ok); }
