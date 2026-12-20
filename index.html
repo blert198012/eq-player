@@ -155,8 +155,10 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
 .plbtns .warn{background:#5a1f12;color:#ffb59a}
 #plView[hidden],#libHome[hidden]{display:none}
 .yton .graph,.yton .knobs{opacity:.35}
+.sub2{margin:16px 6px 8px;color:var(--or);font-weight:700}
 .hint{color:var(--dim);font-size:14px;margin:14px 0 0}
-.dlbtn{width:100%;height:52px;border-radius:14px;background:#2a2a2a;margin:0 0 6px;font-weight:700;color:var(--or)}
+.dlbtn{display:flex;align-items:center;justify-content:center;width:100%;height:52px;border-radius:14px;background:var(--or);margin:0 0 6px;font-weight:700;color:#161616;text-decoration:none}
+.dlbtn.alt{background:#2a2a2a;color:var(--or);font-weight:400}
 #addDl{margin:0 0 12px}
 .cmd{display:inline-block;background:#111;border:1px solid #333;border-radius:8px;padding:2px 8px;font-size:14px;overflow-wrap:anywhere}
 .link{color:var(--or);text-decoration:underline;padding:6px 0;font-size:14px}
@@ -262,7 +264,7 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
   <div class="sheet" role="dialog" aria-label="Add to playlist">
     <h3>Add to playlist <button class="ib" id="addClose" aria-label="Close">✕</button></h3>
     <p class="addSong" id="addSong"></p>
-    <div id="addDl" hidden><button class="dlbtn" id="copyCmd">Copy download command</button><button class="link" data-dl>How downloading works</button></div>
+    <div id="addDl" hidden><a class="dlbtn" id="saveSc" href="#">⬇ Save to phone (EQ Save shortcut)</a><button class="dlbtn alt" id="copyCmd">Copy download command</button><button class="link" data-dl>How saving works / set up the shortcut</button></div>
     <ul class="pls" id="addList" style="padding:0"></ul>
     <form class="newpl" id="addNew"><input id="addNewName" maxlength="40" placeholder="New playlist name" autocomplete="off" aria-label="New playlist name"><button type="submit" class="go">Create</button></form>
   </div>
@@ -294,16 +296,23 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
 
 <!-- DOWNLOAD GUIDE -->
 <div class="scrim" id="dlHelp" hidden>
-  <div class="sheet" role="dialog" aria-label="Get YouTube songs onto your phone">
+  <div class="sheet" role="dialog" aria-label="Save YouTube songs to your phone">
     <h3>YouTube songs with full EQ <button class="ib" id="dlHelpClose" aria-label="Close">✕</button></h3>
-    <p class="addSong" style="white-space:normal">Download the song onto your phone once, import it here, and it plays from this app with the full EQ, even offline. For your own personal listening.</p>
+    <p class="addSong" style="white-space:normal">Save a song to your phone once, import it, and it plays from this app with the full EQ, even offline. For your own personal listening.</p>
+    <p class="sub2">One-time setup (about 3 minutes)</p>
     <ol class="steps">
-      <li>Install the free <b>a-Shell</b> app from the App Store.</li>
-      <li>Open a-Shell and run this once (it installs the downloader):<br><code class="cmd">pip install yt-dlp</code> <button class="link" data-copy="pip install yt-dlp">Copy</button></li>
-      <li>In EQ Player, tap <b>⋯</b> next to a YouTube song → <b>Copy download command</b>. Paste it into a-Shell and press return.</li>
-      <li>Back here: <b>Library → On this phone → Import songs</b> → Browse → <b>On My iPhone → a-Shell</b> → pick the song.</li>
+      <li>Install the free <b>a-Shell</b> app from the App Store. Open it and run:<br><code class="cmd">pip install yt-dlp</code> <button class="link" data-copy="pip install yt-dlp">Copy</button></li>
+      <li>Open the <b>Shortcuts</b> app → <b>+</b>. Name the shortcut exactly <b>EQ Save</b>.</li>
+      <li>Tap the <b>ⓘ</b> (Details) button and turn on <b>Show in Share Sheet</b>.</li>
+      <li>Add the action <b>Execute Command</b> (from a-Shell). Paste this as the command: <br><code class="cmd" id="scCmdShow"></code> <button class="link" id="scCmdCopy">Copy</button><br>Then replace the word <b>LINK</b> with the <b>Shortcut Input</b> variable (tap LINK, choose Shortcut Input).</li>
+      <li>Tap <b>Done</b>.</li>
     </ol>
-    <p class="addSong" style="white-space:normal">If a download fails, run <code class="cmd">pip install -U yt-dlp</code> to update the downloader and try again.</p>
+    <p class="sub2">Every song after that</p>
+    <ol class="steps">
+      <li>Tap <b>⋯</b> next to a YouTube song → <b>Save to phone</b>. (Or in the YouTube app: Share → EQ Save.) a-Shell downloads it.</li>
+      <li>Whenever you like: <b>Library → On this phone → Import songs</b> → Browse → <b>On My iPhone → a-Shell → EQ</b> → <b>Select</b> all → Open. Songs you already imported are skipped.</li>
+    </ol>
+    <p class="addSong" style="white-space:normal">If saving fails, run <code class="cmd">pip install -U yt-dlp</code> in a-Shell to update the downloader. No shortcut? Use <b>Copy download command</b> and paste it into a-Shell instead.</p>
   </div>
 </div>
 
@@ -839,10 +848,11 @@ const probeDur = blob => new Promise(res => {
   a.preload = 'metadata'; a.onloadedmetadata = () => done(a.duration); a.onerror = () => done(0); setTimeout(() => done(0), 6000); a.src = u;
 });
 async function importFiles(files) {
-  let n = 0, fail = 0;
+  let n = 0, fail = 0, dup = 0;
   try { navigator.storage?.persist?.(); } catch {}
   toast('Importing…');
   for (const f of files) {
+    if (LOCALPL.songs.some(x => x.file === f.name && x.size === f.size)) { dup++; continue; }
     if (!/^(audio|video)\//.test(f.type) && !/\.(mp3|m4a|aac|wav|flac|ogg|opus|webm|mp4)$/i.test(f.name)) { fail++; continue; }
     try {
       const blob = new Blob([await f.arrayBuffer()], {type: f.type || 'audio/mp4'});
@@ -850,11 +860,11 @@ async function importFiles(files) {
       await dbDo('readwrite', st => st.put(blob, key));
       const base = f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').replace(/\s*\[[\w-]{11}\]$/, '').trim();
       const m = base.match(/^(.+?)\s+-\s+(.+)$/);
-      LOCALPL.songs.push({key, title: m ? m[2] : base, artist: m ? m[1] : 'On this phone', local: true, full: true, dur: await probeDur(blob), art: ''});
+      LOCALPL.songs.push({key, title: m ? m[2] : base, artist: m ? m[1] : 'On this phone', local: true, full: true, dur: await probeDur(blob), art: '', file: f.name, size: f.size});
       saveLocal(); n++;
     } catch { fail++; }
   }
-  toast(n ? `Imported ${n} song${n === 1 ? '' : 's'}${fail ? ` (${fail} couldn’t be read)` : ''}` : 'Couldn’t import that file');
+  toast(n ? `Imported ${n} song${n === 1 ? '' : 's'}${dup ? `, skipped ${dup} already here` : ''}${fail ? ` (${fail} couldn’t be read)` : ''}` : dup ? 'Those songs are already in the app' : 'Couldn’t import that file');
   if (!$('vLib').hidden) drawLib();
 }
 $('fileIn').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) importFiles(fs); });
@@ -925,7 +935,17 @@ function drawAdd() {
   $('addList').innerHTML = LIB.pls.map(p => { const on = p.songs.some(s => s.key === addTarget.key); return `<li><button class="pl" data-id="${esc(p.id)}" aria-pressed="${on}">${cover(p)}<span class="tx"><span class="n">${esc(p.name)}</span><span class="c">${count(p)}</span></span><span class="ck${on ? ' on' : ''}">${on ? '✓' : ''}</span></button></li>`; }).join('');
 }
 function openAdd(t) { if (!t) return; addTarget = slim(t); $('addDl').hidden = !t.yt; drawAdd(); $('addSheet').hidden = false; }
-const dlCmd = id => `yt-dlp -f "bestaudio[ext=m4a]/bestaudio" -P ~/Documents -o "%(title)s.%(ext)s" "https://www.youtube.com/watch?v=${id}"`;
+const ytUrl = id => 'https://www.youtube.com/watch?v=' + id;
+const DL = link => `mkdir -p ~/Documents/EQ; yt-dlp -f "bestaudio[ext=m4a]/bestaudio" -P ~/Documents/EQ -o "%(title)s.%(ext)s" "${link}"`;
+const dlCmd = id => DL(ytUrl(id));
+$('scCmdShow').textContent = DL('LINK');
+$('scCmdCopy').addEventListener('click', () => copyText(DL('LINK'), 'Copied. Paste it into Execute Command'));
+$('saveSc').addEventListener('click', e => {
+  if (!addTarget?.yt) { e.preventDefault(); return; }
+  // Hands the link to the "EQ Save" shortcut, which runs the download in a-Shell.
+  $('saveSc').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('EQ Save') + '&input=text&text=' + encodeURIComponent(ytUrl(addTarget.yt));
+  toast('Opening Shortcuts… come back when it’s done');
+});
 async function copyText(txt, ok) {
   try { await navigator.clipboard.writeText(txt); toast(ok); }
   catch { toast('Couldn’t copy. Long-press to select the text instead'); }
