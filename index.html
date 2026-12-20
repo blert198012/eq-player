@@ -98,7 +98,9 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
 /* player bar */
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(22,22,22,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid #262626;padding-bottom:env(safe-area-inset-bottom)}
 .bar .in{max-width:560px;margin:0 auto}
-.np{display:flex;align-items:center;gap:12px;padding:10px 14px 4px}
+.np{display:flex;align-items:center;gap:6px;padding:10px 10px 4px}
+.np .ib:not(.big){width:40px}
+.np .tx{margin-left:6px}
 .np img,.np .ph{width:46px;height:46px;border-radius:8px;object-fit:cover;background:#2a2a2a;flex:none}
 .np .tx{flex:1;overflow:hidden}
 .np .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
@@ -108,7 +110,7 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
 .ib svg{width:22px;height:22px;fill:currentColor}
 .seek{display:flex;align-items:center;gap:10px;padding:0 16px 4px;font-size:12px;color:var(--dim)}
 .seek input{flex:1;accent-color:var(--or);height:20px}
-.nav{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #222}
+.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #222}
 .nav button{height:50px;display:flex;align-items:center;justify-content:center;gap:8px;color:#999;font-size:15px}
 .nav button[aria-current=true]{color:var(--or)}
 .nav svg{width:20px;height:20px;fill:currentColor}
@@ -128,6 +130,31 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
 .acts{display:flex;gap:10px;justify-content:flex-end}
 .acts button{height:48px;padding:0 22px;border-radius:24px;background:#2a2a2a}
 .acts .go{background:var(--or);color:#161616;font-weight:700}
+.li{display:flex;align-items:center}
+.li .row{flex:1}
+.more{width:44px;height:44px;flex:none;border-radius:50%;color:#bbb;font-size:22px;line-height:1;letter-spacing:1px}
+.more:hover{background:var(--panel)}
+.pls{list-style:none;margin:0;padding:0 10px}
+.pl{display:flex;align-items:center;gap:14px;width:100%;padding:10px 12px;border-radius:14px;text-align:left}
+.pl:hover{background:var(--panel)}
+.pl .cv{width:64px;height:64px;border-radius:10px;background:#2a2a2a;object-fit:cover;flex:none;display:grid;place-items:center;color:var(--or);font-size:26px}
+.pl .tx{flex:1;overflow:hidden}
+.pl .n{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .c{display:block;color:var(--dim);font-size:14px}
+.pl .ck{width:30px;height:30px;border-radius:50%;border:2px solid #555;flex:none;display:grid;place-items:center;color:#161616;font-weight:700}
+.pl .ck.on{background:var(--or);border-color:var(--or)}
+.newpl{display:flex;gap:10px;margin-top:12px}
+.newpl input{margin:0!important;flex:1}
+.newpl button,.plbtns button{height:52px;padding:0 20px;border-radius:26px;background:#2a2a2a;flex:none}
+.newpl .go,.plbtns .go{background:var(--or);color:#161616;font-weight:700}
+.addSong{color:var(--dim);margin:-4px 6px 12px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plhead{padding:4px 22px 10px}
+.plhead p{color:var(--dim);margin:6px 0 14px}
+.plbtns{display:flex;flex-wrap:wrap;gap:8px}
+.plbtns button{height:44px;padding:0 18px}
+.plbtns .warn{background:#5a1f12;color:#ffb59a}
+#plView[hidden],#libHome[hidden]{display:none}
+.yton .graph,.yton .knobs{opacity:.35}
 .toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);background:#2b2b2b;padding:10px 18px;border-radius:20px;font-size:14px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:0s!important}}
@@ -147,6 +174,21 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
   <div class="yt" id="ytWrap" hidden><div id="ytBox"></div></div>
   <div id="results">
     <div class="empty"><b>Find a song</b>Search anything (remixes, slowed edits, covers), tap a result to play it, then shape the sound in the Equalizer tab.</div>
+  </div>
+</section>
+
+<!-- LIBRARY VIEW -->
+<section class="view" id="vLib" hidden>
+  <div id="libHome">
+    <div class="top"><h1>Library</h1></div>
+    <ul class="pls" id="plList"></ul>
+    <form class="search" id="libNew"><input id="libNewName" maxlength="40" placeholder="New playlist name" autocomplete="off" aria-label="New playlist name"><button type="submit">Create</button></form>
+  </div>
+  <div id="plView" hidden>
+    <div class="top"><button class="circ" id="plBack" aria-label="Back to library"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div class="plhead"><h1 id="plName"></h1><p id="plCount"></p>
+      <div class="plbtns"><button class="go" id="plPlay">Play</button><button id="plShuffle">Shuffle</button><button id="plRename">Rename</button><button id="plDelete">Delete</button></div></div>
+    <div id="plSongs"></div>
   </div>
 </section>
 
@@ -181,6 +223,7 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
     <div class="np">
       <div class="ph" id="npArt"></div>
       <div class="tx"><div class="t" id="npT">Nothing playing</div><div class="a" id="npA">Search for a song to start</div></div>
+      <button class="ib" id="npAdd" aria-label="Add this song to a playlist"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
       <button class="ib" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
       <button class="ib big" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="playIco"><path d="M8 5v14l11-7z"/></svg></button>
       <button class="ib" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
@@ -189,6 +232,7 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
     <div class="msg" id="msg"></div>
     <nav class="nav">
       <button id="navMusic" aria-current="true"><svg viewBox="0 0 24 24"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"/></svg>Music</button>
+      <button id="navLib" aria-current="false"><svg viewBox="0 0 24 24"><path d="M3 5h12v2H3zm0 4h12v2H3zm0 4h8v2H3zm14-8h4v2h-2v8.5a2.5 2.5 0 1 1-2-2.45z"/></svg>Library</button>
       <button id="navEq" aria-current="false"><svg viewBox="0 0 24 24"><path d="M5 3h2v6h2v2H3V9h2zm2 10v8H5v-8zm6-10v10h2v2H9v-2h2V3zm0 14v4h-2v-4zm6-14v2h2v2h-6V5h2V3zm0 6v12h-2V9z"/></svg>Equalizer</button>
     </nav>
   </div>
@@ -200,6 +244,25 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
     <h3>Presets <button class="ib" id="preClose" aria-label="Close">✕</button></h3>
     <div class="plist" id="plist"></div>
   </div>
+</div>
+
+<!-- ADD TO PLAYLIST SHEET -->
+<div class="scrim" id="addSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Add to playlist">
+    <h3>Add to playlist <button class="ib" id="addClose" aria-label="Close">✕</button></h3>
+    <p class="addSong" id="addSong"></p>
+    <ul class="pls" id="addList" style="padding:0"></ul>
+    <form class="newpl" id="addNew"><input id="addNewName" maxlength="40" placeholder="New playlist name" autocomplete="off" aria-label="New playlist name"><button type="submit" class="go">Create</button></form>
+  </div>
+</div>
+
+<!-- RENAME SHEET -->
+<div class="scrim" id="renSheet" hidden>
+  <form class="sheet" id="renForm" role="dialog" aria-label="Rename playlist">
+    <h3>Rename playlist</h3>
+    <input id="renName" maxlength="40" autocomplete="off" aria-label="Playlist name">
+    <div class="acts"><button type="button" id="renCancel">Cancel</button><button type="submit" class="go">Save</button></div>
+  </form>
 </div>
 
 <!-- SAVE SHEET -->
@@ -365,24 +428,23 @@ const SOURCES = {
   au: {fn: searchAudius, fail: 'Audius isn’t answering right now. Try again in a minute.'},
   ap: {fn: searchApple, fail: 'Apple’s search isn’t answering right now. Try again in a minute.'}
 };
-let tab = 'yt', list = [], idx = -1, searchId = 0, lastQ = '';
+let tab = 'yt', list = [], queue = [], idx = -1, searchId = 0, lastQ = '';
 const cache = {};
 try { tab = localStorage.getItem('eqp-tab') || 'yt'; if (!SOURCES[tab]) tab = 'yt'; } catch {}
 
 const fmt = s => { if (!isFinite(s) || s < 0) return '0:00'; s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
-function rowHtml(t, i) {
+function rowHtml(t, i, rm) {
   const meta = t.full ? fmt(t.dur) : '30s preview';
-  return `<li><button class="row${i === idx ? ' on' : ''}" data-i="${i}">
+  return `<li class="li"><button class="row${t.key === nowKey ? ' on' : ''}" data-i="${i}" data-key="${esc(t.key)}">
     ${t.art ? `<img src="${esc(t.art)}" alt="" loading="lazy" onerror="this.removeAttribute('src')">` : '<span class="ph"></span>'}
     <span class="tx"><span class="t">${esc(t.title)}</span><span class="a">${esc(t.artist)}</span><span class="d">${esc(meta)}</span></span>
-  </button></li>`;
+  </button><button class="more" data-i="${i}" aria-label="${rm ? 'Remove from playlist' : 'Add to playlist'}">${rm ? '✕' : '⋯'}</button></li>`;
 }
 function renderList(items) {
   list = items;
-  idx = list.findIndex(t => t.key === nowKey);
   $('results').innerHTML = items.length
-    ? `<ul class="list">${items.map(rowHtml).join('')}</ul>`
+    ? `<ul class="list">${items.map((t, i) => rowHtml(t, i)).join('')}</ul>`
     : '<div class="empty"><b>No songs found</b>Try a different spelling or another tab.</div>';
 }
 function drawTabs() { document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tab)); }
@@ -404,7 +466,13 @@ async function doSearch(q) {
 }
 
 $('sForm').addEventListener('submit', e => { e.preventDefault(); $('q').blur(); ensureCtx(); unlock(); doSearch($('q').value); });
-$('results').addEventListener('click', e => { const b = e.target.closest('.row'); if (b) playIdx(+b.dataset.i); });
+function bindList(box, items, onMore) {
+  box.addEventListener('click', e => {
+    const m = e.target.closest('.more'); if (m) { onMore(+m.dataset.i); return; }
+    const b = e.target.closest('.row'); if (b) { queue = items().slice(); playIdx(+b.dataset.i); }
+  });
+}
+bindList($('results'), () => list, i => openAdd(list[i]));
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
   tab = b.dataset.t; drawTabs(); try { localStorage.setItem('eqp-tab', tab); } catch {}
   const q = $('q').value.trim() || lastQ; if (q) doSearch(q);
@@ -429,7 +497,7 @@ const P = {
   seek(t) { if (mode === 'yt') yt?.seekTo?.(t, true); else el.currentTime = t; }
 };
 function stopAll() { fx.pause(); raw.pause(); try { yt?.pauseVideo?.(); } catch {} }
-function setEqNote(on) { $('eqNote').hidden = !on; }
+function setEqNote(on) { $('eqNote').hidden = !on; $('vEq').classList.toggle('yton', on); }
 
 function setNow(t) {
   $('npT').textContent = t.title; $('npA').textContent = t.artist + (t.full ? '' : ' · 30s preview');
@@ -437,7 +505,7 @@ function setNow(t) {
   let n;
   if (t.art) { n = document.createElement('img'); n.src = t.art; n.alt = ''; } else { n = document.createElement('div'); n.className = 'ph'; }
   n.id = 'npArt'; art.replaceWith(n);
-  document.querySelectorAll('.row').forEach(r => r.classList.toggle('on', +r.dataset.i === idx));
+  document.querySelectorAll('.row').forEach(r => r.classList.toggle('on', r.dataset.key === nowKey));
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({title: t.title, artist: t.artist, artwork: t.artBig ? [{src: t.artBig, sizes: '512x512'}] : []});
   $('cur').textContent = '0:00'; $('dur').textContent = t.dur ? fmt(t.dur) : '0:00'; $('pos').value = 0;
 }
@@ -456,10 +524,10 @@ function startYT(t) {
 }
 
 async function playIdx(i) {
-  if (i < 0 || i >= list.length) return;
+  if (i < 0 || i >= queue.length) return;
   ensureCtx(); unlock();
   idx = i;
-  const t = list[i], my = ++playId;
+  const t = queue[i], my = ++playId;
   nowKey = t.key;
   stopAll(); setMsg(''); setNow(t);
   if (!t.yt) return startAudio(t, t.url);
@@ -476,7 +544,7 @@ async function playIdx(i) {
 
 // A source that blocks audio processing: YouTube songs go to YouTube's player, others play without the EQ.
 fx.addEventListener('error', () => {
-  const t = list[idx];
+  const t = queue[idx];
   if (!t || fx.dataset.key !== t.key || mode !== 'audio') return;
   if (t.yt) { startYT(t); return; }
   el = raw; raw.src = fx.dataset.url; raw.play().catch(() => {});
@@ -527,7 +595,7 @@ window.onYouTubeIframeAPIReady = () => {
 { const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); }
 
 $('play').addEventListener('click', () => {
-  if (idx < 0 && !nowKey) { if (list.length) playIdx(0); else { showView('music'); $('q').focus(); } return; }
+  if (!nowKey) { if (list.length) { queue = list.slice(); playIdx(0); } else { showView('music'); $('q').focus(); } return; }
   ensureCtx();
   P.paused() ? P.play() : P.pause();
 });
@@ -545,11 +613,13 @@ if ('mediaSession' in navigator) {
 
 /* ---------- views ---------- */
 function showView(v) {
-  $('vMusic').hidden = v !== 'music'; $('vEq').hidden = v !== 'eq';
-  $('navMusic').setAttribute('aria-current', v === 'music'); $('navEq').setAttribute('aria-current', v === 'eq');
+  $('vMusic').hidden = v !== 'music'; $('vEq').hidden = v !== 'eq'; $('vLib').hidden = v !== 'lib';
+  $('navMusic').setAttribute('aria-current', v === 'music'); $('navEq').setAttribute('aria-current', v === 'eq'); $('navLib').setAttribute('aria-current', v === 'lib');
+  if (v === 'lib') drawLib();
   window.scrollTo(0, 0);
 }
 $('navMusic').addEventListener('click', () => showView('music'));
+$('navLib').addEventListener('click', () => { openPl = null; showView('lib'); });
 $('navEq').addEventListener('click', () => showView('eq'));
 $('back').addEventListener('click', () => showView('music'));
 
@@ -636,20 +706,104 @@ function drawKnobs() {
     kn.setAttribute('aria-valuenow', Math.round(v * 100));
   });
 }
+// Turn the knob like a real dial: drag your finger around it (clockwise = more).
+// Touching a spot on the dial jumps there; the gap at the bottom is the off/full stop.
 document.querySelectorAll('.knob').forEach(kn => {
-  const k = kn.dataset.k; let y0, v0, lastTap = 0;
+  const k = kn.dataset.k, svg = kn.querySelector('svg'); let lastTap = 0;
   const set = v => { S[k] = Math.max(0, Math.min(1, v)); drawKnobs(); apply(); persist(); };
+  const angle = e => { const r = svg.getBoundingClientRect(); return Math.atan2(e.clientX - (r.left + r.width / 2), (r.top + r.height / 2) - e.clientY) * 180 / Math.PI; };
   kn.addEventListener('pointerdown', e => {
     ensureCtx();
     const now = Date.now(); if (now - lastTap < 300) { set(0); lastTap = 0; return; } lastTap = now;
-    kn.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = S[k];
+    kn.setPointerCapture(e.pointerId);
+    const a = angle(e);
+    if (Math.abs(a) <= 135) set((a + 135) / 270);
   });
-  kn.addEventListener('pointermove', e => { if (kn.hasPointerCapture(e.pointerId)) set(v0 + (y0 - e.clientY) / 220); });
+  kn.addEventListener('pointermove', e => {
+    if (!kn.hasPointerCapture(e.pointerId)) return;
+    const a = angle(e);
+    if (Math.abs(a) > 135) { set(S[k] > .5 ? 1 : 0); return; }   // finger in the bottom gap: hold at the nearest stop
+    const v = (a + 135) / 270;
+    if (Math.abs(v - S[k]) > .5) return;                          // ignore jumps straight across the gap
+    set(v);
+  });
   kn.addEventListener('keydown', e => {
     const d = {ArrowUp: .05, ArrowRight: .05, ArrowDown: -.05, ArrowLeft: -.05}[e.key];
     if (d) { e.preventDefault(); set(S[k] + d); }
   });
 });
+
+/* ---------- library & playlists ---------- */
+// Saved in this browser only. On iPhone, the Home Screen app keeps its own copy, separate from Safari's.
+let LIB = {pls: [{id: 'liked', name: 'Liked songs', songs: []}]};
+try { const x = JSON.parse(localStorage.getItem('eqp-lib')); if (x && Array.isArray(x.pls)) LIB = x; } catch {}
+const saveLib = () => { try { localStorage.setItem('eqp-lib', JSON.stringify(LIB)); } catch { toast('Couldn’t save: storage is full or blocked'); } };
+const slim = t => ({key: t.key, title: t.title, artist: t.artist, art: t.art, artBig: t.artBig, url: t.url, yt: t.yt, full: t.full, dur: t.dur});
+const plById = id => LIB.pls.find(p => p.id === id);
+let openPl = null, addTarget = null;
+const cover = p => p.songs[0]?.art ? `<img class="cv" src="${esc(p.songs[0].art)}" alt="" onerror="this.removeAttribute('src')">` : `<span class="cv">♪</span>`;
+const count = p => p.songs.length + (p.songs.length === 1 ? ' song' : ' songs');
+
+function newPl(name) {
+  name = name.trim(); if (!name) return null;
+  const p = {id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, songs: []};
+  LIB.pls.push(p); saveLib(); return p;
+}
+function drawLib() {
+  $('libHome').hidden = !!openPl; $('plView').hidden = !openPl;
+  if (!openPl) {
+    $('plList').innerHTML = LIB.pls.map(p => `<li><button class="pl" data-id="${esc(p.id)}">${cover(p)}<span class="tx"><span class="n">${esc(p.name)}</span><span class="c">${count(p)}</span></span></button></li>`).join('');
+    return;
+  }
+  const p = plById(openPl); if (!p) { openPl = null; return drawLib(); }
+  $('plName').textContent = p.name; $('plCount').textContent = count(p);
+  const fixed = p.id === 'liked';
+  $('plRename').hidden = fixed; $('plDelete').hidden = fixed;
+  $('plDelete').textContent = 'Delete'; $('plDelete').classList.remove('warn');
+  $('plSongs').innerHTML = p.songs.length
+    ? `<ul class="list">${p.songs.map((t, i) => rowHtml(t, i, true)).join('')}</ul>`
+    : '<div class="empty"><b>No songs yet</b>Tap ⋯ next to any search result, or + in the player, to add songs here.</div>';
+}
+$('plList').addEventListener('click', e => { const b = e.target.closest('.pl'); if (b) { openPl = b.dataset.id; drawLib(); window.scrollTo(0, 0); } });
+$('plBack').addEventListener('click', () => { openPl = null; drawLib(); });
+$('libNew').addEventListener('submit', e => { e.preventDefault(); const p = newPl($('libNewName').value); if (p) { $('libNewName').value = ''; $('libNewName').blur(); toast('Created “' + p.name + '”'); drawLib(); } });
+bindList($('plSongs'), () => plById(openPl)?.songs || [], i => {
+  const p = plById(openPl); const t = p.songs.splice(i, 1)[0]; saveLib(); drawLib(); toast('Removed “' + t.title + '”');
+});
+$('plPlay').addEventListener('click', () => { const p = plById(openPl); if (p?.songs.length) { queue = p.songs.slice(); playIdx(0); } });
+$('plShuffle').addEventListener('click', () => {
+  const p = plById(openPl); if (!p?.songs.length) return;
+  queue = p.songs.slice(); for (let i = queue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [queue[i], queue[j]] = [queue[j], queue[i]]; }
+  playIdx(0);
+});
+$('plDelete').addEventListener('click', () => {
+  const b = $('plDelete');
+  if (!b.classList.contains('warn')) { b.classList.add('warn'); b.textContent = 'Tap again to delete'; setTimeout(() => { b.classList.remove('warn'); b.textContent = 'Delete'; }, 3000); return; }
+  const p = plById(openPl); LIB.pls = LIB.pls.filter(x => x.id !== openPl); saveLib(); openPl = null; drawLib(); toast('Deleted “' + p.name + '”');
+});
+$('plRename').addEventListener('click', () => { $('renName').value = plById(openPl)?.name || ''; $('renSheet').hidden = false; $('renName').focus(); });
+$('renCancel').addEventListener('click', () => $('renSheet').hidden = true);
+$('renSheet').addEventListener('click', e => { if (e.target === $('renSheet')) $('renSheet').hidden = true; });
+$('renForm').addEventListener('submit', e => { e.preventDefault(); const n = $('renName').value.trim(), p = plById(openPl); if (n && p) { p.name = n; saveLib(); drawLib(); } $('renSheet').hidden = true; });
+
+function drawAdd() {
+  $('addSong').textContent = addTarget.title + ' · ' + addTarget.artist;
+  $('addList').innerHTML = LIB.pls.map(p => { const on = p.songs.some(s => s.key === addTarget.key); return `<li><button class="pl" data-id="${esc(p.id)}" aria-pressed="${on}">${cover(p)}<span class="tx"><span class="n">${esc(p.name)}</span><span class="c">${count(p)}</span></span><span class="ck${on ? ' on' : ''}">${on ? '✓' : ''}</span></button></li>`; }).join('');
+}
+function openAdd(t) { if (!t) return; addTarget = slim(t); drawAdd(); $('addSheet').hidden = false; }
+$('addList').addEventListener('click', e => {
+  const b = e.target.closest('.pl'); if (!b) return;
+  const p = plById(b.dataset.id), i = p.songs.findIndex(s => s.key === addTarget.key);
+  if (i >= 0) { p.songs.splice(i, 1); toast('Removed from ' + p.name); } else { p.songs.push(addTarget); toast('Added to ' + p.name); }
+  saveLib(); drawAdd(); if (!$('vLib').hidden) drawLib();
+});
+$('addNew').addEventListener('submit', e => {
+  e.preventDefault(); const p = newPl($('addNewName').value); if (!p) return;
+  p.songs.push(addTarget); saveLib(); $('addNewName').value = ''; $('addNewName').blur(); drawAdd(); toast('Added to ' + p.name);
+});
+$('addClose').addEventListener('click', () => $('addSheet').hidden = true);
+$('addSheet').addEventListener('click', e => { if (e.target === $('addSheet')) $('addSheet').hidden = true; });
+$('npAdd').addEventListener('click', () => { const t = queue[idx]; if (t && t.key === nowKey) openAdd(t); else toast('Play a song first'); });
 
 /* ---------- presets & save ---------- */
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1800); }
@@ -678,7 +832,7 @@ $('saveForm').addEventListener('submit', e => {
   S.custom[n] = [...gains()]; S.names[S.slot] = n; persist(); drawBands();
   $('saveSheet').hidden = true; toast('Saved “' + n + '”');
 });
-addEventListener('keydown', e => { if (e.key === 'Escape') { $('preSheet').hidden = true; $('saveSheet').hidden = true; } });
+addEventListener('keydown', e => { if (e.key === 'Escape') for (const id of ['preSheet', 'saveSheet', 'addSheet', 'renSheet']) $(id).hidden = true; });
 
 /* ---------- boot ---------- */
 drawBands(); drawKnobs(); drawTabs(); probePiped();
