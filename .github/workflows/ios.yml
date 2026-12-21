@@ -11,6 +11,13 @@ permissions:
   contents: write
 
 jobs:
+  # Quick check that Actions runs at all (the macOS queue can be slow).
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node -e "require('./ios/EQPlayer/resolver.js'); console.log('resolver.js loads')"
+
   build:
     runs-on: macos-15
     steps:
