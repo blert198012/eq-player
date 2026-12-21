@@ -38,7 +38,7 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
 .tabs button{height:44px;border-radius:22px;font-size:15px;color:#ddd;padding:0 2px}
 .tabs button[aria-pressed=true]{background:#333;color:#fff}
 .tabs button[hidden]{display:none}
-.native .tabs button{font-size:13px}
+.native .tabs button{font-size:13.5px;letter-spacing:-.01em}
 .note:empty{display:none}
 .yt{margin:14px 20px 0;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
 .yt[hidden]{display:none}
@@ -1114,6 +1114,8 @@ $('ytHelp').addEventListener('click', e => { if (e.target === $('ytHelp')) $('yt
 if (NATIVE) {
   document.body.classList.add('native');
   document.querySelector('.tabs [data-t=sc]').hidden = false;
+  document.querySelector('.tabs [data-t=ap]').hidden = true;   // 30-second previews aren't needed when full songs play; keeps the tabs readable
+  delete SOURCES.ap; if (tab === 'ap') tab = 'yt';
   document.querySelectorAll('#plHint [data-dl]').forEach(b => b.remove());
   $('eqNote').textContent = 'This song is playing in YouTube’s own player because its audio couldn’t be fetched, so the EQ can’t reach it.';
   apply();                     // hand the saved EQ to the app's player

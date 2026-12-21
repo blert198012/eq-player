@@ -148,20 +148,26 @@ var EQR = (function () {
     var f = fs[0];
     if (!f) throw new Error(cl.c.clientName + ': no plain mp4 audio');
     // Check YouTube actually serves it (it answers 403 when it wants a token from this client).
-    var test = await http({url: f.url + '&range=0-1023', headers: {'User-Agent': cl.c.userAgent}, timeout: 10, head: true});
+    var test = await http({url: f.url + '&range=0-1023', headers: {'User-Agent': cl.c.userAgent}, timeout: 10});
     if (test.status !== 200 && test.status !== 206) throw new Error(cl.c.clientName + ': audio HTTP ' + test.status);
-    var len = +f.contentLength || 0;
+    // Size for the ranged pieces: from the format list, or from the test answer ("bytes 0-1023/5203271").
+    var len = +f.contentLength || +((test.range || '').split('/')[1]) || 0;
+    if (!len) throw new Error(cl.c.clientName + ': unknown audio size');
     return {parts: ytParts(f.url, len), headers: {'User-Agent': cl.c.userAgent}, ext: 'mp4',
       dur: (+f.approxDurationMs || +(j.videoDetails || {}).lengthSeconds * 1000 || 0) / 1000, via: cl.c.clientName};
   }
 
-  async function resolveYouTube(id) {
+  async function resolveYouTube(id, skip) {
     var errs = [];
-    var order = CLIENTS.map(function (c, i) { return i; });
+    var order = CLIENTS.map(function (c, i) { return i; }).filter(function (i) { return (skip || []).indexOf(CLIENTS[i].c.clientName) < 0; });
     order.sort(function (a, b) { return (a === goodClient ? -1 : 0) - (b === goodClient ? -1 : 0); });
-    for (var k = 0; k < order.length; k++) {
-      try { var r = await ytFromClient(CLIENTS[order[k]], id); goodClient = order[k]; return r; }
-      catch (e) { errs.push(e.message); log('yt ' + id + ': ' + e.message); }
+    // Two rounds: YouTube now and then refuses one request out of a burst.
+    for (var round = 0; round < 2; round++) {
+      for (var k = 0; k < order.length; k++) {
+        try { var r = await ytFromClient(CLIENTS[order[k]], id); goodClient = order[k]; return r; }
+
+        catch (e) { errs.push(e.message); log('yt ' + id + ': ' + e.message); }
+      }
     }
     try {
       var p = await firstOk(PIPED.map(async function (h) {
@@ -177,7 +183,7 @@ var EQR = (function () {
 
   /* ----------------------------- SoundCloud ---------------------------- */
   var SC = 'https://api-v2.soundcloud.com';
-  var SC_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Mobile/15E148 Safari/604.1';
+  var SC_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15';
   var scId = null, scIdP = null;
 
   function scClientId(refresh) {
@@ -211,6 +217,13 @@ var EQR = (function () {
     }
     throw new Error('SoundCloud refused the request');
   }
+  // Transcodings we can download: not DRM-encrypted, not SoundCloud's adaptive "abr" playlists.
+  var scPlain = function (t) {
+    return ((t.media || {}).transcodings || []).filter(function (x) {
+      var f = x.format || {};
+      return x.url && !/^(ctr|cbc)-|encrypted/.test(f.protocol || '') && !/^abr/.test(x.preset || '') && !/mpegurl/i.test(f.mime_type || '');
+    });
+  };
   var scSnipped = function (t) { return t.policy === 'SNIP' || ((t.media || {}).transcodings || []).every(function (x) { return x.snipped; }) && ((t.media || {}).transcodings || []).length > 0; };
   function scItem(t) {
     var art = t.artwork_url || (t.user || {}).avatar_url || '';
@@ -222,6 +235,7 @@ var EQR = (function () {
   async function searchSoundCloud(q) {
     var j = await scGet(SC + '/search/tracks?' + qs({q: q, limit: 40, offset: 0, linked_partitioning: 1}));
     return (j.collection || []).filter(function (t) { return t.kind === 'track' && t.policy !== 'BLOCK' && t.streamable !== false; })
+      .filter(function (t) { return !(t.media && t.media.transcodings) || scPlain(t).length > 0; })   // label releases that are DRM-only can't go through an EQ
       .map(scItem).sort(function (a, b) { return (b.full ? 1 : 0) - (a.full ? 1 : 0); });
   }
   async function hlsParts(url) {
@@ -235,7 +249,7 @@ var EQR = (function () {
   }
   async function resolveSoundCloud(id) {
     var t = await scGet(SC + '/tracks/' + id);
-    var tc = ((t.media || {}).transcodings || []).filter(function (x) { return x.url && !/^(ctr|cbc)-|encrypted/.test((x.format || {}).protocol || ''); });
+    var tc = scPlain(t);
     var rank = function (x) {
       var p = (x.format || {}).protocol, mime = (x.format || {}).mime_type || '';
       var r = /mpeg/.test(mime) ? (p === 'progressive' ? 0 : 1) : /mp4|aac/.test(mime) ? (p === 'progressive' ? 2 : 3) : 9;
@@ -265,7 +279,7 @@ var EQR = (function () {
   }
   // Where a track's audio is: {parts: [urls, downloaded in order and joined], headers, ext, dur}
   async function resolve(t) {
-    if (t.yt) return resolveYouTube(t.yt);
+    if (t.yt) return resolveYouTube(t.yt, t.skip);   // skip: clients whose audio the app couldn't download
     if (t.sc) return resolveSoundCloud(t.sc);
     if (t.url) return {parts: [t.url], headers: {}, ext: '', dur: t.dur || 0, via: 'direct'};
     throw new Error('nothing to play');

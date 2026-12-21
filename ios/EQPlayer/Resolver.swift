@@ -58,7 +58,8 @@ final class Resolver {
                     "status": h?.statusCode ?? 0,
                     "body": text,
                     "url": h?.url?.absoluteString ?? s,
-                    "type": h?.value(forHTTPHeaderField: "Content-Type") ?? ""
+                    "type": h?.value(forHTTPHeaderField: "Content-Type") ?? "",
+                    "range": h?.value(forHTTPHeaderField: "Content-Range") ?? ""
                 ] as [String: Any]])
             }
         }.resume()

@@ -206,20 +206,21 @@ final class Player {
         changed()
         loadArtwork(t)
 
-        var bgTask = UIBackgroundTaskIdentifier.invalid
-        bgTask = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(bgTask) }
+        // Keep the app awake while the song downloads, even if the screen is locked.
+        let bg = BackgroundTask()
+        bg.id = UIApplication.shared.beginBackgroundTask { bg.end() }
         Task.detached(priority: .userInitiated) {
             do {
                 let url = try await Cache.shared.fetch(t)
                 DispatchQueue.main.async {
                     guard my == self.gen else { return }
                     do { try self.startFile(url) } catch { self.failed(i, error) }
-                    UIApplication.shared.endBackgroundTask(bgTask)
+                    bg.end()
                 }
             } catch {
                 DispatchQueue.main.async {
                     if my == self.gen { self.failed(i, error) }
-                    UIApplication.shared.endBackgroundTask(bgTask)
+                    bg.end()
                 }
             }
         }
@@ -354,6 +355,15 @@ final class Player {
     private var resumeAfterInterruption = false
 }
 
+final class BackgroundTask {
+    var id = UIBackgroundTaskIdentifier.invalid
+    func end() {
+        DispatchQueue.main.async {
+            if self.id != .invalid { UIApplication.shared.endBackgroundTask(self.id); self.id = .invalid }
+        }
+    }
+}
+
 /// Downloads songs into Caches/eqp-audio and makes sure AVAudioFile can read them.
 final class Cache {
     static let shared = Cache()
@@ -386,16 +396,42 @@ final class Cache {
                 return u
             }
         }
-        lock.lock()
-        if let running = inflight[n] { lock.unlock(); return try await running.value }
-        let task = Task<URL, Error> { try await self.download(t, name: n) }
-        inflight[n] = task
-        lock.unlock()
-        defer { lock.lock(); inflight[n] = nil; lock.unlock() }
+        let task = claim(n) { Task<URL, Error> { try await self.download(t, name: n) } }
+        defer { release(n) }
         return try await task.value
     }
 
+    /// The running download for a song, or a new one (so a prefetch and a tap share one download).
+    private func claim(_ n: String, make: () -> Task<URL, Error>) -> Task<URL, Error> {
+        lock.lock(); defer { lock.unlock() }
+        if let running = inflight[n] { return running }
+        let task = make()
+        inflight[n] = task
+        return task
+    }
+    private func release(_ n: String) {
+        lock.lock(); defer { lock.unlock() }
+        inflight[n] = nil
+    }
+
     private func download(_ t: [String: Any], name n: String) async throws -> URL {
+        // If YouTube refuses the audio partway, ask the resolver again without that client.
+        var track = t
+        var skip: [String] = []
+        for attempt in 0..<3 {
+            do { return try await downloadOnce(track, name: n) }
+            catch let e as RefusedError where track["yt"] != nil && attempt < 2 {
+                NSLog("[cache] %@ refused, trying another way", e.via)
+                skip.append(e.via)
+                track["skip"] = skip
+            }
+        }
+        throw ResolverError(message: "YouTube refused this song's audio")
+    }
+
+    private struct RefusedError: Error { let via: String }
+
+    private func downloadOnce(_ t: [String: Any], name n: String) async throws -> URL {
         guard let r = try await Resolver.shared.call("resolve", t) as? [String: Any],
               let parts = r["parts"] as? [String], !parts.isEmpty else {
             throw ResolverError(message: "No audio found for this song")
@@ -406,31 +442,27 @@ final class Cache {
         try? FileManager.default.removeItem(at: tmp)
         FileManager.default.createFile(atPath: tmp.path, contents: nil)
         let out = try FileHandle(forWritingTo: tmp)
+        let via = r["via"] as? String ?? ""
         var mime = ""
         do {
-            for (i, p) in parts.enumerated() {
-                guard let url = URL(string: p) else { throw ResolverError(message: "bad audio address") }
-                var req = URLRequest(url: url)
-                for (k, v) in headers { req.setValue("\(v)", forHTTPHeaderField: k) }
-                var lastError: Error?
-                var got: (URL, URLResponse)?
-                for attempt in 0..<3 {      // a piece can fail on a flaky connection: try it again
-                    do {
-                        let res = try await session.download(for: req)
-                        let code = (res.1 as? HTTPURLResponse)?.statusCode ?? 0
-                        if code == 200 || code == 206 { got = res; break }
-                        try? FileManager.default.removeItem(at: res.0)
-                        lastError = ResolverError(message: "Audio server answered \(code)")
-                        if code == 403 || code == 404 { break }
-                    } catch { lastError = error }
-                    try await Task.sleep(nanoseconds: UInt64(500_000_000 * (attempt + 1)))
+            // Fetch up to 6 pieces at once, then write them in order.
+            var i = 0
+            while i < parts.count {
+                let batch = Array(i..<min(parts.count, i + 6))
+                var got: [Int: (Data, String)] = [:]
+                try await withThrowingTaskGroup(of: (Int, Data, String).self) { group in
+                    for j in batch {
+                        let p = parts[j]
+                        group.addTask { let (d, m) = try await self.piece(p, headers: headers, via: via); return (j, d, m) }
+                    }
+                    for try await (j, d, m) in group { got[j] = (d, m) }
                 }
-                guard let g = got else { throw lastError ?? ResolverError(message: "download failed") }
-                let file = g.0, resp = g.1
-                if i == 0 { mime = (resp as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Type") ?? "" }
-                let data = try Data(contentsOf: file)
-                try? FileManager.default.removeItem(at: file)
-                out.write(data)
+                for j in batch {
+                    guard let g = got[j] else { throw ResolverError(message: "download failed") }
+                    if j == 0 { mime = g.1 }
+                    out.write(g.0)
+                }
+                i += batch.count
             }
             try out.close()
         } catch {
@@ -448,6 +480,32 @@ final class Cache {
         let final = try await Cache.makePlayable(raw, expected: expected)
         trim()
         return final
+    }
+
+    /// One piece of a song, tried up to three times. A 403 means YouTube wants a token from that client.
+    private func piece(_ p: String, headers: [String: Any], via: String) async throws -> (Data, String) {
+        guard let url = URL(string: p) else { throw ResolverError(message: "bad audio address") }
+        var req = URLRequest(url: url)
+        for (k, v) in headers { req.setValue("\(v)", forHTTPHeaderField: k) }
+        var lastError: Error = ResolverError(message: "download failed")
+        for attempt in 0..<3 {
+            do {
+                let (data, resp) = try await session.data(for: req)
+                let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                if code == 200 || code == 206 {
+                    return (data, (resp as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Type") ?? "")
+                }
+                if code == 403 { throw RefusedError(via: via) }
+                lastError = ResolverError(message: "Audio server answered \(code)")
+                if code == 404 || code == 410 { break }
+            } catch let e as RefusedError {
+                throw e
+            } catch {
+                lastError = error
+            }
+            try await Task.sleep(nanoseconds: UInt64(400_000_000 * (attempt + 1)))
+        }
+        throw lastError
     }
 
     static func ext(mime: String, url: String) -> String {
