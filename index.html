@@ -33,8 +33,8 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
 .search input{flex:1;height:52px;border-radius:26px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:16px;padding:0 20px}
 .search input::placeholder{color:#777}
 .search button{height:52px;padding:0 22px;border-radius:26px;background:var(--or);color:#161616;font-weight:700}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:10px 20px 0;padding:4px;border:1px solid var(--line);border-radius:26px}
-.tabs button{height:44px;border-radius:22px;font-size:17px;color:#ddd}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:10px 20px 0;padding:4px;border:1px solid var(--line);border-radius:26px}
+.tabs button{height:44px;border-radius:22px;font-size:15px;color:#ddd;padding:0 2px}
 .tabs button[aria-pressed=true]{background:#333;color:#fff}
 .note:empty{display:none}
 .yt{margin:14px 20px 0;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
@@ -183,7 +183,7 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
     <input id="q" type="search" placeholder="Search songs or artists" autocomplete="off" enterkeyhint="search" aria-label="Search songs">
     <button type="submit">Search</button>
   </form>
-  <div class="tabs" role="group" aria-label="Source"><button data-t="yt">YouTube</button><button data-t="au">Audius</button><button data-t="ap">Apple</button></div>
+  <div class="tabs" role="group" aria-label="Source"><button data-t="yt">YouTube</button><button data-t="au">Audius</button><button data-t="ia">Archive</button><button data-t="ap">Apple</button></div>
   <div class="yt" id="ytWrap" hidden><div id="ytBox"></div></div>
   <div id="results">
     <div class="empty"><b>Find a song</b>Search anything (remixes, slowed edits, covers), tap a result to play it, then shape the sound in the Equalizer tab.</div>
@@ -486,8 +486,43 @@ async function searchAudius(q) {
   }));
 }
 
+// Internet Archive: public uploads. Search items, then list each item's playable audio files.
+const IA_FMT = {'VBR MP3': 1, '128Kbps MP3': 1, '64Kbps MP3': 2, 'MP3': 1, 'M4A': 2, 'AAC': 2, 'MPEG4': 3, 'h.264': 4, 'h.264 IA': 4, 'Ogg Vorbis': 5, 'Flac': 6, 'FLAC': 6, 'WAVE': 7};
+const iaLen = v => { if (v == null) return 0; if (/:/.test(v)) return String(v).split(':').reduce((a, x) => a * 60 + (+x || 0), 0); return +v || 0; };
+async function searchArchive(q) {
+  const u = 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent(`(${q}) AND mediatype:(audio)`) + '&fl[]=identifier&fl[]=title&fl[]=creator&rows=15&output=json';
+  const docs = (await getJson(u, 12000)).response?.docs || [];
+  const items = await Promise.all(docs.map(d => getJson('https://archive.org/metadata/' + encodeURIComponent(d.identifier), 12000).then(m => [d, m]).catch(() => null)));
+  const out = [];
+  for (const it of items) {
+    if (!it) continue;
+    const [d, m] = it, best = {};
+    for (const f of m.files || []) {
+      const pr = IA_FMT[f.format]; if (!pr) continue;
+      const base = f.name.replace(/(\.ia)?\.[^.\/]+$/, '');
+      if (!best[base] || pr < best[base].pr) best[base] = {f, pr};
+    }
+    const files = Object.values(best).map(x => x.f).sort((a, b) => (+a.track || 0) - (+b.track || 0) || a.name.localeCompare(b.name)).slice(0, 8);
+    const creator = [].concat(d.creator || [])[0] || '';
+    for (const f of files) {
+      const name = f.name.split('/').pop().replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+      out.push({
+        key: 'ia:' + d.identifier + '/' + f.name,
+        title: f.title || (files.length === 1 ? d.title || name : (d.title ? d.title + ' · ' + name : name)),
+        artist: f.artist || f.creator || creator || 'Internet Archive',
+        art: 'https://archive.org/services/img/' + encodeURIComponent(d.identifier),
+        artBig: 'https://archive.org/services/img/' + encodeURIComponent(d.identifier),
+        url: 'https://archive.org/download/' + encodeURIComponent(d.identifier) + '/' + f.name.split('/').map(encodeURIComponent).join('/'),
+        full: true, dur: iaLen(f.length)
+      });
+    }
+  }
+  return out.slice(0, 60);
+}
+
 const SOURCES = {
   yt: {fn: searchYouTube, fail: 'Couldn’t reach YouTube search right now. Try again in a minute, or try the other tabs.'},
+  ia: {fn: searchArchive, fail: 'Internet Archive isn’t answering right now. Try again in a minute.'},
   au: {fn: searchAudius, fail: 'Audius isn’t answering right now. Try again in a minute.'},
   ap: {fn: searchApple, fail: 'Apple’s search isn’t answering right now. Try again in a minute.'}
 };
