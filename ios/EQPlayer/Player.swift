@@ -29,6 +29,7 @@ final class Player {
     private var loading = false
     private var queue: [[String: Any]] = []
     private var index = -1
+    private var repeatMode = "off"   // off, all (loop the list), one (loop the song)
     private var timer: Timer?
     private var artwork: (url: String, image: UIImage)?
 
@@ -122,7 +123,19 @@ final class Player {
 
     private func segmentFinished(_ my: Int) {
         guard my == segGen, playing else { return }
-        start(at: index + 1)
+        if repeatMode == "one" {
+            schedule(from: 0)
+            node.play()
+            changed()
+            return
+        }
+        start(at: nextIndex)
+    }
+
+    /// The song after this one: wraps to the top when repeating the list.
+    private var nextIndex: Int {
+        if index + 1 < queue.count { return index + 1 }
+        return repeatMode == "all" && !queue.isEmpty ? 0 : index + 1
     }
 
     // MARK: Queue control (called from the page and the lock screen)
@@ -131,6 +144,17 @@ final class Player {
         queue = q
         start(at: i)
     }
+
+    /// Reorders the upcoming songs (shuffle on/off) without interrupting the one playing.
+    func setQueue(_ q: [[String: Any]], index i: Int) {
+        guard i >= 0, i < q.count else { return }
+        queue = q
+        index = i
+        prefetchNext()
+        changed()
+    }
+
+    func setRepeat(_ m: String) { repeatMode = ["all", "one"].contains(m) ? m : "off" }
 
     func pause() {
         guard file != nil else { return }
@@ -166,7 +190,7 @@ final class Player {
         changed()
     }
 
-    func next() { start(at: index + 1) }
+    func next() { start(at: nextIndex) }
     func prev() { if currentTime > 3 { seek(0) } else { start(at: max(0, index - 1)) } }
 
     func stop() {

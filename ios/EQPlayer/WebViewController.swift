@@ -74,6 +74,10 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
         case "play":
             p.play(queue: (b["queue"] as? [[String: Any]]) ?? [], index: num("index")?.intValue ?? 0)
             replyHandler(true, nil)
+        case "queue":
+            p.setQueue((b["queue"] as? [[String: Any]]) ?? [], index: num("index")?.intValue ?? 0)
+            replyHandler(true, nil)
+        case "repeat": p.setRepeat(b["mode"] as? String ?? "off"); replyHandler(true, nil)
         case "pause": p.pause(); replyHandler(true, nil)
         case "resume": p.resume(); replyHandler(true, nil)
         case "seek": p.seek(num("t")?.doubleValue ?? 0); replyHandler(true, nil)
