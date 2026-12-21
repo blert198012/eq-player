@@ -132,6 +132,12 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
 .acts .go{background:var(--or);color:#161616;font-weight:700}
 .li{display:flex;align-items:center}
 .li .row{flex:1}
+.dl{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--or);font-size:22px;text-decoration:none;font-weight:700}
+.dl:hover{background:var(--panel)}
+.ban{display:flex;gap:6px;padding:8px 10px 0}
+.ban[hidden]{display:none}
+.ban #impBtn{flex:1;height:48px;border-radius:24px;background:var(--or);color:#161616;font-weight:700;font-size:16px}
+.btnlink{display:inline-flex;align-items:center;height:48px;padding:0 22px;border-radius:24px;text-decoration:none;background:var(--or);color:#161616;font-weight:700}
 .more{width:44px;height:44px;flex:none;border-radius:50%;color:#bbb;font-size:22px;line-height:1;letter-spacing:1px}
 .more:hover{background:var(--panel)}
 .pls{list-style:none;margin:0;padding:0 10px}
@@ -235,6 +241,7 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
 <!-- PLAYER BAR -->
 <div class="bar">
   <div class="in">
+    <div class="ban" id="impBan" hidden><button id="impBtn">⬇ Add your saved song to EQ Player</button><button class="ib" id="impX" aria-label="Dismiss">✕</button></div>
     <div class="np">
       <div class="ph" id="npArt"></div>
       <div class="tx"><div class="t" id="npT">Nothing playing</div><div class="a" id="npA">Search for a song to start</div></div>
@@ -321,6 +328,20 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
       <li>Done. Then turn this on: <label class="chk"><input type="checkbox" id="useSc"> Save in the background with my EQ Save shortcut</label></li>
     </ol>
     <p class="addSong" style="white-space:normal">The shortcut only accepts YouTube links, so nothing else can use it to run commands. If saving fails, tap <button class="link" id="dlUpdate">update the downloader</button>, then try again. Prefer typing? <b>Copy download command</b> and paste it into a-Shell.</p>
+  </div>
+</div>
+
+<!-- FIRST SAVE -->
+<div class="scrim" id="firstSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Save with full EQ">
+    <h3>Save with full EQ</h3>
+    <p class="addSong" style="white-space:normal;color:var(--ink)">YouTube won’t let its player go through the EQ, so EQ Player saves the song to your phone instead. That uses the free <b>a-Shell</b> app: if you don’t have it, open the App Store and search <b>a-Shell</b> first.</p>
+    <ol class="steps">
+      <li>Tap <b>Save now</b> → <b>Open</b>. a-Shell downloads the song (the first time takes a minute longer).</li>
+      <li>When it shows <b>$</b> again, come back here and tap the orange <b>Add your saved song</b> bar.</li>
+      <li>Pick the song. From then on it plays with full EQ, even from YouTube results and playlists.</li>
+    </ol>
+    <div class="acts"><button type="button" id="firstNo">Not now</button><a class="go btnlink" id="firstGo" href="#">Save now</a></div>
   </div>
 </div>
 
@@ -498,11 +519,12 @@ try { tab = localStorage.getItem('eqp-tab') || 'yt'; if (!SOURCES[tab]) tab = 'y
 const fmt = s => { if (!isFinite(s) || s < 0) return '0:00'; s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
 function rowHtml(t, i, rm) {
-  const meta = t.full ? fmt(t.dur) : '30s preview';
+  const saved = t.yt && localFor(t.yt);
+  const meta = (t.full ? fmt(t.dur) : '30s preview') + (saved ? ' · EQ ✓ saved' : '');
   return `<li class="li"><button class="row${t.key === nowKey ? ' on' : ''}" data-i="${i}" data-key="${esc(t.key)}">
     ${t.art ? `<img src="${esc(t.art)}" alt="" loading="lazy" onerror="this.removeAttribute('src')">` : '<span class="ph"></span>'}
     <span class="tx"><span class="t">${esc(t.title)}</span><span class="a">${esc(t.artist)}</span><span class="d">${esc(meta)}</span></span>
-  </button><button class="more" data-i="${i}" aria-label="${rm ? 'Remove from playlist' : 'Add to playlist'}">${rm ? '✕' : '⋯'}</button></li>`;
+  </button>${t.yt && !saved ? `<a class="dl" href="${esc(saveHref(t.yt))}" data-save="${esc(t.yt)}" aria-label="Save for full EQ">⬇</a>` : ''}<button class="more" data-i="${i}" aria-label="${rm ? 'Remove from playlist' : 'Add to playlist'}">${rm ? '✕' : '⋯'}</button></li>`;
 }
 function renderList(items) {
   list = items;
@@ -576,7 +598,7 @@ function ytEqMsg() {
     needtap: 'Tap the video once to switch the EQ on for YouTube',
     unsupported: 'YouTube player · EQ can’t reach this video on this device',
     waiting: 'YouTube player · connecting the EQ…'
-  }[ytEq] || 'YouTube player · EQ is off for this song';
+  }[ytEq] || 'YouTube player · EQ off. Tap ⬇ on the song to save it with full EQ';
   setMsg(m);
   setEqNote(ytEq !== 'on');
 }
@@ -627,6 +649,12 @@ async function playIdx(i) {
     return startAudio(t, u);
   }
   if (!t.yt) return startAudio(t, t.url);
+  const lc = localFor(t.yt);
+  if (lc) {
+    const u = await localUrlFor(lc).catch(() => null);
+    if (my !== playId) return;
+    if (u) return startAudio(t, u);
+  }
   if (pipedAudio !== false) {
     setMsg('Loading…');
     try {
@@ -856,7 +884,7 @@ const probeDur = blob => new Promise(res => {
   a.preload = 'metadata'; a.onloadedmetadata = () => done(a.duration); a.onerror = () => done(0); setTimeout(() => done(0), 6000); a.src = u;
 });
 async function importFiles(files) {
-  let n = 0, fail = 0, dup = 0;
+  let n = 0, fail = 0, dup = 0; const imported = [];
   try { navigator.storage?.persist?.(); } catch {}
   toast('Importing…');
   for (const f of files) {
@@ -868,12 +896,20 @@ async function importFiles(files) {
       await dbDo('readwrite', st => st.put(blob, key));
       const base = f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').replace(/\s*\[[\w-]{11}\]$/, '').trim();
       const m = base.match(/^(.+?)\s+-\s+(.+)$/);
-      LOCALPL.songs.push({key, title: m ? m[2] : base, artist: m ? m[1] : 'On this phone', local: true, full: true, dur: await probeDur(blob), art: '', file: f.name, size: f.size});
+      const ytId = (f.name.match(/\[([\w-]{11})\]\.[^.]+$/) || [])[1];
+      const known = ytId && [...list, ...queue].find(x => x.yt === ytId);
+      LOCALPL.songs.push({key, title: known ? known.title : m ? m[2] : base, artist: known ? known.artist : m ? m[1] : 'On this phone', local: true, full: true, dur: await probeDur(blob), art: known?.art || '', ytId, file: f.name, size: f.size});
+      if (ytId) imported.push(ytId);
       saveLocal(); n++;
     } catch { fail++; }
   }
   toast(n ? `Imported ${n} song${n === 1 ? '' : 's'}${dup ? `, skipped ${dup} already here` : ''}${fail ? ` (${fail} couldn’t be read)` : ''}` : dup ? 'Those songs are already in the app' : 'Couldn’t import that file');
+  setPending(pending().filter(id => !imported.includes(id)));
   if (!$('vLib').hidden) drawLib();
+  if (list.length && !$('vMusic').hidden) renderList(list);
+  // The YouTube song that's playing now has just been saved: switch to the saved copy, with EQ.
+  const cur = queue[idx];
+  if (cur?.yt && cur.key === nowKey && mode === 'yt' && imported.includes(cur.yt)) { const t0 = P.time(); await playIdx(idx); if (t0 > 1) setTimeout(() => P.seek(t0), 400); }
 }
 $('fileIn').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) importFiles(fs); });
 $('plImport').addEventListener('click', () => $('fileIn').click());
@@ -885,6 +921,7 @@ async function localUrlFor(t) {
   return localUrl = URL.createObjectURL(b);
 }
 
+const localFor = id => LOCALPL.songs.find(s => s.ytId === id);
 const plById = id => id === 'local' ? LOCALPL : LIB.pls.find(p => p.id === id);
 let openPl = null, addTarget = null;
 const cover = p => p.songs[0]?.art ? `<img class="cv" src="${esc(p.songs[0].art)}" alt="" onerror="this.removeAttribute('src')">` : `<span class="cv">♪</span>`;
@@ -944,7 +981,7 @@ function drawAdd() {
 }
 function openAdd(t) { if (!t) return; addTarget = slim(t); $('addDl').hidden = !t.yt; drawAdd(); $('addSheet').hidden = false; }
 const ytUrl = id => 'https://www.youtube.com/watch?v=' + id;
-const DL = link => `pip install -q yt-dlp && yt-dlp -f "bestaudio[ext=m4a]/bestaudio" -P ~/Documents/EQ -o "%(title)s.%(ext)s" "${link}"`;
+const DL = link => `pip install -q yt-dlp && yt-dlp -f "bestaudio[ext=m4a]/bestaudio" -P ~/Documents/EQ -o "%(title)s [%(id)s].%(ext)s" "${link}"`;
 // a-Shell runs whatever command follows "ashell://" in a link (see a-Shell's SceneDelegate openURLContexts).
 const ashell = cmd => 'ashell://' + encodeURIComponent(cmd);
 const dlCmd = id => DL(ytUrl(id));
@@ -958,6 +995,29 @@ let useSc = false;
 try { useSc = localStorage.getItem('eqp-sc') === '1'; } catch {}
 $('useSc').checked = useSc;
 $('useSc').addEventListener('change', () => { useSc = $('useSc').checked; try { localStorage.setItem('eqp-sc', useSc ? '1' : '0'); } catch {} toast(useSc ? 'Save to phone now uses your EQ Save shortcut' : 'Save to phone now opens a-Shell'); });
+const saveHref = id => useSc
+  ? 'shortcuts://run-shortcut?name=' + encodeURIComponent('EQ Save') + '&input=text&text=' + encodeURIComponent(ytUrl(id))
+  : ashell(dlCmd(id));
+const pending = () => { try { return JSON.parse(localStorage.getItem('eqp-pending')) || []; } catch { return []; } };
+function setPending(a) { try { localStorage.setItem('eqp-pending', JSON.stringify(a.slice(-50))); } catch {} drawBanner(); }
+function drawBanner() { const n = pending().length; $('impBan').hidden = !n; $('impBtn').textContent = n > 1 ? `⬇ Add your ${n} saved songs to EQ Player` : '⬇ Add your saved song to EQ Player'; }
+function markSaving(id) {
+  if (!pending().includes(id)) setPending([...pending(), id]);
+  toast(useSc ? 'Saving… swipe back here when it’s done' : 'Saving in a-Shell… come back here when it shows $ again');
+}
+let firstId = null;
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-save]'); if (!a) return;
+  a.href = saveHref(a.dataset.save);
+  let ok = false; try { ok = localStorage.getItem('eqp-ashell-ok') === '1'; } catch {}
+  if (!ok && !useSc) { e.preventDefault(); firstId = a.dataset.save; $('firstGo').href = a.href; $('firstSheet').hidden = false; return; }
+  markSaving(a.dataset.save);
+});
+$('firstGo').addEventListener('click', () => { try { localStorage.setItem('eqp-ashell-ok', '1'); } catch {} $('firstSheet').hidden = true; if (firstId) markSaving(firstId); });
+$('firstNo').addEventListener('click', () => $('firstSheet').hidden = true);
+$('impBtn').addEventListener('click', () => $('fileIn').click());
+$('impX').addEventListener('click', () => setPending([]));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) drawBanner(); });
 $('saveSc').addEventListener('click', e => {
   if (!addTarget?.yt) { e.preventDefault(); return; }
   if (useSc) {
@@ -967,6 +1027,7 @@ $('saveSc').addEventListener('click', e => {
     $('saveSc').href = ashell(dlCmd(addTarget.yt));
     toast('Opening a-Shell… come back when it’s done');
   }
+  if (!pending().includes(addTarget.yt)) setPending([...pending(), addTarget.yt]);
 });
 async function copyText(txt, ok) {
   try { await navigator.clipboard.writeText(txt); toast(ok); }
@@ -1020,13 +1081,13 @@ $('saveForm').addEventListener('submit', e => {
   S.custom[n] = [...gains()]; S.names[S.slot] = n; persist(); drawBands();
   $('saveSheet').hidden = true; toast('Saved “' + n + '”');
 });
-addEventListener('keydown', e => { if (e.key === 'Escape') for (const id of ['preSheet', 'saveSheet', 'addSheet', 'renSheet', 'ytHelp', 'dlHelp']) $(id).hidden = true; });
+addEventListener('keydown', e => { if (e.key === 'Escape') for (const id of ['preSheet', 'saveSheet', 'addSheet', 'renSheet', 'ytHelp', 'dlHelp', 'firstSheet']) $(id).hidden = true; });
 $('ytHelpBtn').addEventListener('click', () => $('ytHelp').hidden = false);
 $('ytHelpClose').addEventListener('click', () => $('ytHelp').hidden = true);
 $('ytHelp').addEventListener('click', e => { if (e.target === $('ytHelp')) $('ytHelp').hidden = true; });
 
 /* ---------- boot ---------- */
-drawBands(); drawKnobs(); drawTabs(); probePiped();
+drawBands(); drawKnobs(); drawTabs(); probePiped(); drawBanner();
 try { const q = localStorage.getItem('eqp-q'); if (q) { $('q').value = q; doSearch(q); } } catch {}
 }
 </script>
