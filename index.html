@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>EQ Player</title>
+<!-- iPhone app: eqp-api: 1 / eqp-ver: 1 (raise eqp-ver when changing this file so the app picks it up) -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
@@ -33,9 +34,11 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
 .search input{flex:1;height:52px;border-radius:26px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:16px;padding:0 20px}
 .search input::placeholder{color:#777}
 .search button{height:52px;padding:0 22px;border-radius:26px;background:var(--or);color:#161616;font-weight:700}
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:10px 20px 0;padding:4px;border:1px solid var(--line);border-radius:26px}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:10px 20px 0;padding:4px;border:1px solid var(--line);border-radius:26px}
 .tabs button{height:44px;border-radius:22px;font-size:15px;color:#ddd;padding:0 2px}
 .tabs button[aria-pressed=true]{background:#333;color:#fff}
+.tabs button[hidden]{display:none}
+.native .tabs button{font-size:13px}
 .note:empty{display:none}
 .yt{margin:14px 20px 0;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
 .yt[hidden]{display:none}
@@ -183,7 +186,7 @@ h1{font-weight:400;font-size:34px;line-height:1.05;margin:0;letter-spacing:.01em
     <input id="q" type="search" placeholder="Search songs or artists" autocomplete="off" enterkeyhint="search" aria-label="Search songs">
     <button type="submit">Search</button>
   </form>
-  <div class="tabs" role="group" aria-label="Source"><button data-t="yt">YouTube</button><button data-t="au">Audius</button><button data-t="ia">Archive</button><button data-t="ap">Apple</button></div>
+  <div class="tabs" role="group" aria-label="Source"><button data-t="yt">YouTube</button><button data-t="sc" hidden>SoundCloud</button><button data-t="au">Audius</button><button data-t="ia">Archive</button><button data-t="ap">Apple</button></div>
   <div class="yt" id="ytWrap" hidden><div id="ytBox"></div></div>
   <div id="results">
     <div class="empty"><b>Find a song</b>Search anything (remixes, slowed edits, covers), tap a result to play it, then shape the sound in the Equalizer tab.</div>
@@ -342,6 +345,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const FREQS = [65,125,300,750,2000,4000,8000,16000];
 const FLAB = ['65','125','300','750','2k','4k','8k','16k'];
 const APP = 'EQPlayerWeb';
+// Inside the iPhone app (ios/): search, audio lookup and playback with the EQ run natively.
+const NATIVE = !!(window.EQP_NATIVE && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.eqp);
+const nat = (cmd, a = {}) => window.webkit.messageHandlers.eqp.postMessage({cmd, ...a});
 
 const PRESETS = {
   'Flat':        [0,0,0,0,0,0,0,0],
@@ -373,7 +379,8 @@ for (const a of [fx, raw]) { a.preload = 'auto'; a.setAttribute('playsinline', '
 let el = fx;            // active element
 let ctx, nodes, pre, bassF, trebF, comp;
 
-function ensureCtx() {
+function ensureCtx(force) {
+  if (NATIVE && !force) return;   // the app's own player has the EQ; the page's audio is only for imported files
   if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(()=>{}); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
@@ -402,6 +409,7 @@ function eqValues() {
   return {g, bass, treble, pre: S.hr ? -peak * 0.55 : 0};
 }
 function apply() {
+  if (NATIVE) nat('eq', eqValues()).catch(() => {});
   if (typeof sendYtEq === 'function') sendYtEq();
   if (!ctx) return;
   const t = ctx.currentTime, v = eqValues();
@@ -437,6 +445,7 @@ async function probePiped() {
 }
 
 async function searchYouTube(q) {
+  if (NATIVE) return nat('search', {src: 'yt', q});
   const j = await pipedSearchJson('/search?filter=videos&q=' + encodeURIComponent(q));
   return (j.items || []).filter(x => x.type === 'stream' && x.url && x.duration > 0).map(x => {
     const id = (x.url.match(/v=([\w-]{6,})/) || [])[1];
@@ -522,12 +531,14 @@ async function searchArchive(q) {
 
 const SOURCES = {
   yt: {fn: searchYouTube, fail: 'Couldn’t reach YouTube search right now. Try again in a minute, or try the other tabs.'},
+  sc: {fn: q => nat('search', {src: 'sc', q}), fail: 'SoundCloud isn’t answering right now. Try again in a minute.'},
   ia: {fn: searchArchive, fail: 'Internet Archive isn’t answering right now. Try again in a minute.'},
   au: {fn: searchAudius, fail: 'Audius isn’t answering right now. Try again in a minute.'},
   ap: {fn: searchApple, fail: 'Apple’s search isn’t answering right now. Try again in a minute.'}
 };
 let tab = 'yt', list = [], queue = [], idx = -1, searchId = 0, lastQ = '';
 const cache = {};
+if (!NATIVE) delete SOURCES.sc;
 try { tab = localStorage.getItem('eqp-tab') || 'yt'; if (!SOURCES[tab]) tab = 'yt'; } catch {}
 
 const fmt = s => { if (!isFinite(s) || s < 0) return '0:00'; s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -584,17 +595,19 @@ let yt = null, ytReady = false, ytPending = null;
 // iOS only lets a media element play from script after it has played once inside a tap.
 const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=';
 let unlocked = false;
-function unlock() { if (unlocked) return; unlocked = true; try { fx.dataset.key = ''; fx.src = SILENT; fx.play().catch(() => {}); } catch {} }
+function unlock() { if (unlocked || NATIVE) return; unlocked = true; try { fx.dataset.key = ''; fx.src = SILENT; fx.play().catch(() => {}); } catch {} }
 
+let NS = {playing: false, time: 0, dur: 0};   // the app player's last reported state
 const P = {
-  play() { if (mode === 'yt') yt?.playVideo?.(); else el.play().catch(() => {}); },
-  pause() { if (mode === 'yt') yt?.pauseVideo?.(); else el.pause(); },
-  paused() { if (mode === 'yt') { const s = yt?.getPlayerState?.(); return s !== 1 && s !== 3; } return el.paused; },
-  time() { return mode === 'yt' ? (yt?.getCurrentTime?.() || 0) : el.currentTime; },
-  dur() { return mode === 'yt' ? (yt?.getDuration?.() || 0) : el.duration; },
-  seek(t) { if (mode === 'yt') yt?.seekTo?.(t, true); else el.currentTime = t; }
+  play() { if (mode === 'native') nat('resume'); else if (mode === 'yt') yt?.playVideo?.(); else el.play().catch(() => {}); },
+  pause() { if (mode === 'native') nat('pause'); else if (mode === 'yt') yt?.pauseVideo?.(); else el.pause(); },
+  paused() { if (mode === 'native') return !NS.playing; if (mode === 'yt') { const s = yt?.getPlayerState?.(); return s !== 1 && s !== 3; } return el.paused; },
+  time() { if (mode === 'native') return NS.time; return mode === 'yt' ? (yt?.getCurrentTime?.() || 0) : el.currentTime; },
+  dur() { if (mode === 'native') return NS.dur; return mode === 'yt' ? (yt?.getDuration?.() || 0) : el.duration; },
+  seek(t) { if (mode === 'native') { NS.time = t; nat('seek', {t}); } else if (mode === 'yt') yt?.seekTo?.(t, true); else el.currentTime = t; }
 };
 function stopAll() { fx.pause(); raw.pause(); try { yt?.pauseVideo?.(); } catch {} }
+const stopNative = () => { if (NATIVE) nat('stop').catch(() => {}); };
 function setEqNote(on) { $('eqNote').hidden = !on; $('vEq').classList.toggle('yton', on); }
 
 // YouTube songs: the "EQ Player – YouTube EQ" userscript (Userscripts app) runs inside YouTube's
@@ -629,17 +642,24 @@ function setNow(t) {
   if (t.art) { n = document.createElement('img'); n.src = t.art; n.alt = ''; } else { n = document.createElement('div'); n.className = 'ph'; }
   n.id = 'npArt'; art.replaceWith(n);
   document.querySelectorAll('.row').forEach(r => r.classList.toggle('on', r.dataset.key === nowKey));
-  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({title: t.title, artist: t.artist, artwork: t.artBig ? [{src: t.artBig, sizes: '512x512'}] : []});
+  if (!NATIVE && 'mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({title: t.title, artist: t.artist, artwork: t.artBig ? [{src: t.artBig, sizes: '512x512'}] : []});
   $('cur').textContent = '0:00'; $('dur').textContent = t.dur ? fmt(t.dur) : '0:00'; $('pos').value = 0;
 }
 
 function startAudio(t, url) {
+  if (NATIVE) { stopNative(); ensureCtx(true); }
   mode = 'audio'; el = fx;
   $('ytWrap').hidden = true; setEqNote(false);
   fx.src = url; fx.dataset.key = t.key; fx.dataset.url = url;
   fx.play().catch(err => { if (err.name === 'NotAllowedError') setPlayIcon(false); });
 }
 function startYT(t) {
+  if (NATIVE) {
+    stopNative(); mode = 'yt'; $('ytWrap').hidden = false; setEqNote(true);
+    setMsg('Couldn’t get this song’s audio, so it’s playing in YouTube’s player without the EQ.');
+    if (ytReady) yt.loadVideoById(t.yt); else ytPending = t.yt;
+    return;
+  }
   mode = 'yt';
   $('ytWrap').hidden = false;
   if (ytEq !== 'on') ytEq = ytEq ? 'waiting' : '';
@@ -660,6 +680,13 @@ async function playIdx(i) {
     if (my !== playId) return;
     if (!u) { setMsg('This song isn’t saved on this phone anymore. Skipping…'); setTimeout(() => { if (my === playId) playIdx(idx + 1); }, 1500); return; }
     return startAudio(t, u);
+  }
+  if (NATIVE) {
+    mode = 'native'; $('ytWrap').hidden = true; setEqNote(false);
+    NS = {playing: false, time: 0, dur: t.dur || 0};
+    setMsg('Loading…');
+    nat('play', {queue: queue.map(slim), index: i}).catch(() => {});
+    return;
   }
   if (!t.yt) return startAudio(t, t.url);
   if (pipedAudio !== false) {
@@ -702,6 +729,29 @@ for (const a of [fx, raw]) {
 }
 setInterval(() => { if (mode === 'yt' && ytReady) tick(); }, 500);
 
+// Events from the app's native player: progress, moving to the next song, songs it couldn't get.
+window.eqpNative = e => {
+  if (!e) return;
+  if (e.type === 'state') {
+    if (mode !== 'native') return;
+    if (e.i >= 0 && e.i !== idx && queue[e.i]) { idx = e.i; nowKey = queue[e.i].key; setNow(queue[e.i]); }
+    NS = {playing: !!e.playing, time: +e.time || 0, dur: +e.dur || NS.dur};
+    setPlayIcon(NS.playing);
+    if (e.loading) setMsg('Loading…'); else if ($('msg').textContent === 'Loading…') setMsg('');
+    tick();
+  } else if (e.type === 'failed') {
+    if (mode !== 'native' || e.i !== idx) return;
+    const t = queue[e.i]; if (!t) return;
+    if (t.yt && document.visibilityState === 'visible') { startYT(t); return; }
+    setMsg('Couldn’t play this song. Skipping…');
+    setTimeout(() => { if (nowKey === t.key && mode === 'native') playIdx(e.i + 1); }, 1500);
+  } else if (e.type === 'handoff') {
+    if (mode === 'native') playIdx(e.i);
+  } else if (e.type === 'ended') {
+    if (mode === 'native') { NS.playing = false; setPlayIcon(false); }
+  }
+};
+
 // YouTube's official embedded player
 window.onYouTubeIframeAPIReady = () => {
   yt = new YT.Player('ytBox', {
@@ -734,7 +784,7 @@ $('next').addEventListener('click', () => playIdx(idx + 1));
 $('prev').addEventListener('click', () => { if (P.time() > 3) P.seek(0); else playIdx(Math.max(0, idx - 1)); });
 $('pos').addEventListener('input', () => { seeking = true; $('cur').textContent = fmt($('pos').value / 1000 * (P.dur() || 0)); });
 $('pos').addEventListener('change', () => { const d = P.dur(); if (d) P.seek($('pos').value / 1000 * d); seeking = false; });
-if ('mediaSession' in navigator) {
+if (!NATIVE && 'mediaSession' in navigator) {
   const ms = navigator.mediaSession;
   ms.setActionHandler('play', () => P.play());
   ms.setActionHandler('pause', () => P.pause());
@@ -869,7 +919,7 @@ document.querySelectorAll('.knob').forEach(kn => {
 let LIB = {pls: [{id: 'liked', name: 'Liked songs', songs: []}]};
 try { const x = JSON.parse(localStorage.getItem('eqp-lib')); if (x && Array.isArray(x.pls)) LIB = x; } catch {}
 const saveLib = () => { try { localStorage.setItem('eqp-lib', JSON.stringify(LIB)); } catch { toast('Couldn’t save: storage is full or blocked'); } };
-const slim = t => ({key: t.key, title: t.title, artist: t.artist, art: t.art, artBig: t.artBig, url: t.url, yt: t.yt, local: t.local, full: t.full, dur: t.dur});
+const slim = t => ({key: t.key, title: t.title, artist: t.artist, art: t.art, artBig: t.artBig, url: t.url, yt: t.yt, sc: t.sc, local: t.local, full: t.full, dur: t.dur});
 
 // "On this phone": imported song files. The audio is kept in IndexedDB, the list in localStorage.
 const LOCALPL = {id: 'local', name: 'On this phone', songs: []};
@@ -977,7 +1027,7 @@ function drawAdd() {
   $('addSong').textContent = addTarget.title + ' · ' + addTarget.artist;
   $('addList').innerHTML = LIB.pls.map(p => { const on = p.songs.some(s => s.key === addTarget.key); return `<li><button class="pl" data-id="${esc(p.id)}" aria-pressed="${on}">${cover(p)}<span class="tx"><span class="n">${esc(p.name)}</span><span class="c">${count(p)}</span></span><span class="ck${on ? ' on' : ''}">${on ? '✓' : ''}</span></button></li>`; }).join('');
 }
-function openAdd(t) { if (!t) return; addTarget = slim(t); $('addDl').hidden = !t.yt; drawAdd(); $('addSheet').hidden = false; }
+function openAdd(t) { if (!t) return; addTarget = slim(t); $('addDl').hidden = !t.yt || NATIVE; drawAdd(); $('addSheet').hidden = false; }
 const ytUrl = id => 'https://www.youtube.com/watch?v=' + id;
 const DL = link => `pip install -q yt-dlp && yt-dlp -f "bestaudio[ext=m4a]/bestaudio" -P ~/Documents/EQ -o "%(title)s.%(ext)s" "${link}"`;
 // a-Shell runs whatever command follows "ashell://" in a link (see a-Shell's SceneDelegate openURLContexts).
@@ -1061,7 +1111,15 @@ $('ytHelpClose').addEventListener('click', () => $('ytHelp').hidden = true);
 $('ytHelp').addEventListener('click', e => { if (e.target === $('ytHelp')) $('ytHelp').hidden = true; });
 
 /* ---------- boot ---------- */
-drawBands(); drawKnobs(); drawTabs(); probePiped();
+if (NATIVE) {
+  document.body.classList.add('native');
+  document.querySelector('.tabs [data-t=sc]').hidden = false;
+  document.querySelectorAll('#plHint [data-dl]').forEach(b => b.remove());
+  $('eqNote').textContent = 'This song is playing in YouTube’s own player because its audio couldn’t be fetched, so the EQ can’t reach it.';
+  apply();                     // hand the saved EQ to the app's player
+  nat('warm').catch(() => {});
+}
+drawBands(); drawKnobs(); drawTabs(); if (!NATIVE) probePiped();
 try { const q = localStorage.getItem('eqp-q'); if (q) { $('q').value = q; doSearch(q); } } catch {}
 }
 </script>
