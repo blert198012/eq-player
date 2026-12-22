@@ -1,5 +1,5 @@
 /* eqp-api: 2 */
-/* eqp-ver: 3 */
+/* eqp-ver: 4 */
 // EQ Player network logic for the iPhone app. Runs inside the app's own JavaScript engine
 // (JavaScriptCore), not in the web page, so it is not limited by browser CORS rules and keeps
 // working while the phone is locked. It only finds songs and works out where their audio is;
@@ -14,7 +14,7 @@
 // eqp-ver above: the app picks the new copy up on its next launch, no reinstall needed.
 var EQR = (function () {
   'use strict';
-  var VERSION = 3;
+  var VERSION = 4;
   var log = function (s) { try { nativeLog(String(s)); } catch (e) {} };
 
   function http(o) {
@@ -183,7 +183,7 @@ var EQR = (function () {
     // Two rounds: YouTube now and then refuses one request out of a burst.
     for (var round = 0; round < 2; round++) {
       for (var k = 0; k < order.length; k++) {
-        try { var r = await ytFromClient(CLIENTS[order[k]], id); goodClient = order[k]; return r; }
+        try { var r = await ytFromClient(CLIENTS[order[k]], id); if (!skip || !skip.length) goodClient = order[k]; return r; }
         catch (e) { errs.push(e.message); log('yt ' + id + ': ' + e.message); }
       }
     }
@@ -310,7 +310,8 @@ var EQR = (function () {
   }
   // Where a track's audio is: {parts: [urls, downloaded in order and joined], headers, ext, dur}
   async function resolve(t) {
-    if (t.yt) return resolveYouTube(t.yt, t.skip);   // skip: clients whose audio the app couldn't download
+    if (t.fresh) { visitor = null; goodClient = 0; }  // all clients refused: come back as a new visitor
+    if (t.yt) return resolveYouTube(t.yt, t.skip);    // skip: clients whose audio the app couldn't download
     if (t.sc) return resolveSoundCloud(t.sc);
     if (t.url) return {parts: [t.url], headers: {}, ext: '', dur: t.dur || 0, via: 'direct'};
     throw new Error('nothing to play');

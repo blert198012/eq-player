@@ -8,6 +8,7 @@
 cd "$(dirname "$0")/.." || exit 1
 T=/tmp/eqp; mkdir -p $T /tmp/eqp-shots
 UDID=$(cat $T/udid 2>/dev/null)
+[ -d "${TMPDIR:-/tmp}" ] || mkdir -p "$TMPDIR"          # xcodebuild can't save its results without it
 SILENT=/tmp/eqp-silent          # the app and its tests look for this file (Player.silent)
 
 limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }          # limit SECONDS COMMAND
@@ -18,13 +19,16 @@ started() { grep -qiE "test case .* started" "$1.log"; }
 tests() {
   xcodebuild test-without-building -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
     -derivedDataPath build-sim -parallel-testing-enabled NO "-only-testing:$1" > "$2.log" 2>&1 &
-  local p=$! i code
+  local p=$! i code stopped=
   for i in $(seq 120); do
     sleep 10; kill -0 $p 2>/dev/null || break
     if [ "$i" -ge 36 ] && ! started "$2"; then echo "no test started in 6 minutes"; break; fi
   done
-  kill $p 2>/dev/null; wait $p 2>/dev/null; code=$?
-  return $code
+  kill $p 2>/dev/null && stopped=1; wait $p 2>/dev/null; code=$?
+  [ -z "$stopped" ] || return 1
+  # xcodebuild also fails when it can't save its own report, so the tests' own count decides.
+  [ $code -eq 0 ] || { grep -E "Executed [0-9]+ tests?, with" "$2.log" | tail -n 1 | grep -qE "[ ]0 failures" \
+    && ! grep -qiE "test case .* failed|encountered an error|Restarting after" "$2.log"; }
 }
 
 # suite WHICH LOG : the same, with a second try if the tests never started, and a list of what happened
@@ -90,6 +94,7 @@ for f in fs[-1:]:
     except Exception as e: print('CRASH report', f, e)
 END
   grep -hoE "\[note\] .*" unit.log | cut -c8-170 | sort -u
+  grep -hE "Executed [0-9]+ tests?" unit.log | tail -n 1 | sed 's/^[[:space:]]*//'
   U=$(cat $T/unit 2>/dev/null || echo "not started"); P=$(cat $T/ui 2>/dev/null || echo "not started")
   [ -f $SILENT ] && echo "Sound: silent stand-in. Not checked: sound coming out, and music outside the app." || echo "Sound: real"
   echo "Playback, EQ and saving: $U"
