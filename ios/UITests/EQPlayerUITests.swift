@@ -12,7 +12,7 @@ final class EQPlayerUITests: XCTestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: dir.appendingPathComponent(name + ".png"))
     }
 
-    private func button(_ label: String) -> XCUIElement { app.webViews.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch }
+    private func button(_ label: String) -> XCUIElement { app.webViews.buttons.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch }
     private func text(_ part: String) -> XCUIElement { app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch }
 
     private func tap(_ e: XCUIElement, _ secs: Double = 20, file: StaticString = #filePath, line: UInt = #line) {
@@ -26,7 +26,7 @@ final class EQPlayerUITests: XCTestCase {
         shot("1-home-first")
         tap(button("Search"))
         tap(button("SoundCloud"))
-        let q = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "elementType IN %@", [XCUIElement.ElementType.searchField.rawValue, XCUIElement.ElementType.textField.rawValue])).firstMatch
+        let q = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Search songs'")).firstMatch
         tap(q)
         sleep(1)
         q.typeText("lofi beats\n")
@@ -48,7 +48,7 @@ final class EQPlayerUITests: XCTestCase {
         XCTAssertTrue(text("Saved on this phone").waitForExistence(timeout: 60), "the liked song is saved on the phone")
         sleep(3)
         shot("4-library")
-        tap(text("Liked Songs"))
+        tap(app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Liked Songs'")).firstMatch)
         sleep(2)
         shot("5-liked")
         tap(button("Equalizer"))

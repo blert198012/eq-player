@@ -93,13 +93,15 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
         case "prev": p.prev(); replyHandler(true, nil)
         case "stop": p.stop(); replyHandler(true, nil)
         case "eq": p.setEQ(b); replyHandler(true, nil)
-        case "session": replyHandler(p.session() ?? NSNull(), nil)
+        case "session":
+            if let s = p.session() { replyHandler(s, nil) } else { replyHandler(NSNull(), nil) }
         case "store": replyHandler(Store.shared.set(b["k"] as? String ?? "", b["v"] as? String ?? ""), nil)
         case "keep":
             replyHandler(Keeper.shared.keep((b["tracks"] as? [[String: Any]]) ?? [], retry: (b["retry"] as? Bool) ?? false), nil)
         case "art":
-            let d = Songs.shared.artwork(b["key"] as? String ?? "")
-            replyHandler(d.map { "data:image/jpeg;base64," + $0.base64EncodedString() } ?? NSNull(), nil)
+            if let d = Songs.shared.artwork(b["key"] as? String ?? "") {
+                replyHandler("data:image/jpeg;base64," + d.base64EncodedString(), nil)
+            } else { replyHandler(NSNull(), nil) }
         case "delete": Songs.shared.delete(b["key"] as? String ?? ""); replyHandler(true, nil)
         case "storage":
             let s = Songs.shared.bytes()
@@ -126,7 +128,8 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
     }
 
     private func finishImport(_ items: [[String: Any]], failed: Int, skipped: Int) {
-        importReply?(["items": items, "failed": failed, "skipped": skipped], nil)
+        let r: [String: Any] = ["items": items, "failed": failed, "skipped": skipped]
+        importReply?(r, nil)
         importReply = nil
     }
 

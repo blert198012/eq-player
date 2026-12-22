@@ -1,4 +1,5 @@
 import AVFoundation
+import WebKit
 import XCTest
 @testable import EQPlayer
 
@@ -10,6 +11,13 @@ final class EQPlayerTests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         events = []
+        // Take the page away, so that only the test talks to the player.
+        if let root = (UIApplication.shared.delegate as? AppDelegate)?.window?.rootViewController, let web = root.view as? WKWebView {
+            web.stopLoading()
+            web.configuration.userContentController.removeAllScriptMessageHandlers()
+            web.loadHTMLString("", baseURL: nil)
+            try await Task.sleep(nanoseconds: 1_000_000_000)
+        }
         Player.shared.onEvent = { [weak self] e in self?.events.append(e) }
         Keeper.shared.onEvent = { [weak self] e in self?.events.append(e) }
         Player.shared.setRepeat("off")
@@ -95,11 +103,7 @@ final class EQPlayerTests: XCTestCase {
         let p = Player.shared, mix = p.engine.mainMixerNode
         p.play(queue: [a], index: 0)
         let box = Level()
-        mix.installTap(onBus: 0, bufferSize: 4096, format: nil) { b, _ in
-            guard let d = b.floatChannelData?[0] else { return }
-            var s: Float = 0; for i in 0..<Int(b.frameLength) { s += d[i] * d[i] }
-            box.set((s / Float(max(1, b.frameLength))).squareRoot())
-        }
+        box.listen(to: mix)
         defer { mix.removeTap(onBus: 0) }
         try await until(5, "sound comes out") { box.get() > 0.01 }
         try await Task.sleep(nanoseconds: 800_000_000)
@@ -170,7 +174,7 @@ final class EQPlayerTests: XCTestCase {
 
     func testSimilarSongs() async throws {
         let found = try await search("yt", "daft punk one more time")
-        let r = try await Resolver.shared.call("radio", ["yt": found.first?["yt"] ?? ""]) as? [[String: Any]] ?? []
+        let r = try await Resolver.shared.call("radio", ["yt": found.first?["yt"] ?? ""] as [String: Any]) as? [[String: Any]] ?? []
         note("yt: \(found.count) search results, \(r.count) similar songs")
         XCTAssertGreaterThan(r.count, 5)
     }
@@ -187,6 +191,14 @@ final class EQPlayerTests: XCTestCase {
 private final class Level: @unchecked Sendable {
     private let lock = NSLock()
     private var v: Float = 0
+    func listen(to node: AVAudioNode) {
+        node.installTap(onBus: 0, bufferSize: 4096, format: nil) { b, _ in
+            guard let d = b.floatChannelData?[0] else { return }
+            var s: Float = 0
+            for i in 0..<Int(b.frameLength) { s += d[i] * d[i] }
+            self.set((s / Float(max(1, b.frameLength))).squareRoot())
+        }
+    }
     func set(_ x: Float) { lock.lock(); v = x; lock.unlock() }
     func get() -> Float { lock.lock(); defer { lock.unlock() }; return v }
 }

@@ -1285,6 +1285,7 @@ function drawEqBits() {
   const name = S.eqOn ? S.names[S.slot] || 'Custom' : 'Off';
   $('fEqName').textContent = name;
   $('eqChipName').textContent = S.eqOn ? 'EQ: ' + name : 'EQ off';
+  $('eqChip').setAttribute('aria-label', (S.eqOn ? 'EQ: ' + name : 'EQ off') + '. Open the equalizer');
   $('eqChip').classList.toggle('off', !S.eqOn);
 }
 
