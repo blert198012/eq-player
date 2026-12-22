@@ -93,22 +93,13 @@ jobs:
             source.json
 
       # Then use the app on an iPhone simulator: search, play, EQ, save, close and reopen.
-      - name: Pick an iPhone simulator
-        run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[x for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']]; print(l[-1]['udid']); print(l[-1]['name'], file=sys.stderr)")
-          echo "UDID=$UDID" >> "$GITHUB_ENV"
-          mkdir -p /tmp/eqp-shots
       - name: Build for the simulator
         id: sim
-        run: |
-          xcodebuild build-for-testing -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
-            -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 || { grep -E "error|warning: unre" build.log | sort -u | head -60; tail -n 30 build.log; exit 1; }
+        run: bash ios/test.sh build
+      - name: Check the sound
+        run: bash ios/test.sh sound
       - name: Playback and saving
-        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
-        run: |
-          set -o pipefail
-          xcodebuild test-without-building -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
-            -derivedDataPath build-sim -only-testing:EQPlayerTests 2>&1 | tee unit.log | grep -E "error:|Test Case|\[note\]|\[player\]|\[songs\]|\[keeper\]|Executed|skipped" | cut -c1-400
+        run: bash ios/test.sh unit
       # The download link only changes once playback, the EQ and saving have passed.
       - name: Publish to the "ios-latest" release
         env:
@@ -124,10 +115,10 @@ jobs:
 
       - name: Using the app
         if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
-        run: |
-          set -o pipefail
-          xcodebuild test-without-building -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
-            -derivedDataPath build-sim -only-testing:EQPlayerUITests 2>&1 | tee ui.log | grep -E "error:|Test Case|Executed|\[screen\]|\[player\]|\[songs\]" | cut -c1-400
+        run: bash ios/test.sh ui
+      - name: Summary
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        run: bash ios/test.sh result
       - name: Pictures (as text, so they can be read from the log)
         if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
         run: |

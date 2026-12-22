@@ -10,7 +10,7 @@ workflows:
     environment:
       xcode: 16.4
       vars:
-        APP_VERSION: "18"     # keep in step with the GitHub build number, so SideStore sees later builds as newer
+        APP_VERSION: "19"     # keep in step with the GitHub build number, so SideStore sees later builds as newer
     scripts:
       - name: Generate Xcode project
         script: |
@@ -27,86 +27,33 @@ workflows:
             || { grep -E "error:" app.log | sort -u | head -30; tail -n 20 app.log; echo "RESULT: the app did not build"; exit 1; }
           mkdir Payload && cp -R build/Build/Products/Release-iphoneos/EQPlayer.app Payload/ && zip -qry untested.zip Payload
       - name: Build for the simulator
+        script: bash ios/test.sh build
+      - name: Check the sound
         script: |
           #!/bin/bash
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[x for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']]; print(l[-1]['udid'])")
-          echo "UDID=$UDID" >> "$CM_ENV"
-          mkdir -p /tmp/eqp-shots
-          build() {
-            xcodebuild build-for-testing -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
-              -derivedDataPath build-sim COMPILER_INDEX_STORE_ENABLE=NO "$@" > sim.log 2>&1
-          }
-          # Macs with Apple chips only run signed code; "-" signs it for this Mac, without an account.
-          build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO || build CODE_SIGNING_ALLOWED=NO \
-            || { grep -E "error:" sim.log | sort -u | head -30; tail -n 20 sim.log; echo "RESULT: the tests did not build"; exit 1; }
-      - name: Start the simulator
-        script: |
-          #!/bin/bash
-          # The app needs a sound output to play. Build machines don't always have one, so add a silent one.
+          # Build machines don't always have a sound output, so add a silent one.
           if ! system_profiler SPAudioDataType | grep -q "Output Channels"; then
             echo "No sound output on this Mac: adding a silent one"
             brew install --cask blackhole-2ch 2>&1 | tail -n 3
-            sudo killall coreaudiod; sleep 5
+            sudo -n killall coreaudiod; sleep 5
           fi
-          system_profiler SPAudioDataType | grep -E "^ {8}[^ ]|Output Channels|Default Output"
-          perl -e 'alarm 400; exec @ARGV' xcrun simctl bootstatus "$UDID" -b | tail -n 3
-          cat > /tmp/tests.sh <<'END'
-          # tests.sh BUNDLE LOG : runs one set of tests; a second try if they never started
-          for try in 1 2; do
-            xcodebuild test-without-building -project ios/EQPlayer.xcodeproj -scheme EQPlayer \
-              -destination "id=$UDID" -derivedDataPath build-sim -parallel-testing-enabled NO -only-testing:$1 > $2.log 2>&1 &
-            P=$!
-            # Stop after 20 minutes, or after 6 if no test has started, to save the free minutes.
-            for i in $(seq 120); do
-              sleep 10; kill -0 $P 2>/dev/null || break
-              if [ $i -ge 36 ] && ! grep -qi "test case .* started" $2.log; then echo "no test started in 6 minutes"; break; fi
-            done
-            kill $P 2>/dev/null; wait $P 2>/dev/null; CODE=$?
-            grep -qi "test case .* started" $2.log && break
-            echo "try $try: the tests did not start"; xcrun simctl shutdown "$UDID"; perl -e 'alarm 400; exec @ARGV' xcrun simctl bootstatus "$UDID" -b > /dev/null
-          done
-          if [ $CODE -eq 0 ]; then echo passed; elif grep -qi "test case .* started" $2.log; then echo failed; else echo "not started"; fi > /tmp/$2.result
-          grep -iE "error:|test case .*(passed|failed|skipped)|\[note\]|\[screen\]|Executed" $2.log | cut -c1-300 | tail -n 80
-          echo "$1: $(cat /tmp/$2.result)"
-          END
+          bash ios/test.sh sound
       - name: Playback, EQ and saving
         ignore_failure: true
-        script: |
-          #!/bin/bash
-          bash /tmp/tests.sh EQPlayerTests unit
+        script: bash ios/test.sh unit
       - name: Using the app like a person
         ignore_failure: true
-        script: |
-          #!/bin/bash
-          bash /tmp/tests.sh EQPlayerUITests ui
+        script: bash ios/test.sh ui
       - name: Result
         script: |
           #!/bin/bash
-          U=$(cat /tmp/unit.result); P=$(cat /tmp/ui.result)
-          for l in unit ui; do
-            case "$(cat /tmp/$l.result)" in
-              failed) grep -E "error:" $l.log | sed -E 's/^.*\/([A-Za-z]+\.swift)/\1/' | sort -u | cut -c1-260 | head -n 6 ;;
-              "not started") grep -iE "encountered an error|crash|timed out|unable to|failed to|not found|reason" $l.log | sort -u | cut -c1-260 | head -n 6 ;;
-            esac
-          done
-          python3 - <<'END'
-          import glob, json, os
-          fs = sorted(glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/EQPlayer*.ips')), key=os.path.getmtime)
-          for f in fs[-1:]:
-              try:
-                  j = json.loads(open(f).read().split('\n', 1)[1])
-                  print('CRASH', j.get('exception', {}).get('type'), j.get('termination', {}).get('indicator'), str(j.get('asi', ''))[:300])
-                  fr = j.get('lastExceptionBacktrace') or j['threads'][j['faultingThread']]['frames']
-                  print(' < '.join(x.get('symbol', '?')[:40] for x in fr[:9]))
-              except Exception as e: print('CRASH report', f, e)
-          END
-          echo "Playback, EQ and saving: $U"
-          echo "Using the app like a person: $P"
-          case "$U" in
-            passed) mv untested.zip EQPlayer.ipa; echo "RESULT: EQPlayer.ipa is ready." ;;
-            failed) echo "RESULT: a playback test failed."; exit 1 ;;
-            *) mv untested.zip EQPlayer-not-tested.ipa; echo "RESULT: the app built, but this Mac could not run the tests."; exit 1 ;;
-          esac
+          if bash ios/test.sh result; then
+            mv untested.zip EQPlayer.ipa; echo "RESULT: EQPlayer.ipa is ready."
+          elif [ "$(cat /tmp/eqp/unit)" = "failed" ]; then
+            echo "RESULT: a playback test failed."; exit 1
+          else
+            mv untested.zip EQPlayer-not-tested.ipa; echo "RESULT: the app built, but this Mac could not run the tests."; exit 1
+          fi
     artifacts:
       - EQPlayer*.ipa
       - "*.log"

@@ -20,6 +20,7 @@ final class Player {
         componentType: kAudioUnitType_Effect, componentSubType: kAudioUnitSubType_PeakLimiter,
         componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0))
     private var format: AVAudioFormat?          // what the player node is connected with
+    private var ready = false                   // the parts above are connected to each other
 
     private var file: AVAudioFile?
     private(set) var partial = false            // `file` is only the beginning; the rest is still downloading
@@ -58,11 +59,6 @@ final class Player {
         eq.bands[8].filterType = .lowShelf; eq.bands[8].frequency = 90; eq.bands[8].bypass = false     // bass knob
         eq.bands[9].filterType = .highShelf; eq.bands[9].frequency = 7000; eq.bands[9].bypass = false  // treble knob
         if let saved = UserDefaults.standard.dictionary(forKey: "eqp-eq") { setEQ(saved, save: false) }
-        let stereo = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2)!
-        engine.connect(input, to: eq, format: stereo)
-        engine.connect(eq, to: limiter, format: stereo)
-        engine.connect(limiter, to: engine.mainMixerNode, format: stereo)
-        connect(stereo)
         Songs.shared.onProgress = { [weak self] key, p in
             guard let self = self, self.loading, let t = self.current, Songs.key(t) == key else { return }
             self.progress = p
@@ -98,7 +94,20 @@ final class Player {
 
     // MARK: Engine
 
+    /// Connects everything after the player node. This wakes up the phone's sound system, so it waits until
+    /// a song is about to play: opening the app never depends on it.
+    private func setUpGraph() {
+        guard !ready else { return }
+        ready = true
+        let stereo = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2)!
+        if Player.silent { playIntoNothing(stereo) }
+        engine.connect(input, to: eq, format: stereo)
+        engine.connect(eq, to: limiter, format: stereo)
+        engine.connect(limiter, to: engine.mainMixerNode, format: stereo)
+    }
+
     private func connect(_ fmt: AVAudioFormat) {
+        setUpGraph()
         if let f = format, f == fmt { return }
         if engine.isRunning { engine.stop() }
         engine.disconnectNodeOutput(node)
@@ -108,10 +117,46 @@ final class Player {
     }
 
     private func startEngine() throws {
-        try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
-        try AVAudioSession.sharedInstance().setActive(true)
+        if !Player.silent {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
+            try AVAudioSession.sharedInstance().setActive(true)
+        }
         if !engine.isRunning { try engine.start() }
     }
+
+    private func stopNode() { if ready { node.stop() } }
+
+    #if DEBUG && targetEnvironment(simulator)
+    /// Some build machines have no working sound, and there a simulated iPhone can't play. ios/test.sh then
+    /// leaves this file, and the player runs at normal speed into nothing. Never part of the real app.
+    static let silent = FileManager.default.fileExists(atPath: "/tmp/eqp-silent")
+    private var pump: Timer?
+    private var pumpedAt = 0.0
+    private var owed = 0.0                      // frames that should have played by now
+
+    private func playIntoNothing(_ fmt: AVAudioFormat) {
+        do { try engine.enableManualRenderingMode(.offline, format: fmt, maximumFrameCount: 4096) }
+        catch { NSLog("[player] silent mode: %@", error.localizedDescription); return }
+        guard let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: 4096) else { return }
+        pumpedAt = ProcessInfo.processInfo.systemUptime
+        let t = Timer(timeInterval: 0.02, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            let now = ProcessInfo.processInfo.systemUptime, passed = now - self.pumpedAt
+            self.pumpedAt = now
+            guard self.engine.isRunning else { self.owed = 0; return }
+            self.owed = min(self.owed + passed * fmt.sampleRate, fmt.sampleRate)
+            while self.owed >= 1024 {
+                self.owed -= 1024
+                do { _ = try self.engine.renderOffline(1024, to: buf) } catch { NSLog("[player] silent mode: %@", error.localizedDescription) }
+            }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        pump = t
+    }
+    #else
+    static let silent = false
+    private func playIntoNothing(_ fmt: AVAudioFormat) {}
+    #endif
 
     private var duration: Double {
         guard let f = file, !partial else { return max(usable, (current?["dur"] as? NSNumber)?.doubleValue ?? 0) }
@@ -154,7 +199,8 @@ final class Player {
         let my = segGen
         let count = AVAudioFrameCount(max(0, usableFrames - start))
         guard count > 0 else { return }
-        node.scheduleSegment(f, startingFrame: start, frameCount: count, at: nil, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+        node.scheduleSegment(f, startingFrame: start, frameCount: count, at: nil,
+                             completionCallbackType: Player.silent ? .dataRendered : .dataPlayedBack) { [weak self] _ in
             DispatchQueue.main.async { self?.segmentFinished(my) }
         }
     }
@@ -185,7 +231,7 @@ final class Player {
         let t = currentTime
         playing = false
         segGen += 1
-        node.stop()          // stop + reschedule on resume keeps the position exact
+        stopNode()           // stop + reschedule on resume keeps the position exact
         seekBase = t
         lastTime = t
     }
@@ -276,7 +322,7 @@ final class Player {
         gen += 1
         segGen += 1
         playing = false
-        node.stop()
+        stopNode()
         loading = false
         file = nil
         forgetBeginnings()
@@ -308,7 +354,7 @@ final class Player {
         let my = gen
         segGen += 1
         playing = false
-        node.stop()
+        stopNode()
         file = nil
         forgetBeginnings()
         loading = true

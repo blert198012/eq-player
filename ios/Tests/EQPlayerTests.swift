@@ -100,8 +100,9 @@ final class EQPlayerTests: XCTestCase {
     /// Measures the sound coming out: +12 dB at 65 Hz has to make a 60 Hz tone much louder.
     func testEQChangesTheSound() async throws {
         let a = try await Songs.shared.importFile(sine(60, secs: 12, rate: 44100, channels: 2))
-        let p = Player.shared, mix = p.engine.mainMixerNode
+        let p = Player.shared
         p.play(queue: [a], index: 0)
+        let mix = p.engine.mainMixerNode
         let box = Level()
         box.listen(to: mix)
         defer { mix.removeTap(onBus: 0) }
@@ -240,6 +241,27 @@ final class EQPlayerTests: XCTestCase {
         XCTAssertEqual(Store.shared.all()["eqp-test"], "{\"a\":\"é\"}")
         XCTAssertFalse(Store.shared.set("../evil", "x"))
         _ = Store.shared.set("eqp-test", "")
+    }
+}
+
+/// Whether a simulated iPhone can play sound on this Mac at all. ios/test.sh runs this first, by itself.
+final class SoundCheck: XCTestCase {
+    func testSoundOutput() throws {
+        try XCTSkipIf(Player.silent, "no working sound on this Mac")
+        let engine = AVAudioEngine(), node = AVAudioPlayerNode()
+        let fmt = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2)!
+        let quiet = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: 88200)!
+        quiet.frameLength = 88200
+        try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
+        try AVAudioSession.sharedInstance().setActive(true)
+        engine.attach(node)
+        engine.connect(node, to: engine.mainMixerNode, format: fmt)
+        try engine.start()
+        let done = expectation(description: "a sound plays to its end")
+        node.scheduleBuffer(quiet, at: nil, options: [], completionCallbackType: .dataPlayedBack) { _ in done.fulfill() }
+        node.play()
+        wait(for: [done], timeout: 15)
+        engine.stop()
     }
 }
 
