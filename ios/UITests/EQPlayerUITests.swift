@@ -34,6 +34,7 @@ final class EQPlayerUITests: XCTestCase {
     func testSearchPlaySaveAndReopen() {
         app.launch()
         see(button("Find a song"), 60, "Find a song")
+        sleep(3)
         shot("1-home-first")
         tap(button("Search"))
         tap(button("SoundCloud"))
@@ -46,14 +47,15 @@ final class EQPlayerUITests: XCTestCase {
         sleep(3)
         shot("2-results")
 
-        // Tap the first song (just left of its heart), then wait for it to play.
-        let w = app.windows.firstMatch.frame.width
-        like.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -w * 0.5, dy: 0)).tap()
+        // Tap a song of a few minutes, then wait for it to play.
+        tap(app.webViews.buttons.matching(NSPredicate(format: "label MATCHES %@", ".* · [2-4]:[0-5][0-9]")).firstMatch)
         see(button("Pause"), 60, "the song starts playing")
         sleep(3)
         shot("3-playing")
-        tap(like)
-        see(button("Remove from Liked Songs"), 10, "Remove from Liked Songs")
+        // The heart on the small player is the last one on the page.
+        let hearts = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Save to Liked Songs'"))
+        tap(hearts.element(boundBy: hearts.count - 1))
+        see(button("Remove from Liked Songs"), 10, "the filled heart")
 
         tap(button("Library"))
         see(text("Saved on this phone"), 60, "the liked song is saved on the phone")
@@ -71,7 +73,7 @@ final class EQPlayerUITests: XCTestCase {
         sleep(3)
         shot("7-eq-preset")
         // The mini player opens the big one.
-        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.865)).tap()
+        tap(app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Open the player'")).firstMatch)
         sleep(3)
         shot("8-player")
 

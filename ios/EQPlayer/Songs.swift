@@ -11,6 +11,15 @@ final class Songs {
     /// Download progress, 0...1, by song key. Called on the main thread.
     var onProgress: ((String, Double) -> Void)?
 
+    /// The beginning of a song that is still downloading, as a playable file. Long mixes start with this.
+    /// Called on the main thread, only for the song the player is waiting for (`wanted`).
+    var onBeginning: ((String, URL) -> Void)?
+    private var wantedKey = ""
+    var wanted: String {
+        get { locked { wantedKey } }
+        set { locked { wantedKey = newValue } }
+    }
+
     private let fm = FileManager.default
     private let lock = NSLock()
     private var inflight: [String: Task<URL, Error>] = [:]
@@ -226,23 +235,43 @@ final class Songs {
         fm.createFile(atPath: part.path, contents: nil)
         let out = try FileHandle(forWritingTo: part)
         var mime = ""
+        let dur = (r["dur"] as? NSNumber)?.doubleValue ?? (t["dur"] as? NSNumber)?.doubleValue ?? 0
+        let began = Date(), making = Flag()
+        var made = 0, nextAt = 20.0
         do {
-            // Up to 6 pieces at once, written in order as they arrive.
-            var waiting: [Int: Data] = [:], next = 0, asked = 0
+            // Pieces are written in order as they arrive. The first comes alone, so a slow connection can start
+            // playing it soon; then up to 6 at once.
+            var waiting: [Int: Data] = [:], next = 0, asked = 0, done = 0
             try await withThrowingTaskGroup(of: (Int, Data, String).self) { group in
                 func ask() {
                     guard asked < parts.count else { return }
                     let j = asked, p = parts[j]; asked += 1
                     group.addTask { let (d, m) = try await self.piece(p, headers: headers, via: via); return (j, d, m) }
                 }
-                for _ in 0..<6 { ask() }
+                ask()
                 while let (j, d, m) = try await group.next() {
+                    done += 1
                     if j == 0 { mime = m }
                     waiting[j] = d
                     while let w = waiting.removeValue(forKey: next) { try out.write(contentsOf: w); next += 1 }
                     let p = Double(next) / Double(parts.count)
                     DispatchQueue.main.async { self.onProgress?(key, p) }
-                    ask()
+                    while asked < parts.count, asked - done < min(6, done + 1) { ask() }
+                    // Taking a while: hand over what is here, and again each time it has doubled.
+                    let secs = dur * p
+                    if next < parts.count, secs >= nextAt, Date().timeIntervalSince(began) > 1.5, !making.on, self.wanted == key {
+                        made += 1
+                        nextAt = secs * 2
+                        let e = (r["ext"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? Songs.ext(mime: mime, url: parts[0])
+                        let copy = tmpDir.appendingPathComponent("\(n)-\(made)-\(UUID().uuidString.prefix(6)).\(e)")
+                        guard (try? fm.copyItem(at: part, to: copy)) != nil else { continue }
+                        making.on = true
+                        Task.detached(priority: .userInitiated) {
+                            let ready = await Songs.beginning(copy)
+                            making.on = false
+                            if let u = ready { DispatchQueue.main.async { self.onBeginning?(key, u) } }
+                        }
+                    }
                 }
             }
             try out.close()
@@ -334,6 +363,49 @@ final class Songs {
         throw ResolverError(message: "This song's audio format can't be played")
     }
 
+    /// Makes a playable file from the first part of a download. MP4 pieces that aren't complete yet are cut off.
+    private static func beginning(_ url: URL) async -> URL? {
+        let fm = FileManager.default
+        guard ["mp4", "m4a"].contains(url.pathExtension) else {
+            if readable(url, expected: 0) { return url }
+            try? fm.removeItem(at: url)
+            return nil
+        }
+        let out = url.deletingPathExtension().appendingPathExtension("part.m4a")
+        defer { try? fm.removeItem(at: url) }
+        guard trimMP4(url), let ex = AVAssetExportSession(asset: AVURLAsset(url: url), presetName: AVAssetExportPresetPassthrough) else { return nil }
+        ex.outputURL = out
+        ex.outputFileType = .m4a
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in ex.exportAsynchronously { c.resume() } }
+        if ex.status == .completed, readable(out, expected: 0) { return out }
+        NSLog("[songs] can't start early: %@", ex.error?.localizedDescription ?? "unreadable")
+        try? fm.removeItem(at: out)
+        return nil
+    }
+
+    /// Cuts an unfinished streaming MP4 after its last complete piece of audio, and blanks the index that
+    /// lists pieces which aren't there yet.
+    private static func trimMP4(_ url: URL) -> Bool {
+        guard let h = try? FileHandle(forUpdating: url) else { return false }
+        defer { try? h.close() }
+        guard let end = try? h.seekToEnd() else { return false }
+        var at: UInt64 = 0, good: UInt64 = 0
+        while at + 16 <= end {
+            guard (try? h.seek(toOffset: at)) != nil, let head = try? h.read(upToCount: 16), head.count == 16 else { break }
+            let b = [UInt8](head)
+            var size = b[0..<4].reduce(UInt64(0)) { $0 << 8 | UInt64($1) }
+            let type = String(decoding: b[4..<8], as: UTF8.self)
+            if size == 1 { size = b[8..<16].reduce(UInt64(0)) { $0 << 8 | UInt64($1) } }
+            if size < 8 || at + size > end { break }
+            if type == "sidx" {
+                guard (try? h.seek(toOffset: at + 4)) != nil, (try? h.write(contentsOf: Data("free".utf8))) != nil else { return false }
+            }
+            at += size
+            if type == "mdat" { good = at }
+        }
+        return good > 0 && (try? h.truncate(atOffset: good)) != nil
+    }
+
     /// Keep the cache under about 1 GB, dropping the songs played longest ago.
     private func trim() {
         guard let items = try? fm.contentsOfDirectory(at: cacheDir, includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey]) else { return }
@@ -347,6 +419,16 @@ final class Songs {
             try? fm.removeItem(at: f.0)
             total -= f.1
         }
+    }
+}
+
+/// A yes/no shared between the download and the task that prepares its beginning.
+private final class Flag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var v = false
+    var on: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return v }
+        set { lock.lock(); v = newValue; lock.unlock() }
     }
 }
 

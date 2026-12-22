@@ -141,7 +141,9 @@ var EQR = (function () {
   function ytParts(url, len) {
     if (!len) return [url];
     var parts = [], step = 1536 * 1024;
-    for (var a = 0; a < len; a += step) parts.push(url + '&range=' + a + '-' + (Math.min(len, a + step) - 1));
+    var a = Math.min(len, 400e3);           // a small first piece, so a slow connection can start playing it
+    parts.push(url + '&range=0-' + (a - 1));
+    for (; a < len; a += step) parts.push(url + '&range=' + a + '-' + (Math.min(len, a + step) - 1));
     return parts;
   }
 

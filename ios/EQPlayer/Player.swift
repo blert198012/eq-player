@@ -22,6 +22,9 @@ final class Player {
     private var format: AVAudioFormat?          // what the player node is connected with
 
     private var file: AVAudioFile?
+    private(set) var partial = false            // `file` is only the beginning; the rest is still downloading
+    private var loadError: Error?               // the rest couldn't be downloaded
+    private var beginnings: [URL] = []          // temporary files of this song, removed when it's over
     private var seekBase: Double = 0            // where in the song the current segment starts
     private var lastTime: Double = 0            // last known position; survives engine restarts
     private var startAt: Double = 0             // position to begin at when the song is ready
@@ -65,6 +68,15 @@ final class Player {
             self.progress = p
             self.onEvent?(self.state())
         }
+        Songs.shared.onBeginning = { [weak self] key, url in
+            guard let self = self, let t = self.current, Songs.key(t) == key, self.file == nil ? self.loading : self.partial else {
+                try? FileManager.default.removeItem(at: url)
+                return
+            }
+            self.beginnings.append(url)
+            do { if self.file == nil { try self.startFile(url, whole: false) } else { try self.extend(url, whole: false) } }
+            catch { NSLog("[player] beginning: %@", error.localizedDescription) }
+        }
         setUpSessionObservers()
         setUpRemoteCommands()
     }
@@ -102,7 +114,7 @@ final class Player {
     }
 
     private var duration: Double {
-        guard let f = file else { return (current?["dur"] as? NSNumber)?.doubleValue ?? 0 }
+        guard let f = file, !partial else { return (current?["dur"] as? NSNumber)?.doubleValue ?? 0 }
         return Double(f.length) / f.processingFormat.sampleRate
     }
 
@@ -117,16 +129,30 @@ final class Player {
 
     private var current: [String: Any]? { index >= 0 && index < queue.count ? queue[index] : nil }
 
+    /// How much of the file can be played. The very end of a beginning isn't clean yet, so it's left out.
+    private var usableFrames: AVAudioFramePosition {
+        guard let f = file else { return 0 }
+        return max(0, f.length - (partial ? 4096 : 0))
+    }
+    /// The same in seconds.
+    var usable: Double { file.map { Double(usableFrames) / $0.processingFormat.sampleRate } ?? 0 }
+
     private func schedule(from t: Double) {
         guard let f = file else { return }
         let sr = f.processingFormat.sampleRate
-        let start = AVAudioFramePosition(max(0, min(t, duration - 0.25)) * sr)
-        let count = AVAudioFrameCount(max(0, f.length - start))
-        segGen += 1
-        let my = segGen
+        let start = AVAudioFramePosition(max(0, min(t, usable - 0.25)) * sr)
         node.stop()
         seekBase = Double(start) / sr
         lastTime = seekBase
+        append(from: start)
+    }
+
+    /// Queues the file from a frame on, after whatever is already playing.
+    private func append(from start: AVAudioFramePosition) {
+        guard let f = file else { return }
+        segGen += 1
+        let my = segGen
+        let count = AVAudioFrameCount(max(0, usableFrames - start))
         guard count > 0 else { return }
         node.scheduleSegment(f, startingFrame: start, frameCount: count, at: nil, completionCallbackType: .dataPlayedBack) { [weak self] _ in
             DispatchQueue.main.async { self?.segmentFinished(my) }
@@ -141,6 +167,19 @@ final class Player {
         playing = true
     }
 
+    /// Plays from a position, or waits there if that part of the song hasn't arrived yet.
+    private func go(from t: Double) throws {
+        if partial, t > usable - 0.5 {
+            halt()
+            if let e = loadError { failed(index, e); return }
+            seekBase = t; lastTime = t
+            loading = true
+            return
+        }
+        loading = false
+        try run(from: t)
+    }
+
     /// Stops the sound but remembers the position.
     private func halt() {
         let t = currentTime
@@ -153,6 +192,12 @@ final class Player {
 
     private func segmentFinished(_ my: Int) {
         guard my == segGen, playing else { return }
+        if partial {
+            // Played faster than it downloads: wait for the rest.
+            do { try go(from: usable) } catch { halt() }
+            changed()
+            return
+        }
         if repeatMode == "one" {
             do { try run(from: 0) } catch { halt() }
             changed()
@@ -193,6 +238,7 @@ final class Player {
             if loading { gen += 1; loading = false; changed() }
             return
         }
+        loading = false
         halt()
         engine.pause()
         changed()
@@ -203,8 +249,8 @@ final class Player {
             if current != nil, !loading { start(at: index, from: startAt) }
             return
         }
-        guard !playing || !engine.isRunning else { return }
-        do { try run(from: lastTime) } catch { NSLog("[player] resume: %@", error.localizedDescription) }
+        guard !loading, !playing || !engine.isRunning else { return }
+        do { try go(from: lastTime) } catch { NSLog("[player] resume: %@", error.localizedDescription) }
         changed()
     }
 
@@ -212,7 +258,7 @@ final class Player {
 
     func seek(_ t: Double) {
         guard file != nil else { startAt = max(0, t); return }
-        if playing, engine.isRunning { schedule(from: t); node.play() }
+        if playing || loading { do { try go(from: max(0, min(t, duration - 0.25))) } catch { halt() } }
         else { halt(); lastTime = max(0, min(t, duration - 0.25)); seekBase = lastTime }
         changed()
     }
@@ -227,6 +273,7 @@ final class Player {
         node.stop()
         loading = false
         file = nil
+        forgetBeginnings()
         startAt = 0
         if engine.isRunning { engine.pause() }
         timer?.invalidate(); timer = nil
@@ -247,6 +294,7 @@ final class Player {
         playing = false
         node.stop()
         file = nil
+        forgetBeginnings()
         loading = true
         progress = 0
         startAt = t0
@@ -262,36 +310,71 @@ final class Player {
                 else { failed(i, error); return }
             }
         }
+        Songs.shared.wanted = Songs.key(t)
         // Keep the app awake while the song downloads, even if the screen is locked.
         let bg = BackgroundTask("load song")
         Task.detached(priority: .userInitiated) {
             do {
                 let url = try await Songs.shared.fetch(t)
                 DispatchQueue.main.async {
-                    if my == self.gen { do { try self.startFile(url) } catch { self.failed(i, error) } }
+                    if my == self.gen {
+                        do { if self.file == nil { try self.startFile(url) } else { try self.extend(url, whole: true) } }
+                        catch { self.failed(i, error) }
+                    }
                     bg.end()
                 }
             } catch {
                 DispatchQueue.main.async {
-                    if my == self.gen { self.failed(i, error) }
+                    if my == self.gen {
+                        // What is already here can still be played to its end.
+                        if self.partial, !self.loading { self.loadError = error } else { self.failed(i, error) }
+                    }
                     bg.end()
                 }
             }
         }
     }
 
-    private func startFile(_ url: URL) throws {
+    private func startFile(_ url: URL, whole: Bool = true) throws {
         let f = try AVAudioFile(forReading: url)
         file = f
+        partial = !whole
         do {
             connect(f.processingFormat)
-            try run(from: startAt)
-        } catch { file = nil; throw error }
+            try go(from: startAt)
+        } catch { file = nil; partial = false; throw error }
         startAt = 0
-        loading = false
         fails = 0
         changed()
-        prefetchNext()
+        if whole { prefetchNext() }
+    }
+
+    /// More of the current song has arrived (or all of it). It's the same song from the start, so the
+    /// new part is queued right behind the part that is playing, without a gap.
+    private func extend(_ url: URL, whole: Bool) throws {
+        let f = try AVAudioFile(forReading: url)
+        guard let old = file, partial, whole || f.length > old.length else { return }
+        let end = usableFrames, t = currentTime
+        file = f
+        partial = !whole
+        if whole { loadError = nil }
+        if loading {
+            connect(f.processingFormat)
+            try go(from: lastTime)
+        } else if playing {
+            if f.processingFormat == old.processingFormat, usableFrames > end { append(from: end) }
+            else { connect(f.processingFormat); try run(from: t) }
+        } else { connect(f.processingFormat) }
+        changed()
+        if whole { prefetchNext() }
+    }
+
+    private func forgetBeginnings() {
+        partial = false
+        loadError = nil
+        Songs.shared.wanted = ""
+        for u in beginnings { try? FileManager.default.removeItem(at: u) }
+        beginnings = []
     }
 
     /// The file being played, so clearing the cache leaves it alone.
@@ -308,6 +391,13 @@ final class Player {
     private func failed(_ i: Int, _ error: Error) {
         loading = false
         playing = false
+        if file != nil {            // broke off partway: trying again starts from here
+            startAt = lastTime
+            segGen += 1
+            node.stop()
+            file = nil
+            forgetBeginnings()
+        }
         fails += 1
         NSLog("[player] failed: %@", error.localizedDescription)
         let active = UIApplication.shared.applicationState == .active
@@ -433,7 +523,7 @@ final class Player {
             self.segGen += 1
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                 guard my == self.gen, self.playing, self.file != nil else { return }
-                do { try self.run(from: t) } catch { self.halt() }
+                do { try self.go(from: t) } catch { self.halt() }
                 self.changed()
             }
         }

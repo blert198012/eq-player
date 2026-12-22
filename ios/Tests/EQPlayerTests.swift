@@ -155,6 +155,47 @@ final class EQPlayerTests: XCTestCase {
         }
     }
 
+    /// A mix of an hour or more has to start long before it is completely downloaded, run on without a
+    /// stop where the first part ends, and be complete afterwards.
+    private func longMix(_ src: String, _ q: String) async throws {
+        let found = try await search(src, q)
+        guard let t = found.first(where: { let d = ($0["dur"] as? NSNumber)?.doubleValue ?? 0; return d > 3000 && d < 9000 }) else {
+            note("\(src): no long mix found")
+            throw XCTSkip("no long mix found")
+        }
+        let k = Songs.key(t), p = Player.shared, listed = (t["dur"] as? NSNumber)?.doubleValue ?? 0
+        Songs.shared.delete(k)
+        let t0 = Date()
+        p.play(queue: [t], index: 0)
+        let failure = { () -> String? in self.events.first { $0["type"] as? String == "failed" }?["msg"] as? String }
+        try await until(120, "\(src) mix starts") { p.playing || failure() != nil }
+        if let m = failure() { throw ResolverError(message: m) }
+        let first = Date().timeIntervalSince(t0), early = p.partial, edge = p.usable
+        note(String(format: "%@ mix of %.0f min: started after %.1f s, %@", src, listed / 60, first, early ? String(format: "with the first %.0f s downloaded", edge) : "completely downloaded"))
+        if early {
+            XCTAssertEqual(p.state()["dur"] as? Double ?? 0, listed, accuracy: 10, "shows the full length from the start")
+            p.seek(max(0, edge - 3))
+            try await until(60, "\(src) mix runs past its first part") { p.playing && self.time > edge + 2 }
+        }
+        try await until(240, "\(src) mix is complete") { (!p.partial && p.playing) || failure() != nil }
+        XCTAssertNil(failure())
+        note(String(format: "%@ mix: complete after %.0f s", src, Date().timeIntervalSince(t0)))
+        XCTAssertEqual(p.state()["dur"] as? Double ?? 0, listed, accuracy: 10)
+        p.seek(2500)
+        try await until(8, "\(src) mix plays from the middle") { self.time > 2501 }
+        p.stop()
+        Songs.shared.delete(k)
+    }
+
+    func testLongSoundCloudMix() async throws { try await longMix("sc", "lofi beats mix") }
+
+    func testLongYouTubeMix() async throws {
+        do { try await longMix("yt", "lofi hip hop mix 1 hour") } catch let e as ResolverError {
+            note("yt mix: refused on this machine: \(e.message)")
+            throw XCTSkip("YouTube refused this machine: \(e.message)")
+        }
+    }
+
     /// Hearting a song that was never played downloads it in the background.
     func testKeeperDownloads() async throws {
         let found = try await search("sc", "chill beats")

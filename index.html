@@ -407,9 +407,9 @@ body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18
 
 <!-- MINI PLAYER AND TABS -->
 <div class="dock"><div class="in">
-  <div class="mini" id="mini" hidden role="button" tabindex="0" aria-label="Open the player">
+  <div class="mini" id="mini" hidden>
     <span class="cv" id="mArt"></span>
-    <div class="tx"><div class="t cut" id="npT"></div><div class="a cut" id="npA"></div></div>
+    <div class="tx" id="miniTx" role="button" tabindex="0" aria-label="Open the player"><div class="t cut" id="npT"></div><div class="a cut" id="npA"></div></div>
     <button class="ib like press" id="mLike" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></button>
     <button class="ib pp press" id="play" aria-label="Play"><svg class="i f pl_" aria-hidden="true"><use href="#i-play"/></svg><svg class="i f pa" aria-hidden="true"><use href="#i-pause"/></svg></button>
     <div class="prog"><i id="mProg"></i></div>
@@ -979,6 +979,7 @@ setInterval(() => { if (!NATIVE && mode === 'yt' && ytEq !== 'on') sendYtEq(); }
 function setNow(t, quiet) {
   $('mini').hidden = false; document.body.classList.add('hasnow');
   $('npT').textContent = $('fT').textContent = t.title;
+  $('miniTx').setAttribute('aria-label', 'Open the player: ' + t.title);
   $('npA').textContent = t.artist || srcName(t); $('fA').textContent = (t.artist || srcName(t)) + (t.full === false ? ' · 30-second preview' : '');
   setCv($('mArt'), t); setCv($('fArt'), t); $('fBg').style.backgroundImage = bg(art(t));
   if (t.yt || t.artBig) {       // sharper cover for the big player, when there is one
@@ -1253,7 +1254,7 @@ addEventListener('pagehide', goingAway);
 function openFull() { if (!nowKey) return; $('full').inert = false; $('full').classList.add('open'); lock(); }
 function closeFull() { $('full').classList.remove('open'); $('full').inert = true; $('full').style.transform = ''; lock(); }
 $('mini').addEventListener('click', e => { if (!e.target.closest('button')) openFull(); });
-$('mini').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === $('mini')) { e.preventDefault(); openFull(); } });
+$('miniTx').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFull(); } });
 $('fClose').addEventListener('click', closeFull);
 $('fMore').addEventListener('click', () => songMenu(queue[idx]));
 $('fEq').addEventListener('click', () => { closeFull(); showView('eq'); });
