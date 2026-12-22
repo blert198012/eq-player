@@ -25,7 +25,7 @@ jobs:
 
   build:
     # GitHub sometimes has no free Mac of one kind for a while, so ask for all of them. Each one does everything:
-    # build and publish the app, then test it.
+    # build the app, test it, and publish it if playback works.
     strategy:
       fail-fast: false
       matrix:
@@ -92,6 +92,24 @@ jobs:
             EQPlayer.ipa
             source.json
 
+      # Then use the app on an iPhone simulator: search, play, EQ, save, close and reopen.
+      - name: Pick an iPhone simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[x for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']]; print(l[-1]['udid']); print(l[-1]['name'], file=sys.stderr)")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          mkdir -p /tmp/eqp-shots
+      - name: Build for the simulator
+        id: sim
+        run: |
+          xcodebuild build-for-testing -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
+            -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 || { grep -E "error|warning: unre" build.log | sort -u | head -60; tail -n 30 build.log; exit 1; }
+      - name: Playback and saving
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
+            -derivedDataPath build-sim -only-testing:EQPlayerTests 2>&1 | tee unit.log | grep -E "error:|Test Case|\[note\]|\[player\]|\[songs\]|\[keeper\]|Executed|skipped" | cut -c1-400
+      # The download link only changes once playback, the EQ and saving have passed.
       - name: Publish to the "ios-latest" release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -104,25 +122,6 @@ jobs:
               --notes "Unsigned .ipa. Install it with SideStore, AltStore or Sideloadly using your free Apple ID."
           fi
 
-      # Then use the app on an iPhone simulator: search, play, EQ, save, close and reopen.
-      - name: Pick an iPhone simulator
-        if: github.ref != 'refs/heads/main'
-        run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[x for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']]; print(l[-1]['udid']); print(l[-1]['name'], file=sys.stderr)")
-          echo "UDID=$UDID" >> "$GITHUB_ENV"
-          mkdir -p /tmp/eqp-shots
-      - name: Build for the simulator
-        id: sim
-        if: github.ref != 'refs/heads/main'
-        run: |
-          xcodebuild build-for-testing -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
-            -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 || { grep -E "error|warning: unre" build.log | sort -u | head -60; tail -n 30 build.log; exit 1; }
-      - name: Playback and saving
-        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
-        run: |
-          set -o pipefail
-          xcodebuild test-without-building -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
-            -derivedDataPath build-sim -only-testing:EQPlayerTests 2>&1 | tee unit.log | grep -E "error:|Test Case|\[note\]|\[player\]|\[songs\]|\[keeper\]|Executed|skipped" | cut -c1-400
       - name: Using the app
         if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
         run: |
