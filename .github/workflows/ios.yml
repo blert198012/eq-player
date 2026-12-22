@@ -26,7 +26,11 @@ jobs:
   # Uses the app on an iPhone simulator: search, play, EQ, save, close and reopen. Doesn't hold up the build.
   test:
     if: github.ref != 'refs/heads/main'
-    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -59,14 +63,18 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: simulator
+          name: simulator-${{ matrix.os }}
           path: |
             /tmp/eqp-shots
             *.log
 
   build:
-    # The free Apple-chip Macs often have a long queue; the Intel ones start right away.
-    runs-on: macos-15-intel
+    # GitHub sometimes has no free Mac of one kind for a while, so ask for both. They build the same app.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -122,7 +130,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: EQPlayer-ipa
+          name: EQPlayer-ipa-${{ matrix.os }}
           path: |
             EQPlayer.ipa
             source.json
