@@ -843,7 +843,7 @@ function bindList(box, items, ctx, extra) {
   box.addEventListener('click', e => {
     const l = e.target.closest('[data-like]'); if (l) { toggleLike(items()[+l.dataset.like]); return; }
     const m = e.target.closest('[data-more]'); if (m) { songMenu(items()[+m.dataset.more], {i: +m.dataset.more, ...extra?.()}); return; }
-    const b = e.target.closest('.row'); if (b) startQueue(items(), +b.dataset.i, ctx());
+    const b = e.target.closest('.row'); if (b) pick(items(), +b.dataset.i, ctx());
   });
 }
 function songMenu(t, o = {}) {
@@ -1019,6 +1019,11 @@ function startQueue(items, i, ctx) {
   queueOrig = items.slice();
   if (PP.shuffle && !ctx?.search) { queue = [t, ...shuffled(items.filter((_, j) => j !== i))]; playIdx(0); }
   else { queue = items.slice(); playIdx(i); }
+}
+// A tap on a song. The one that's already on opens the player (or carries on) instead of starting over.
+function pick(items, i, ctx) {
+  if (items[i]?.key !== nowKey || restored) return startQueue(items, i, ctx);
+  if (P.paused() && !document.body.classList.contains('loading')) togglePlay(); else openFull();
 }
 function playRadio(t, ctx, spare) {
   playCtx = {from: 'Playing similar songs', name: t.title, radio: true}; ownNext = 0;
@@ -1733,8 +1738,8 @@ async function loadSimilar() {
 }
 $('home').addEventListener('click', e => {
   const pl = e.target.closest('[data-pl]'); if (pl) { showView('lib'); showPl(pl.dataset.pl); return; }
-  const ri = e.target.closest('[data-ri]'); if (ri) { startQueue(RECENT, +ri.dataset.ri, {from: 'Playing from', name: 'Recently played'}); return; }
-  const si = e.target.closest('[data-si]'); if (si) { startQueue(similar.items, +si.dataset.si, {from: 'Playing similar songs', name: similar.title, radio: true}); return; }
+  const ri = e.target.closest('[data-ri]'); if (ri) { pick(RECENT, +ri.dataset.ri, {from: 'Playing from', name: 'Recently played'}); return; }
+  const si = e.target.closest('[data-si]'); if (si) { pick(similar.items, +si.dataset.si, {from: 'Playing similar songs', name: similar.title, radio: true}); return; }
   const q = e.target.closest('[data-q]'); if (q) { showView('search'); window.scrollTo(0, 0); doSearch(q.dataset.q); return; }
   if (e.target.closest('[data-go=search]')) { showView('search'); $('q').focus(); }
 });
