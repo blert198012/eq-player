@@ -60,6 +60,7 @@ body.scr .statusbar{opacity:.96}
 .qt{display:flex;align-items:center;gap:10px;height:56px;border-radius:6px;background:var(--el);overflow:hidden;font-size:13.5px;font-weight:700;line-height:1.2}
 .qt .cv{width:56px;height:56px;border-radius:0}
 .qt b{font-weight:inherit;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-right:8px}
+.shelf h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shelf h2,.h2{font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.2;padding:28px 16px 12px}
 .hsc{display:flex;gap:14px;overflow-x:auto;padding:0 16px;scroll-padding:0 16px;scroll-snap-type:x proximity;scrollbar-width:none}
 .hsc::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
@@ -1092,7 +1093,7 @@ async function playIdx(i, at = 0) {
   if (NATIVE) {
     mode = 'native'; showVideo(false); setEqNote('');
     NS = {playing: false, time: at, dur: t.dur || 0};
-    tell('play', {queue: queue.map(slim), index: i, at});
+    tell('play', {queue: queue.map(slim), index: i, at, radio: !!playCtx.radio});
     return;
   }
   if (t.local) {
@@ -1160,6 +1161,11 @@ window.eqpNative = e => {
     markSaved(); drawKeep(); drawPlCount(); return;
   }
   if (mode !== 'native' || restored) return;
+  if (e.type === 'queue') {       // the app added similar songs while this page was asleep
+    const have = new Set(queue.map(x => x.key)), more = (e.queue || []).filter(x => !have.has(x.key)).map(tidy);
+    if (more.length) { queue.push(...more); queueOrig?.push(...more); queueChanged(); }
+    return;
+  }
   if (e.type === 'state') {
     if (e.i >= 0 && e.i !== idx && queue[e.i]?.key === e.key) { moved(e.i); setNow(queue[e.i]); }
     if (e.key !== nowKey) return;
@@ -1698,7 +1704,7 @@ $('moveForm').addEventListener('submit', e => {
   }
   const okBands = a => Array.isArray(a) && a.length === 8 && a.every(v => typeof v === 'number' && Math.abs(v) <= 12);
   if (Array.isArray(x.eq?.slots) && x.eq.slots.length === 2 && x.eq.slots.every(okBands)) {
-    S = {...S, ...x.eq, slot: x.eq.slot ? 1 : 0, bass: Math.min(1, Math.max(0, +x.eq.bass || 0)), treble: Math.min(1, Math.max(0, +x.eq.treble || 0)),
+    S = {...S, ...x.eq, slot: x.eq.slot ? 1 : 0, names: [0, 1].map(i => String(x.eq.names?.[i] || 'Custom').slice(0, 60)), bass: Math.min(1, Math.max(0, +x.eq.bass || 0)), treble: Math.min(1, Math.max(0, +x.eq.treble || 0)),
       custom: {...S.custom, ...Object.fromEntries(Object.entries(x.eq.custom || {}).filter(([, v]) => okBands(v)))}};
     eqChanged(); drawKnobs();
   }

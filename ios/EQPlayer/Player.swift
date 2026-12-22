@@ -214,8 +214,12 @@ final class Player {
 
     // MARK: Queue control (called from the page and the lock screen)
 
-    func play(queue q: [[String: Any]], index i: Int, at t: Double = 0) {
+    func play(queue q: [[String: Any]], index i: Int, at t: Double = 0, radio r: Bool = false) {
         queue = q
+        radio = r
+        listGen += 1
+        extending = false
+        whenExtended = []
         fails = 0
         start(at: i, from: t)
     }
@@ -223,8 +227,10 @@ final class Player {
     /// Reorders the upcoming songs (shuffle on/off) without interrupting the one playing.
     func setQueue(_ q: [[String: Any]], index i: Int) {
         guard i >= 0, i < q.count else { return }
+        // The page can be a song behind when it just woke up: stay with the song that is on.
+        let on = current.map { Songs.key($0) }
         queue = q
-        index = i
+        index = Songs.key(q[i]) == on ? i : q.firstIndex { Songs.key($0) == on } ?? i
         prefetchNext()
         changed()
     }
@@ -282,8 +288,18 @@ final class Player {
 
     private func start(at i: Int, from t0: Double = 0) {
         guard i >= 0, i < queue.count else {
-            stop()
-            onEvent?(["type": "ended"])
+            let end = { self.stop(); self.onEvent?(["type": "ended"]) }
+            guard radio, i > 0 else { end(); return }
+            // Similar songs were asked for, so find more before giving up.
+            halt()
+            gen += 1
+            loading = true
+            let my = gen
+            changed()
+            extendRadio { found in
+                guard my == self.gen, self.loading else { return }
+                if found { self.start(at: i) } else { end() }
+            }
             return
         }
         index = i
@@ -301,6 +317,8 @@ final class Player {
         seekBase = 0; lastTime = 0
         changed()
         loadArtwork(t)
+        // With the screen locked the page sleeps and can't add similar songs, so that happens here.
+        if radio, i > 0, i >= queue.count - 3, UIApplication.shared.applicationState != .active { extendRadio() }
 
         // A song that's on the phone starts right away.
         if let url = Songs.shared.find(Songs.key(t)) {
@@ -377,6 +395,47 @@ final class Player {
         beginnings = []
     }
 
+    // MARK: Similar songs
+
+    private var radio = false                   // keep adding songs like the last one
+    private var listGen = 0                     // bumps with every new list, so late answers are ignored
+    private var extending = false
+    private var whenExtended: [(Bool) -> Void] = []
+    private var queueNews = false               // songs were added while the page was asleep
+
+    private func extendRadio(then done: ((Bool) -> Void)? = nil) {
+        guard radio, let seed = queue.last, seed["yt"] != nil || seed["sc"] != nil else { done?(false); return }
+        if let d = done { whenExtended.append(d) }
+        guard !extending else { return }
+        extending = true
+        let my = listGen, bg = BackgroundTask("similar songs")
+        Task.detached(priority: .userInitiated) {
+            let found = ((try? await Resolver.shared.call("radio", seed)) as? [[String: Any]]) ?? []
+            DispatchQueue.main.async {
+                bg.end()
+                guard my == self.listGen else { return }
+                self.extending = false
+                let have = Set(self.queue.map { Songs.key($0) })
+                let more = found.filter { !have.contains(Songs.key($0)) }
+                if !more.isEmpty {
+                    self.queue += more
+                    self.queueNews = true
+                    if UIApplication.shared.applicationState == .active { self.sendQueue() }
+                    if self.file != nil, !self.partial, !self.loading { self.prefetchNext() }
+                }
+                let waiting = self.whenExtended
+                self.whenExtended = []
+                waiting.forEach { $0(!more.isEmpty) }
+            }
+        }
+    }
+
+    private func sendQueue() {
+        guard queueNews else { return }
+        queueNews = false
+        onEvent?(["type": "queue", "queue": queue])
+    }
+
     /// The file being played, so clearing the cache leaves it alone.
     var playingFile: URL? { file?.url }
 
@@ -429,7 +488,11 @@ final class Player {
     }
 
     /// Sent when the app comes back to the front, because the page slept in the meantime.
-    func resync() { if file != nil || loading { onEvent?(state()) } }
+    func resync() {
+        guard file != nil || loading else { return }
+        sendQueue()
+        onEvent?(state())
+    }
 
     private func changed() {
         onEvent?(state())

@@ -187,6 +187,21 @@ final class EQPlayerTests: XCTestCase {
         Songs.shared.delete(k)
     }
 
+    /// With "similar songs" on, the end of the list isn't the end of the music.
+    func testSimilarSongsKeepComing() async throws {
+        let found = try await search("sc", "lofi beats")
+        guard let t = short(found) else { throw XCTSkip("no song found") }
+        let p = Player.shared, first = Songs.key(t)
+        p.play(queue: [t], index: 0, radio: true)
+        try await until(60, "the first song plays") { p.playing }
+        p.next()
+        try await until(90, "a similar song plays") { p.playing && self.key != first }
+        XCTAssertEqual(p.state()["i"] as? Int, 1)
+        let added = events.first { $0["type"] as? String == "queue" }?["queue"] as? [[String: Any]]
+        XCTAssertGreaterThan(added?.count ?? 0, 5, "the page hears about the new songs")
+        note("similar songs added by the player: \((added?.count ?? 1) - 1)")
+    }
+
     func testLongSoundCloudMix() async throws { try await longMix("sc", "lofi beats mix") }
 
     func testLongYouTubeMix() async throws {

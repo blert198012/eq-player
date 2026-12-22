@@ -267,7 +267,7 @@ final class Songs {
                         guard (try? fm.copyItem(at: part, to: copy)) != nil else { continue }
                         making.on = true
                         Task.detached(priority: .userInitiated) {
-                            let ready = await Songs.beginning(copy)
+                            let ready = await Songs.beginning(copy, secs: secs)
                             making.on = false
                             if let u = ready { DispatchQueue.main.async { self.onBeginning?(key, u) } }
                         }
@@ -363,11 +363,13 @@ final class Songs {
         throw ResolverError(message: "This song's audio format can't be played")
     }
 
-    /// Makes a playable file from the first part of a download. MP4 pieces that aren't complete yet are cut off.
-    private static func beginning(_ url: URL) async -> URL? {
+    /// Makes a playable file from the first part of a download, about `secs` long. MP4 pieces that aren't complete yet
+    /// are cut off.
+    private static func beginning(_ url: URL, secs: Double) async -> URL? {
         let fm = FileManager.default
         guard ["mp4", "m4a"].contains(url.pathExtension) else {
-            if readable(url, expected: 0) { return url }
+            // Some files state the length of the whole song at the start; those have to wait for the rest.
+            if let f = try? AVAudioFile(forReading: url), f.length > 0, Double(f.length) / f.processingFormat.sampleRate < secs * 1.3 + 10 { return url }
             try? fm.removeItem(at: url)
             return nil
         }

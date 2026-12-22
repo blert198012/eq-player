@@ -80,7 +80,8 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
             Task { _ = try? await Resolver.shared.call("warm", [String: Any]()) }
             replyHandler(true, nil)
         case "play":
-            p.play(queue: (b["queue"] as? [[String: Any]]) ?? [], index: num("index")?.intValue ?? 0, at: num("at")?.doubleValue ?? 0)
+            p.play(queue: (b["queue"] as? [[String: Any]]) ?? [], index: num("index")?.intValue ?? 0, at: num("at")?.doubleValue ?? 0,
+                   radio: (b["radio"] as? Bool) ?? false)
             replyHandler(true, nil)
         case "queue":
             p.setQueue((b["queue"] as? [[String: Any]]) ?? [], index: num("index")?.intValue ?? 0)

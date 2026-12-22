@@ -161,7 +161,9 @@ var EQR = (function () {
     var ps = j.playabilityStatus || {};
     if (ps.status !== 'OK') throw new Error(cl.c.clientName + ': ' + (ps.status || '?') + ' ' + (ps.reason || ''));
     var fs = ((j.streamingData || {}).adaptiveFormats || []).filter(function (f) { return f.url && /^audio\/mp4/.test(f.mimeType || ''); });
-    fs.sort(function (a, b) { return (b.bitrate || 0) - (a.bitrate || 0); });
+    // The original language and the untouched volume first (some videos also list dubs and a levelled-out copy), then quality.
+    var odd = function (f) { return (f.audioTrack && !f.audioTrack.audioIsDefault ? 2 : 0) + (f.isDrc ? 1 : 0); };
+    fs.sort(function (a, b) { return odd(a) - odd(b) || (b.bitrate || 0) - (a.bitrate || 0); });
     var f = fs[0];
     if (!f) throw new Error(cl.c.clientName + ': no plain mp4 audio');
     // Check YouTube actually serves it (it answers 403 when it wants a token from this client).
@@ -270,9 +272,12 @@ var EQR = (function () {
   async function resolveSoundCloud(id) {
     var t = await scGet(SC + '/tracks/' + id);
     var tc = scPlain(t);
+    // Best sound first. A long mix comes in pieces when it can, so it starts before all of it is here.
+    var long = (t.full_duration || t.duration || 0) > 6e5;
     var rank = function (x) {
-      var p = (x.format || {}).protocol, mime = (x.format || {}).mime_type || '';
-      var r = /mpeg/.test(mime) ? (p === 'progressive' ? 0 : 1) : /mp4|aac/.test(mime) ? (p === 'progressive' ? 2 : 3) : 9;
+      var p = (x.format || {}).protocol, mime = (x.format || {}).mime_type || '', one = p === 'progressive';
+      var r = /mp4|aac/.test(mime) ? (/96k|64k/.test(x.preset || '') ? 4 : 0) : /mpeg/.test(mime) ? 2 : 9;
+      if (r < 9 && one === long) r++;
       return r + (x.snipped ? 20 : 0);
     };
     tc = tc.filter(function (x) { return rank(x) % 20 < 9; }).sort(function (a, b) { return rank(a) - rank(b); });
