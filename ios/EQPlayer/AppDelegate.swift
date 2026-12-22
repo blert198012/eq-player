@@ -13,7 +13,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         Updater.shared.checkForUpdates()
 
         let w = UIWindow(frame: UIScreen.main.bounds)
-        w.backgroundColor = UIColor(red: 0x16 / 255, green: 0x16 / 255, blue: 0x16 / 255, alpha: 1)
+        w.backgroundColor = UIColor(red: 0x14 / 255, green: 0x14 / 255, blue: 0x14 / 255, alpha: 1)
         w.rootViewController = WebViewController()
         w.makeKeyAndVisible()
         window = w

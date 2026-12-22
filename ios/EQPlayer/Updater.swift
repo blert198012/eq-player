@@ -6,7 +6,7 @@ import Foundation
 /// A downloaded copy is used only if its "eqp-api" matches this build and its "eqp-ver" is higher.
 final class Updater {
     static let shared = Updater()
-    static let apiVersion = 1
+    static let apiVersion = 2
     private let base = "https://raw.githubusercontent.com/blert198012/eq-player/main/"
     private let files: [(name: String, remote: String)] = [("index.html", "index.html"), ("resolver.js", "ios/EQPlayer/resolver.js")]
 

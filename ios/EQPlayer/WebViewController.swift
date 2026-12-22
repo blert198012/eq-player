@@ -1,9 +1,10 @@
 import UIKit
+import UniformTypeIdentifiers
 import WebKit
 
 /// Shows the EQ Player web app (index.html, bundled in the app) and connects it to the native
 /// player and resolver through window.webkit.messageHandlers.eqp.
-final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
+final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate, UIDocumentPickerDelegate {
     private var web: WKWebView!
     // The page gets this address so YouTube's embedded player (the last-resort fallback) accepts it
     // and so saved settings and playlists stay in one place.
@@ -14,10 +15,9 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
         cfg.allowsInlineMediaPlayback = true
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "eqp")
-        cfg.userContentController.addUserScript(WKUserScript(source: "window.EQP_NATIVE = 1;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
         let w = WKWebView(frame: .zero, configuration: cfg)
-        let bg = UIColor(red: 0x16 / 255, green: 0x16 / 255, blue: 0x16 / 255, alpha: 1)
+        let bg = UIColor(red: 0x14 / 255, green: 0x14 / 255, blue: 0x14 / 255, alpha: 1)
         w.isOpaque = false
         w.backgroundColor = bg
         w.scrollView.backgroundColor = bg
@@ -30,6 +30,7 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
         view = w
 
         Player.shared.onEvent = { [weak self] e in self?.send(e) }
+        Keeper.shared.onEvent = { [weak self] e in self?.send(e) }
     }
 
     override func viewDidLoad() {
@@ -39,7 +40,14 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
+    /// Loads the page with the saved settings and playlists already in it.
     private func load() {
+        let c = web.configuration.userContentController
+        c.removeAllUserScripts()
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let data = (try? JSONSerialization.data(withJSONObject: ["store": Store.shared.all(), "version": v])) ?? Data("{}".utf8)
+        c.addUserScript(WKUserScript(source: "window.EQP_NATIVE = \(String(decoding: data, as: UTF8.self));",
+                                     injectionTime: .atDocumentStart, forMainFrameOnly: true))
         web.loadHTMLString(Updater.shared.text("index.html"), baseURL: baseURL)
     }
 
@@ -53,16 +61,16 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void) {
-        guard let b = message.body as? [String: Any], let cmd = b["cmd"] as? String else {
+        guard message.frameInfo.isMainFrame, let b = message.body as? [String: Any], let cmd = b["cmd"] as? String else {
             replyHandler(nil, "bad message"); return
         }
         let p = Player.shared
         let num = { (k: String) -> NSNumber? in b[k] as? NSNumber }
         switch cmd {
-        case "search":
+        case "search", "radio":
             Task {
                 do {
-                    let r = try await Resolver.shared.call("search", b)
+                    let r = try await Resolver.shared.call(cmd, b)
                     DispatchQueue.main.async { replyHandler(r, nil) }
                 } catch {
                     DispatchQueue.main.async { replyHandler(nil, error.localizedDescription) }
@@ -72,7 +80,7 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
             Task { _ = try? await Resolver.shared.call("warm", [String: Any]()) }
             replyHandler(true, nil)
         case "play":
-            p.play(queue: (b["queue"] as? [[String: Any]]) ?? [], index: num("index")?.intValue ?? 0)
+            p.play(queue: (b["queue"] as? [[String: Any]]) ?? [], index: num("index")?.intValue ?? 0, at: num("at")?.doubleValue ?? 0)
             replyHandler(true, nil)
         case "queue":
             p.setQueue((b["queue"] as? [[String: Any]]) ?? [], index: num("index")?.intValue ?? 0)
@@ -85,8 +93,59 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
         case "prev": p.prev(); replyHandler(true, nil)
         case "stop": p.stop(); replyHandler(true, nil)
         case "eq": p.setEQ(b); replyHandler(true, nil)
-        case "state": replyHandler(p.state(), nil)
+        case "session": replyHandler(p.session() ?? NSNull(), nil)
+        case "store": replyHandler(Store.shared.set(b["k"] as? String ?? "", b["v"] as? String ?? ""), nil)
+        case "keep":
+            replyHandler(Keeper.shared.keep((b["tracks"] as? [[String: Any]]) ?? [], retry: (b["retry"] as? Bool) ?? false), nil)
+        case "art":
+            let d = Songs.shared.artwork(b["key"] as? String ?? "")
+            replyHandler(d.map { "data:image/jpeg;base64," + $0.base64EncodedString() } ?? NSNull(), nil)
+        case "delete": Songs.shared.delete(b["key"] as? String ?? ""); replyHandler(true, nil)
+        case "storage":
+            let s = Songs.shared.bytes()
+            replyHandler(["saved": s.saved, "cache": s.cache], nil)
+        case "clearCache": Songs.shared.clearCache(except: p.playingFile); replyHandler(true, nil)
+        case "import": pickFiles(have: Set((b["have"] as? [String]) ?? []), reply: replyHandler)
         default: replyHandler(nil, "unknown command \(cmd)")
+        }
+    }
+
+    // MARK: Importing songs from the Files app
+
+    private var importReply: ((Any?, String?) -> Void)?
+    private var importHave: Set<String> = []
+
+    private func pickFiles(have: Set<String>, reply: @escaping (Any?, String?) -> Void) {
+        finishImport([], failed: 0, skipped: 0)      // answer an earlier request that never finished
+        importReply = reply
+        importHave = have
+        let vc = UIDocumentPickerViewController(forOpeningContentTypes: [.audio, .mpeg4Movie], asCopy: true)
+        vc.allowsMultipleSelection = true
+        vc.delegate = self
+        present(vc, animated: true)
+    }
+
+    private func finishImport(_ items: [[String: Any]], failed: Int, skipped: Int) {
+        importReply?(["items": items, "failed": failed, "skipped": skipped], nil)
+        importReply = nil
+    }
+
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { finishImport([], failed: 0, skipped: 0) }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        let have = importHave
+        Task {
+            var items: [[String: Any]] = [], failed = 0, skipped = 0
+            for u in urls {
+                let size = (try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+                if have.contains("\(u.lastPathComponent)|\(size)") { skipped += 1; continue }
+                do { items.append(try await Songs.shared.importFile(u)) } catch {
+                    NSLog("[import] %@: %@", u.lastPathComponent, error.localizedDescription)
+                    failed += 1
+                }
+                try? FileManager.default.removeItem(at: u)       // the picker's own temporary copy
+            }
+            DispatchQueue.main.async { [items, failed, skipped] in self.finishImport(items, failed: failed, skipped: skipped) }
         }
     }
 

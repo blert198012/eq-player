@@ -1,5 +1,5 @@
-/* eqp-api: 1 */
-/* eqp-ver: 1 */
+/* eqp-api: 2 */
+/* eqp-ver: 3 */
 // EQ Player network logic for the iPhone app. Runs inside the app's own JavaScript engine
 // (JavaScriptCore), not in the web page, so it is not limited by browser CORS rules and keeps
 // working while the phone is locked. It only finds songs and works out where their audio is;
@@ -14,7 +14,7 @@
 // eqp-ver above: the app picks the new copy up on its next launch, no reinstall needed.
 var EQR = (function () {
   'use strict';
-  var VERSION = 1;
+  var VERSION = 3;
   var log = function (s) { try { nativeLog(String(s)); } catch (e) {} };
 
   function http(o) {
@@ -122,10 +122,25 @@ var EQR = (function () {
     }).filter(Boolean);
   }
 
-  // Split a googlevideo URL into 10 MB pieces: YouTube slows down one big request, not ranged ones.
+  // YouTube's own "mix" for a song: about 25 similar songs, used to keep music playing after a search.
+  async function radioYouTube(id) {
+    var j = await postJson(YT + '/youtubei/v1/next?prettyPrint=false',
+      {context: {client: WEB}, videoId: id, playlistId: 'RD' + id},
+      {'X-YouTube-Client-Name': '1', 'X-YouTube-Client-Version': WEB.clientVersion, Origin: YT,
+       'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.5 Safari/605.1.15,gzip(gfe)'});
+    var seen = {};
+    return collect(j, 'playlistPanelVideoRenderer', []).filter(function (v) {
+      var d = v.videoId && parseTime(txt(v.lengthText));
+      if (!d || d > 1200 || seen[v.videoId]) return false;      // no hour-long mixes in the middle of songs
+      return seen[v.videoId] = true;
+    }).map(function (v) { return ytItem(v.videoId, txt(v.title), txt(v.shortBylineText || v.longBylineText), parseTime(txt(v.lengthText))); });
+  }
+
+  // Split a googlevideo URL into 1.5 MB pieces: the app fetches several at once and can show progress,
+  // and YouTube slows down one big request but not ranged ones.
   function ytParts(url, len) {
     if (!len) return [url];
-    var parts = [], step = 10 * 1024 * 1024;
+    var parts = [], step = 1536 * 1024;
     for (var a = 0; a < len; a += step) parts.push(url + '&range=' + a + '-' + (Math.min(len, a + step) - 1));
     return parts;
   }
@@ -165,7 +180,6 @@ var EQR = (function () {
     for (var round = 0; round < 2; round++) {
       for (var k = 0; k < order.length; k++) {
         try { var r = await ytFromClient(CLIENTS[order[k]], id); goodClient = order[k]; return r; }
-
         catch (e) { errs.push(e.message); log('yt ' + id + ': ' + e.message); }
       }
     }
@@ -232,8 +246,12 @@ var EQR = (function () {
       art: art.replace('-large.', '-t300x300.'), artBig: art.replace('-large.', '-t500x500.'),
       dur: preview ? 30 : Math.round((t.full_duration || t.duration || 0) / 1000), full: !preview};
   }
-  async function searchSoundCloud(q) {
-    var j = await scGet(SC + '/search/tracks?' + qs({q: q, limit: 40, offset: 0, linked_partitioning: 1}));
+  async function searchSoundCloud(q) { return scList(await scGet(SC + '/search/tracks?' + qs({q: q, limit: 40, offset: 0, linked_partitioning: 1}))); }
+  async function radioSoundCloud(id) {
+    return scList(await scGet(SC + '/tracks/' + id + '/related?' + qs({limit: 25, offset: 0, linked_partitioning: 1})))
+      .filter(function (t) { return t.full && t.dur < 1200; });
+  }
+  function scList(j) {
     return (j.collection || []).filter(function (t) { return t.kind === 'track' && t.policy !== 'BLOCK' && t.streamable !== false; })
       .filter(function (t) { return !(t.media && t.media.transcodings) || scPlain(t).length > 0; })   // label releases that are DRM-only can't go through an EQ
       .map(scItem).sort(function (a, b) { return (b.full ? 1 : 0) - (a.full ? 1 : 0); });
@@ -277,6 +295,12 @@ var EQR = (function () {
     if (a.src === 'sc') return searchSoundCloud(a.q);
     throw new Error('unknown source ' + a.src);
   }
+  // Songs similar to a track, to play after it.
+  async function radio(a) {
+    if (a.yt) return radioYouTube(a.yt);
+    if (a.sc) return radioSoundCloud(a.sc);
+    return [];
+  }
   // Where a track's audio is: {parts: [urls, downloaded in order and joined], headers, ext, dur}
   async function resolve(t) {
     if (t.yt) return resolveYouTube(t.yt, t.skip);   // skip: clients whose audio the app couldn't download
@@ -284,7 +308,7 @@ var EQR = (function () {
     if (t.url) return {parts: [t.url], headers: {}, ext: '', dur: t.dur || 0, via: 'direct'};
     throw new Error('nothing to play');
   }
-  var API = {search: search, resolve: resolve, warm: function () { return scClientId().then(function () { return true; }, function () { return false; }); }};
+  var API = {search: search, radio: radio, resolve: resolve, warm: function () { return scClientId().then(function () { return true; }, function () { return false; }); }};
 
   return {
     version: VERSION,
