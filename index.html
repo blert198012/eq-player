@@ -186,6 +186,10 @@ body.loading .pp.big::after{inset:-6px;border-top-color:var(--or)}
 .fhead small{display:block;font-size:12px;color:rgba(255,255,255,.72)}
 .fhead b{display:block;font-weight:700}
 .fart{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:14px 0;container-type:size}
+.fart{position:relative}
+.fart.cov .cv{position:absolute;z-index:1}
+.fart.cov .yt{position:absolute;width:min(100cqw,100cqh);height:min(100cqw,100cqh);max-height:none;aspect-ratio:auto}
+.fart.cov.thru .cv{pointer-events:none}
 .fart .cv{width:min(100cqw,100cqh);height:min(100cqw,100cqh);border-radius:8px;box-shadow:0 14px 44px rgba(0,0,0,.45)}
 .yt{width:100%;aspect-ratio:16/9;max-height:100%;border-radius:8px;overflow:hidden;background:#000;touch-action:auto}
 .yt iframe,#ytBox{width:100%;height:100%;display:block;border:0}
@@ -605,6 +609,8 @@ function ensureCtx(force) {
   if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(()=>{}); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
+  // Tell iOS this is music, so it may carry on with the silent switch on or the screen locked.
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
   ctx = new AC();
   const src = ctx.createMediaElementSource(fx);
   pre = ctx.createGain();
@@ -957,17 +963,18 @@ function sendYtEq() {
 }
 function ytEqMsg() {
   if (mode !== 'yt') return;
+  const st = yt?.getPlayerState?.(), vid = `<button class="link" data-vid>${showVid ? 'Show the cover' : 'Show the video'}</button>`, it = showVid ? 'video' : 'cover';
   if (NATIVE) {
-    note('Couldn’t get this song’s audio, so it’s playing in YouTube’s player without your EQ.');
+    note(`Couldn’t get this song’s audio, so it’s playing through YouTube without your EQ. ${vid}`);
     setEqNote('This song is playing in YouTube’s own player because its audio couldn’t be fetched, so the EQ can’t reach it. The next song uses your EQ again.');
     return;
   }
-  note({
-    on: 'YouTube player · your EQ is on',
-    needtap: 'Tap the video once to switch the EQ on',
-    unsupported: 'The EQ can’t reach this video on this device',
+  note((ytSlow && st !== 1 ? `Tap the ${it} to start the song.` : st === 1 && ytMute ? `Tap the ${it} to turn the sound on.` : {
+    on: 'Your EQ is on.',
+    needtap: `Tap the ${it} once to switch the EQ on.`,
+    unsupported: 'The EQ can’t reach this song on this device.',
     waiting: 'Connecting the EQ…'
-  }[ytEq] || 'Safari plays YouTube without your EQ. If it doesn’t start, tap the video once.');
+  }[ytEq] || 'In Safari, YouTube songs play without your EQ and stop when you leave. The iPhone app fixes both.') + ' ' + vid);
   setEqNote(ytEq === 'on' ? '' : 'In Safari, YouTube songs play in YouTube’s own player, which the EQ can’t reach. The installed iPhone app plays them with your EQ. <button class="link" data-dl>Other ways</button>');
 }
 addEventListener('message', e => {
@@ -995,7 +1002,16 @@ function setNow(t, quiet) {
   if (!$('queueSheet').hidden) drawQueue();
 }
 
-function showVideo(on) { $('ytWrap').hidden = !on; $('fArt').hidden = on; }
+// YouTube's player sits behind the song's cover. A tap on the cover goes through to it whenever it needs one
+// (iOS wants a tap to start it or turn the sound on); while it plays, the cover can be swiped as usual.
+let showVid = false, ytSlow = false, ytMute = false;
+function showVideo(on) { $('ytWrap').hidden = !on; $('fArt').hidden = on && showVid; $('fArtBox').classList.toggle('cov', on && !showVid); }
+function ytTaps() {
+  const mu = !!yt?.isMuted?.(), on = yt?.getPlayerState?.() === 1;
+  $('fArtBox').classList.toggle('thru', !on || mu || ytEq === 'needtap');
+  if (mu !== ytMute) { ytMute = mu; ytEqMsg(); }
+}
+$('fNote').addEventListener('click', e => { if (e.target.closest('[data-vid]')) { showVid = !showVid; showVideo(mode === 'yt'); ytEqMsg(); } });
 function startAudio(t, url, at) {
   mode = 'audio'; el = fx;
   showVideo(false); setEqNote(''); note('');
@@ -1005,9 +1021,10 @@ function startAudio(t, url, at) {
 }
 function startYT(t, at = 0) {
   tell('stop');
-  mode = 'yt'; setLoading(false); showVideo(true); openFull(); loadYT();
+  mode = 'yt'; ytSlow = false; setLoading(true); showVideo(true); openFull(); loadYT();
   if (ytEq !== 'on') ytEq = ytEq ? 'waiting' : '';
-  ytEqMsg();
+  ytEqMsg(); ytTaps();
+  clearTimeout(startYT.t); startYT.t = setTimeout(() => { if (mode === 'yt' && yt?.getPlayerState?.() !== 1) { ytSlow = true; setLoading(false); ytEqMsg(); } }, 4000);
   const v = {videoId: t.yt, startSeconds: at};
   if (ytReady) yt.loadVideoById(v); else ytPending = v;
 }
@@ -1150,7 +1167,7 @@ for (const a of [fx, raw]) {
   a.addEventListener('timeupdate', () => { if (mine()) tick(); });
   a.addEventListener('ended', () => { if (mine()) advance(); });
 }
-setInterval(() => { if (mode === 'yt' && ytReady && !restored) tick(); }, 500);
+setInterval(() => { if (mode === 'yt' && ytReady && !restored) { tick(); ytTaps(); } }, 500);
 
 // Events from the app's native side: progress, moving to the next song, songs it couldn't get, saved songs.
 window.eqpNative = e => {
@@ -1190,7 +1207,8 @@ window.onYouTubeIframeAPIReady = () => {
       onReady: () => { ytReady = true; if (ytPending && mode === 'yt') yt.loadVideoById(ytPending); ytPending = null; },
       onStateChange: e => {
         if (mode !== 'yt') return;
-        if (e.data === 1) { setPlayIcon(true); sendYtEq(); ytEqMsg(); }
+        if (e.data === 1) { ytSlow = false; setPlayIcon(true); sendYtEq(); ytEqMsg(); }
+        ytTaps();
         if (e.data === 2) setPlayIcon(false);
         if (e.data === 0) advance();
       },

@@ -24,6 +24,16 @@ final class EQPlayerUITests: XCTestCase {
         if !e.waitForExistence(timeout: secs) { lost(what, file: file, line: line) }
     }
 
+    /// Where the song is, in seconds, from the slider on the big player ("0:12 of 3:20").
+    private func position() -> Int {
+        let e = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Position in the song'")).firstMatch
+        see(e, 10, "the position in the song")
+        let v = e.value as? String ?? ""
+        let p = v.split(separator: " ").first.map { $0.split(separator: ":").compactMap { Int($0) } } ?? []
+        if p.count < 2 { print("[screen] position reads: \(v)") }
+        return p.reduce(0) { $0 * 60 + $1 }
+    }
+
     /// Says what was missing and what was on the screen instead.
     private func lost(_ what: String, file: StaticString, line: UInt) {
         shot("x-missing")
@@ -56,6 +66,21 @@ final class EQPlayerUITests: XCTestCase {
         let hearts = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Save to Liked Songs'"))
         tap(hearts.element(boundBy: hearts.count - 1))
         see(button("Remove from Liked Songs"), 10, "the filled heart")
+
+        // Leave the app for a while: the music carries on.
+        tap(app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Open the player'")).firstMatch)
+        sleep(2)
+        let before = position()
+        XCUIDevice.shared.press(.home)
+        sleep(15)
+        app.activate()
+        sleep(2)
+        let after = position()
+        print("[screen] position before leaving: \(before) s, 17 s later: \(after) s")
+        XCTAssertGreaterThan(after - before, 12, "the music keeps playing outside the app")
+        see(button("Pause"), 5, "still playing after coming back")
+        tap(button("Close the player"))
+        sleep(1)
 
         tap(button("Library"))
         see(text("Saved on this phone"), 60, "the liked song is saved on the phone")
