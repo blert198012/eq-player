@@ -1,0 +1,56 @@
+# A second way to build the iPhone app, for when GitHub has no free Mac (.github/workflows/ios.yml is the first).
+# Runs only when someone presses "Start new build" on codemagic.io, so it doesn't use up the free minutes.
+# EQPlayer.ipa appears under Artifacts only if playback, the EQ and saving work on an iPhone simulator.
+workflows:
+  iphone-app:
+    name: iPhone app
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: 16.4
+      vars:
+        APP_VERSION: "18"     # keep in step with the GitHub build number, so SideStore sees later builds as newer
+    scripts:
+      - name: Generate Xcode project
+        script: |
+          set -e
+          curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp
+          cd ios && /tmp/xcodegen/bin/xcodegen generate
+      - name: Build the app
+        script: |
+          xcodebuild -project ios/EQPlayer.xcodeproj -scheme EQPlayer -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            MARKETING_VERSION=1.0.$APP_VERSION CURRENT_PROJECT_VERSION=$APP_VERSION \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > app.log 2>&1 \
+            || { grep -E "error:" app.log | sort -u | head -30; tail -n 20 app.log; echo "RESULT: the app did not build"; exit 1; }
+          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/EQPlayer.app Payload/ && zip -qry untested.zip Payload
+      - name: Build for the simulator
+        script: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[x for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']]; print(l[-1]['udid'])")
+          echo "UDID=$UDID" >> "$CM_ENV"
+          mkdir -p /tmp/eqp-shots
+          xcodebuild build-for-testing -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
+            -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > sim.log 2>&1 \
+            || { grep -E "error:" sim.log | sort -u | head -30; tail -n 20 sim.log; echo "RESULT: the tests did not build"; exit 1; }
+      - name: Playback, EQ and saving
+        script: |
+          xcodebuild test-without-building -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
+            -derivedDataPath build-sim -only-testing:EQPlayerTests > unit.log 2>&1
+          CODE=$?
+          grep -E "error:|Test Case.*(passed|failed|skipped)|\[note\]|Executed" unit.log | cut -c1-300
+          if [ $CODE -ne 0 ]; then echo "RESULT: a playback test failed. Send a screenshot of this."; exit 1; fi
+          mv untested.zip EQPlayer.ipa
+          echo "RESULT: playback, EQ and saving work. EQPlayer.ipa is ready."
+      - name: Using the app like a person
+        ignore_failure: true
+        script: |
+          xcodebuild test-without-building -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
+            -derivedDataPath build-sim -only-testing:EQPlayerUITests > ui.log 2>&1
+          CODE=$?
+          grep -E "error:|Test Case.*(passed|failed)|\[screen\]|Executed" ui.log | cut -c1-300 | tail -n 60
+          exit $CODE
+    artifacts:
+      - EQPlayer.ipa
+      - "*.log"
+      - /tmp/eqp-shots/*.png
