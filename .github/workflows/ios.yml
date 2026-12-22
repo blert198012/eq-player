@@ -1,0 +1,144 @@
+# Builds the iPhone app (unsigned .ipa) on GitHub's free macOS machines.
+# SideStore / AltStore / Sideloadly sign it with your own free Apple ID when they install it.
+name: Build iPhone app
+
+on:
+  push:
+    paths: ['ios/**', 'index.html', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# A newer push replaces a build that is still waiting, so an old one can't publish over it.
+concurrency:
+  group: ios-app
+  cancel-in-progress: true
+
+jobs:
+  # Quick check that Actions runs at all (the macOS queue can be slow).
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node -e "require('./ios/EQPlayer/resolver.js'); console.log('resolver.js loads')"
+
+  build:
+    # GitHub sometimes has no free Mac of one kind for a while, so ask for all of them. Each one does everything:
+    # build the app, test it, and publish it if playback works.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os != 'macos-15-intel' }}      # spares, often without a free machine
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate Xcode project
+        run: |
+          curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp && cd ios && /tmp/xcodegen/bin/xcodegen generate
+
+      - name: Build
+        run: |
+          xcodebuild -project ios/EQPlayer.xcodeproj -scheme EQPlayer -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            MARKETING_VERSION=1.0.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -n 60
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Package .ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/EQPlayer.app Payload/
+          zip -qry EQPlayer.ipa Payload
+          ls -la EQPlayer.ipa
+
+      - name: SideStore source (for in-app updates)
+        run: |
+          SIZE=$(stat -f%z EQPlayer.ipa)
+          DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          URL="https://github.com/${{ github.repository }}/releases/download/ios-latest/EQPlayer.ipa"
+          cat > source.json <<JSON
+          {
+            "name": "EQ Player",
+            "identifier": "com.eqplayer.source",
+            "apps": [{
+              "name": "EQ Player",
+              "bundleIdentifier": "com.eqplayer.app",
+              "developerName": "EQ Player",
+              "localizedDescription": "Music player with an 8-band EQ for YouTube and SoundCloud.",
+              "iconURL": "https://raw.githubusercontent.com/${{ github.repository }}/main/icon.png",
+              "versions": [{
+                "version": "1.0.${{ github.run_number }}",
+                "buildVersion": "${{ github.run_number }}",
+                "date": "$DATE",
+                "downloadURL": "$URL",
+                "size": $SIZE,
+                "minOSVersion": "15.0"
+              }]
+            }],
+            "news": []
+          }
+          JSON
+          cat source.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EQPlayer-ipa-${{ matrix.os }}
+          path: |
+            EQPlayer.ipa
+            source.json
+
+      # Then use the app on an iPhone simulator: search, play, EQ, save, close and reopen.
+      - name: Pick an iPhone simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[x for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']]; print(l[-1]['udid']); print(l[-1]['name'], file=sys.stderr)")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          mkdir -p /tmp/eqp-shots
+      - name: Build for the simulator
+        id: sim
+        run: |
+          xcodebuild build-for-testing -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
+            -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 || { grep -E "error|warning: unre" build.log | sort -u | head -60; tail -n 30 build.log; exit 1; }
+      - name: Playback and saving
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
+            -derivedDataPath build-sim -only-testing:EQPlayerTests 2>&1 | tee unit.log | grep -E "error:|Test Case|\[note\]|\[player\]|\[songs\]|\[keeper\]|Executed|skipped" | cut -c1-400
+      # The download link only changes once playback, the EQ and saving have passed.
+      - name: Publish to the "ios-latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view ios-latest >/dev/null 2>&1; then
+            gh release upload ios-latest EQPlayer.ipa source.json --clobber
+          else
+            gh release create ios-latest EQPlayer.ipa source.json --prerelease --target "$GITHUB_SHA" \
+              --title "EQ Player for iPhone" \
+              --notes "Unsigned .ipa. Install it with SideStore, AltStore or Sideloadly using your free Apple ID."
+          fi
+
+      - name: Using the app
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
+            -derivedDataPath build-sim -only-testing:EQPlayerUITests 2>&1 | tee ui.log | grep -E "error:|Test Case|Executed|\[screen\]|\[player\]|\[songs\]" | cut -c1-400
+      - name: Pictures (as text, so they can be read from the log)
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        run: |
+          for f in /tmp/eqp-shots/*.png; do
+            sips -s format jpeg -s formatOptions 72 --resampleWidth 804 "$f" --out /tmp/s.jpg > /dev/null
+            echo "@@IMG $(basename "$f" .png)"; base64 -b 900 -i /tmp/s.jpg; echo "@@END"
+          done
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        with:
+          name: simulator-${{ matrix.os }}
+          path: |
+            /tmp/eqp-shots
+            *.log

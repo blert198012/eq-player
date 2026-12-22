@@ -1,17 +1,56 @@
 # EQ Player
 
-A personal music player with an 8-band equalizer and bass booster.
+A personal music player with an 8-band equalizer and a bass booster. Set your EQ once and it applies to every song. There are two ways to use it:
 
-- **YouTube** tab: search any upload (via public Piped servers), plays in YouTube's embedded player (the EQ cannot reach that player).
-- **Audius** tab: full-length songs, through the EQ.
-- **Apple** tab: 30-second previews of any artist, through the EQ.
+| | iPhone app (free, sideloaded) | Web page (Safari) |
+|---|---|---|
+| YouTube | with your EQ | plays in YouTube's own player, no EQ |
+| SoundCloud | with your EQ | not available |
+| Audius, Internet Archive | with your EQ | with your EQ |
+| Your own music files | with your EQ | with your EQ |
+| Songs in your library | saved on the phone, play offline | need a connection |
+| Screen locked | keeps playing | not reliable |
 
-Open the GitHub Pages link in Safari, then Share > Add to Home Screen.
+## iPhone app
 
-## EQ for YouTube songs
+Search, tap a song, and it plays with your EQ. Similar songs follow by themselves. Tap the heart to save a song: Liked Songs and playlists are downloaded to the phone and play without a connection (Library → *Keep songs on this phone*).
 
-Install the free **Userscripts** app, allow it on all websites in Safari settings, then install `eq-youtube.user.js` from this repo. Use the app in a Safari tab (extensions do not run in Home Screen apps). The script applies the app's EQ inside YouTube's embedded player when the video is streamed in a way the browser allows audio processing; otherwise it leaves the audio untouched.
+### Installing
 
-## Songs on this phone
+You need a computer (Windows or Mac) once, and a free Apple ID.
 
-Library → On this phone → Import songs adds audio files from the Files app. They are stored inside the app (IndexedDB), play offline and always go through the EQ. The ⋯ menu on a YouTube result copies a `yt-dlp` command for the a-Shell app to save that song to the phone for personal listening.
+1. On Windows, install [iTunes from Apple](https://www.apple.com/itunes/download/win64), not from the Microsoft Store.
+2. Install [iloader](https://github.com/nab138/iloader/releases), plug in the iPhone and tap **Trust**.
+3. Sign in to iloader with your Apple ID and install **SideStore**.
+4. On the iPhone, install **LocalDevVPN** from the App Store, and turn on Settings → Privacy & Security → **Developer Mode**.
+5. In SideStore, add this source and install EQ Player from it:
+   `https://github.com/blert198012/eq-player/releases/download/ios-latest/source.json`
+   (or open [EQPlayer.ipa](https://github.com/blert198012/eq-player/releases/download/ios-latest/EQPlayer.ipa) with SideStore's **+** button)
+
+Apps installed with a free Apple ID stop opening after 7 days. SideStore renews them on the phone.
+
+### Updates
+
+- **Page and song lookups:** at launch the app checks `main` for a newer `index.html` and `ios/EQPlayer/resolver.js` and uses them from the next launch. Raise `eqp-ver` in the file you change, or the app won't pick it up. `eqp-api` must match `Updater.apiVersion`; raise both when a page needs a newer app.
+- **The app itself:** every push that touches `ios/` or `index.html` builds a new `.ipa` for the [ios-latest release](https://github.com/blert198012/eq-player/releases/tag/ios-latest). Update it in SideStore; the library and EQ stay.
+
+### Limits
+
+- SoundCloud releases with copy protection are hidden, because no app can put them through an EQ.
+- If YouTube refuses a song's audio, the app plays it in YouTube's own player without the EQ and says so.
+- The app isn't in the App Store and is meant for personal use.
+
+## Web page
+
+Open the page in Safari, then Share → Add to Home Screen. To use the EQ on YouTube songs there, see Settings → *YouTube songs with the EQ in Safari*, or install the free **Userscripts** app with `eq-youtube.user.js` from this repo.
+
+The library lives in the browser. Settings → *Copy library* and *Restore a library* move playlists and EQ to another device or into the app.
+
+## How it's built
+
+- `index.html`: the whole interface, for both the web and the app.
+- `ios/EQPlayer/`: the app. `Player.swift` plays songs through the EQ (AVAudioEngine), `Songs.swift` downloads and keeps them, `Store.swift` keeps settings and playlists, `resolver.js` looks songs up on YouTube and SoundCloud.
+- `ios/Tests`, `ios/UITests`: tests that run on an iPhone simulator for every push outside `main`.
+- `.github/workflows/ios.yml`: tests, builds and publishes the `.ipa`.
+
+Font: [Figtree](https://github.com/erikdkennedy/figtree) (SIL Open Font License). Icons: [Lucide](https://lucide.dev) (ISC License).
