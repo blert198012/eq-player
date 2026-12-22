@@ -124,8 +124,9 @@ jobs:
         run: |
           for f in /tmp/eqp-shots/*.png; do
             sips -s format jpeg -s formatOptions 72 --resampleWidth 804 "$f" --out /tmp/s.jpg > /dev/null
-            echo "@@IMG $(basename "$f" .png)"; base64 -b 900 -i /tmp/s.jpg; echo "@@END"
+            echo "@@IMG $(basename "$f" .png)"; base64 -b 900 -i /tmp/s.jpg; echo; echo "@@END"
           done
+          echo "all pictures printed"; sleep 3       # the log loses its last lines when a step ends too quickly
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
         with:

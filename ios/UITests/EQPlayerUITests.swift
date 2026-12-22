@@ -24,13 +24,30 @@ final class EQPlayerUITests: XCTestCase {
         if !e.waitForExistence(timeout: secs) { lost(what, file: file, line: line) }
     }
 
+    /// The first of these that is in view, between the search box and the small player; scrolls down to find one.
+    private func inView(_ q: XCUIElementQuery) -> XCUIElement {
+        see(q.firstMatch, 20, "a song of 2 to 5 minutes")
+        for _ in 0..<5 {
+            for i in 0..<min(q.count, 15) {
+                let e = q.element(boundBy: i), y = e.frame.midY / app.frame.height
+                if y > 0.27, y < 0.75 { return e }
+            }
+            app.swipeUp()
+            sleep(1)
+        }
+        return q.firstMatch
+    }
+
     /// Where the song is, in seconds, from the slider on the big player ("0:12 of 3:20").
     private func position() -> Int {
         let e = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Position in the song'")).firstMatch
         see(e, 10, "the position in the song")
-        let v = e.value as? String ?? ""
+        var v = e.value as? String ?? ""
+        if !v.contains(":") {       // not read from the slider: take the time that is written under it
+            print("[screen] position reads: \(v)")
+            v = app.webViews.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[0-9]+:[0-5][0-9]")).firstMatch.label
+        }
         let p = v.split(separator: " ").first.map { $0.split(separator: ":").compactMap { Int($0) } } ?? []
-        if p.count < 2 { print("[screen] position reads: \(v)") }
         return p.reduce(0) { $0 * 60 + $1 }
     }
 
@@ -58,14 +75,21 @@ final class EQPlayerUITests: XCTestCase {
         shot("2-results")
 
         // Tap a song of a few minutes, then wait for it to play.
-        tap(app.webViews.buttons.matching(NSPredicate(format: "label MATCHES %@", ".* · [2-4]:[0-5][0-9]")).firstMatch)
+        tap(inView(app.webViews.buttons.matching(NSPredicate(format: "label MATCHES %@", "(?s).* · [2-4]:[0-5][0-9]"))))
         see(button("Pause"), 60, "the song starts playing")
         sleep(3)
         shot("3-playing")
-        // The heart on the small player is the last one on the page.
-        let hearts = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Save to Liked Songs'"))
-        tap(hearts.element(boundBy: hearts.count - 1))
-        see(button("Remove from Liked Songs"), 10, "the filled heart")
+        // The heart on the small player is right behind its title.
+        let title = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Open the player'")).firstMatch
+        see(title, 10, "the small player")
+        let filled = button("Remove from Liked Songs")
+        for n in 1...3 {
+            print("[screen] tap \(n) on the heart behind \(title.frame)")
+            title.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: 22, dy: 0)).tap()
+            if filled.waitForExistence(timeout: 15) { break }
+            shot("x-heart-\(n)")
+        }
+        see(filled, 1, "the filled heart")
 
         // Leave the app for a while: the music carries on.
         tap(app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Open the player'")).firstMatch)

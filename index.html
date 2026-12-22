@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 3 (raise eqp-ver when changing this file so the app picks it up) -->
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 4 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -1289,11 +1289,11 @@ $('fEq').addEventListener('click', () => { closeFull(); showView('eq'); });
     n.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); f.style.transition = 'none'; }, {passive: true});
     n.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); f.style.transform = `translateY(${dy}px)`; }, {passive: true});
     const end = () => { if (y0 == null) return; y0 = null; f.style.transition = ''; if (dy > 130 || (dy > 40 && dy / (Date.now() - t0) > .5)) closeFull(); else f.style.transform = ''; };
-    n.addEventListener('touchend', end); n.addEventListener('touchcancel', end);
+    n.addEventListener('touchend', end, {passive: true}); n.addEventListener('touchcancel', end, {passive: true});
   }
   let m0 = null;
   $('mini').addEventListener('touchstart', e => { m0 = e.touches[0].clientY; }, {passive: true});
-  $('mini').addEventListener('touchend', e => { if (m0 != null && m0 - e.changedTouches[0].clientY > 30) openFull(); m0 = null; });
+  $('mini').addEventListener('touchend', e => { if (m0 != null && m0 - e.changedTouches[0].clientY > 30) openFull(); m0 = null; }, {passive: true});
 }
 // The small EQ curve on the player (bands plus the bass and treble knobs), and the EQ name on Home.
 function drawEqBits() {

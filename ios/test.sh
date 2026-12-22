@@ -10,19 +10,20 @@ T=/tmp/eqp; mkdir -p $T /tmp/eqp-shots
 UDID=$(cat $T/udid 2>/dev/null)
 [ -d "${TMPDIR:-/tmp}" ] || mkdir -p "$TMPDIR"          # xcodebuild can't save its results without it
 SILENT=/tmp/eqp-silent          # the app and its tests look for this file (Player.silent)
+PAGE=/tmp/eqp-shots/page.log    # what the page received, written by the app (WebViewController.listen)
 
 limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }          # limit SECONDS COMMAND
 boot() { limit 400 xcrun simctl bootstatus "$UDID" -b > /dev/null; }
 started() { grep -qiE "test case .* started" "$1.log"; }
 
-# tests WHICH LOG : runs tests, but not longer than 20 minutes, or 6 if none has started
+# tests WHICH LOG [START] : runs tests, but not longer than 20 minutes, or START minutes (6) if none has started
 tests() {
   xcodebuild test-without-building -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
     -derivedDataPath build-sim -parallel-testing-enabled NO "-only-testing:$1" > "$2.log" 2>&1 &
-  local p=$! i code stopped=
+  local p=$! i code stopped= start=${3:-6}
   for i in $(seq 120); do
     sleep 10; kill -0 $p 2>/dev/null || break
-    if [ "$i" -ge 36 ] && ! started "$2"; then echo "no test started in 6 minutes"; break; fi
+    if [ "$i" -ge $((start * 6)) ] && ! started "$2"; then echo "no test started in $start minutes"; break; fi
   done
   kill $p 2>/dev/null && stopped=1; wait $p 2>/dev/null; code=$?
   [ -z "$stopped" ] || return 1
@@ -39,8 +40,9 @@ suite() {
     started "$2" && break
     echo "try $try: the tests did not start"; xcrun simctl shutdown "$UDID"; boot
   done
-  if [ $code -eq 0 ]; then echo passed; elif started "$2"; then echo failed; else echo "not started"; fi > "$T/$2"
-  grep -iE "error:|test case .*(passed|failed|skipped)|\[(note|screen|player|songs|keeper)\]|Executed" "$2.log" | cut -c1-300 | tail -n 100
+  if ! started "$2"; then code=1; echo "not started"; elif [ $code -eq 0 ]; then echo passed; else echo failed; fi > "$T/$2"
+  grep -iE "error:|test case .*(passed|failed|skipped)|\[(note|screen|player|songs|keeper)\]|Executed" "$2.log" | cut -c1-300 | tail -n 200
+  [ $code -eq 0 ] || grep -E "^ *t = " "$2.log" | tail -n 30 | cut -c1-200      # what the test did last
   echo "$1: $(cat "$T/$2")"
   [ $code -eq 0 ]
 }
@@ -59,7 +61,7 @@ build)
   ;;
 sound)
   rm -f $SILENT $T/unit $T/ui
-  works() { tests EQPlayerTests/SoundCheck sound && grep -qiE "test case .*testSoundOutput.* passed" sound.log; }
+  works() { tests EQPlayerTests/SoundCheck sound 10 && grep -qiE "test case .*testSoundOutput.* passed" sound.log; }
   system_profiler SPAudioDataType | grep -E "^ {8}[^ ]|Output Channels|Default Output"
   boot
   if works; then echo "Sound: works"
@@ -72,7 +74,7 @@ sound)
   touch $T/checked
   ;;
 unit) suite EQPlayerTests unit ;;
-ui) suite EQPlayerUITests ui ;;
+ui) rm -f $PAGE; suite EQPlayerUITests ui ;;
 result)
   for l in unit ui; do
     case "$(cat $T/$l 2>/dev/null)" in
@@ -93,6 +95,10 @@ for f in fs[-1:]:
         print(' < '.join(x.get('symbol', '?')[:40] for x in fr[:14]))
     except Exception as e: print('CRASH report', f, e)
 END
+  # Errors in the page, what the app test measured, and if it stopped, the last things the page received.
+  grep -h " ERROR " $PAGE 2>/dev/null | cut -c27-200 | sort -u | head -n 5
+  grep -hE "^\[screen\]" ui.log 2>/dev/null | grep -v "label:" | cut -c10-170 | tail -n 6
+  [ "$(cat $T/ui 2>/dev/null)" != failed ] || tail -n 8 $PAGE 2>/dev/null | cut -c12-19,26-110
   grep -hoE "\[note\] .*" unit.log | cut -c8-170 | sort -u
   grep -hE "Executed [0-9]+ tests?" unit.log | tail -n 1 | sed 's/^[[:space:]]*//'
   U=$(cat $T/unit 2>/dev/null || echo "not started"); P=$(cat $T/ui 2>/dev/null || echo "not started")

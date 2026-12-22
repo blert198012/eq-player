@@ -44,6 +44,17 @@ final class EQPlayerTests: XCTestCase {
         }
     }
 
+    /// Why the song that was asked for can't be downloaded, if it can't.
+    private var refusal: String? {
+        events.first { $0["type"] as? String == "failed" }?["msg"] as? String ?? Player.shared.loadError?.localizedDescription
+    }
+
+    /// The same as `until`, for songs from the internet: ends at once when the song is refused.
+    private func untilSong(_ secs: Double, _ what: String, file: StaticString = #filePath, line: UInt = #line, _ ok: () -> Bool) async throws {
+        try await until(secs, what, file: file, line: line) { ok() || self.refusal != nil }
+        if let m = refusal { throw ResolverError(message: m) }
+    }
+
     private var time: Double { Player.shared.state()["time"] as? Double ?? -1 }
     private var key: String { Player.shared.state()["key"] as? String ?? "" }
 
@@ -130,10 +141,10 @@ final class EQPlayerTests: XCTestCase {
         Songs.shared.delete(k)
         let t0 = Date()
         p.play(queue: [t], index: 0)
-        try await until(60, "\(src) song loads") { p.playing || self.events.contains { $0["type"] as? String == "failed" } }
-        if let f = events.first(where: { $0["type"] as? String == "failed" }) { throw ResolverError(message: f["msg"] as? String ?? "failed") }
+        try await untilSong(60, "\(src) song loads") { p.playing }
         let secs = Date().timeIntervalSince(t0)
-        try await until(8, "\(src) song plays") { self.time > 2 }
+        try await untilSong(8, "\(src) song plays") { self.time > 2 }
+        try await untilSong(90, "\(src) song is complete") { !p.partial }
         let real = p.state()["dur"] as? Double ?? 0, listed = (t["dur"] as? NSNumber)?.doubleValue ?? 0
         XCTAssertEqual(real, listed, accuracy: 5, "the whole song arrived")
         note(String(format: "%@: played “%@”, %.0f s long, started after %.1f s", src, t["title"] as? String ?? "", real, secs))
@@ -171,18 +182,15 @@ final class EQPlayerTests: XCTestCase {
         Songs.shared.delete(k)
         let t0 = Date()
         p.play(queue: [t], index: 0)
-        let failure = { () -> String? in self.events.first { $0["type"] as? String == "failed" }?["msg"] as? String }
-        try await until(120, "\(src) mix starts") { p.playing || failure() != nil }
-        if let m = failure() { throw ResolverError(message: m) }
+        try await untilSong(120, "\(src) mix starts") { p.playing }
         let first = Date().timeIntervalSince(t0), early = p.partial, edge = p.usable
         note(String(format: "%@ mix of %.0f min: started after %.1f s, %@", src, listed / 60, first, early ? String(format: "with the first %.0f s downloaded", edge) : "completely downloaded"))
         if early {
             XCTAssertEqual(p.state()["dur"] as? Double ?? 0, listed, accuracy: 10, "shows the full length from the start")
             p.seek(max(0, edge - 3))
-            try await until(60, "\(src) mix runs past its first part") { p.playing && self.time > edge + 2 }
+            try await untilSong(60, "\(src) mix runs past its first part") { p.playing && self.time > edge + 2 }
         }
-        try await until(240, "\(src) mix is complete") { (!p.partial && p.playing) || failure() != nil }
-        XCTAssertNil(failure())
+        try await untilSong(240, "\(src) mix is complete") { !p.partial && p.playing }
         note(String(format: "%@ mix: complete after %.0f s", src, Date().timeIntervalSince(t0)))
         XCTAssertEqual(p.state()["dur"] as? Double ?? 0, listed, accuracy: 10)
         p.seek(2500)

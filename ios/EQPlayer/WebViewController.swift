@@ -48,6 +48,9 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
         let data = (try? JSONSerialization.data(withJSONObject: ["store": Store.shared.all(), "version": v])) ?? Data("{}".utf8)
         c.addUserScript(WKUserScript(source: "window.EQP_NATIVE = \(String(decoding: data, as: UTF8.self));",
                                      injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #if DEBUG && targetEnvironment(simulator)
+        c.addUserScript(WKUserScript(source: WebViewController.listen, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #endif
         web.loadHTMLString(Updater.shared.text("index.html"), baseURL: baseURL)
     }
 
@@ -56,6 +59,25 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
               let json = String(data: data, encoding: .utf8) else { return }
         web.evaluateJavaScript("window.eqpNative && window.eqpNative(\(json))", completionHandler: nil)
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+    // For the tests (ios/test.sh): a list of what the page received and of its errors, so that a tap that does
+    // nothing can be explained. Never part of the real app.
+    private static let listen = """
+        { const log = s => webkit.messageHandlers.eqp.postMessage({cmd: 'log', s});
+          for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'click'])
+            addEventListener(t, e => log(`${t} ${Math.round(e.clientX)},${Math.round(e.clientY)} ${e.target.closest?.('[id]')?.id}`), true);
+          addEventListener('error', e => log(`ERROR ${e.message} (line ${e.lineno})`));
+          addEventListener('unhandledrejection', e => log(`ERROR ${e.reason}`)); }
+        """
+    private func log(_ s: String) {
+        let file = URL(fileURLWithPath: "/tmp/eqp-shots/page.log"), line = Data("\(Date()) \(s)\n".utf8)
+        guard let h = try? FileHandle(forWritingTo: file) else { try? line.write(to: file); return }
+        _ = try? h.seekToEnd()
+        try? h.write(contentsOf: line)
+        try? h.close()
+    }
+    #endif
 
     // MARK: Messages from the page
 
@@ -109,6 +131,9 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
             replyHandler(["saved": s.saved, "cache": s.cache], nil)
         case "clearCache": Songs.shared.clearCache(except: p.playingFile); replyHandler(true, nil)
         case "import": pickFiles(have: Set((b["have"] as? [String]) ?? []), reply: replyHandler)
+        #if DEBUG && targetEnvironment(simulator)
+        case "log": log(b["s"] as? String ?? ""); replyHandler(true, nil)
+        #endif
         default: replyHandler(nil, "unknown command \(cmd)")
         }
     }

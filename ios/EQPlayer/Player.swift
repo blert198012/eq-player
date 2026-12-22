@@ -24,7 +24,7 @@ final class Player {
 
     private var file: AVAudioFile?
     private(set) var partial = false            // `file` is only the beginning; the rest is still downloading
-    private var loadError: Error?               // the rest couldn't be downloaded
+    private(set) var loadError: Error?          // the rest couldn't be downloaded
     private var beginnings: [URL] = []          // temporary files of this song, removed when it's over
     private var seekBase: Double = 0            // where in the song the current segment starts
     private var lastTime: Double = 0            // last known position; survives engine restarts
