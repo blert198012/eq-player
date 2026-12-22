@@ -12,17 +12,28 @@ final class EQPlayerUITests: XCTestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: dir.appendingPathComponent(name + ".png"))
     }
 
-    private func button(_ label: String) -> XCUIElement { app.webViews.buttons.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch }
+    private func button(_ label: String) -> XCUIElement { app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch }      // hearts and tabs count as switches, not buttons
     private func text(_ part: String) -> XCUIElement { app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch }
 
     private func tap(_ e: XCUIElement, _ secs: Double = 20, file: StaticString = #filePath, line: UInt = #line) {
-        if !e.waitForExistence(timeout: secs) { shot("missing"); XCTFail("Not on screen: \(e)", file: file, line: line) }
+        if !e.waitForExistence(timeout: secs) { lost("\(e)", file: file, line: line) }
         e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
+    private func see(_ e: XCUIElement, _ secs: Double, _ what: String, file: StaticString = #filePath, line: UInt = #line) {
+        if !e.waitForExistence(timeout: secs) { lost(what, file: file, line: line) }
+    }
+
+    /// Says what was missing and what was on the screen instead.
+    private func lost(_ what: String, file: StaticString, line: UInt) {
+        shot("x-missing")
+        for l in app.debugDescription.split(separator: "\n") where l.contains("label:") { print("[screen] \(l.trimmingCharacters(in: .whitespaces))") }
+        XCTFail("Not on screen: \(what)", file: file, line: line)
     }
 
     func testSearchPlaySaveAndReopen() {
         app.launch()
-        XCTAssertTrue(button("Find a song").waitForExistence(timeout: 60))
+        see(button("Find a song"), 60, "Find a song")
         shot("1-home-first")
         tap(button("Search"))
         tap(button("SoundCloud"))
@@ -31,24 +42,24 @@ final class EQPlayerUITests: XCTestCase {
         sleep(1)
         q.typeText("lofi beats\n")
         let like = button("Save to Liked Songs")
-        XCTAssertTrue(like.waitForExistence(timeout: 40))
+        see(like, 40, "a heart")
         sleep(3)
         shot("2-results")
 
         // Tap the first song (just left of its heart), then wait for it to play.
         let w = app.windows.firstMatch.frame.width
         like.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -w * 0.5, dy: 0)).tap()
-        XCTAssertTrue(button("Pause").waitForExistence(timeout: 60), "the song starts playing")
+        see(button("Pause"), 60, "the song starts playing")
         sleep(3)
         shot("3-playing")
         tap(like)
-        XCTAssertTrue(button("Remove from Liked Songs").waitForExistence(timeout: 10))
+        see(button("Remove from Liked Songs"), 10, "Remove from Liked Songs")
 
         tap(button("Library"))
-        XCTAssertTrue(text("Saved on this phone").waitForExistence(timeout: 60), "the liked song is saved on the phone")
+        see(text("Saved on this phone"), 60, "the liked song is saved on the phone")
         sleep(3)
         shot("4-library")
-        tap(app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Liked Songs'")).firstMatch)
+        tap(app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Liked Songs'")).firstMatch)
         sleep(2)
         shot("5-liked")
         tap(button("Equalizer"))
@@ -67,12 +78,12 @@ final class EQPlayerUITests: XCTestCase {
         // Close the app completely: the library, the EQ and the last song are still there.
         app.terminate()
         app.launch()
-        XCTAssertTrue(text("EQ: Hip-Hop").waitForExistence(timeout: 40), "the EQ is kept")
+        see(text("EQ: Hip-Hop"), 40, "the EQ is kept")
         sleep(4)
         shot("9-home")
         tap(button("Library"))
-        XCTAssertTrue(text("Saved on this phone").waitForExistence(timeout: 20), "the saved song is kept")
+        see(text("Saved on this phone"), 20, "the saved song is kept")
         tap(button("Play"))
-        XCTAssertTrue(button("Pause").waitForExistence(timeout: 10), "the last song plays again from the phone")
+        see(button("Pause"), 10, "the last song plays again from the phone")
     }
 }
