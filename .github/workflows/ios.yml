@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-15, macos-26]
+        os: [macos-15-intel, macos-26-intel, macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.os != 'macos-15-intel' }}      # spares, often without a free machine
     timeout-minutes: 70
