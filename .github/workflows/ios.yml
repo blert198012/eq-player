@@ -29,9 +29,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-15]
+        os: [macos-15-intel, macos-15, macos-26]
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.os == 'macos-15' }}      # often has no free machine
+    continue-on-error: ${{ matrix.os != 'macos-15-intel' }}      # spares, often without a free machine
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -76,13 +76,13 @@ jobs:
             *.log
 
   build:
-    # GitHub sometimes has no free Mac of one kind for a while, so ask for both. They build the same app.
+    # GitHub sometimes has no free Mac of one kind for a while, so ask for all of them. They build the same app.
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-15]
+        os: [macos-15-intel, macos-15, macos-26]
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.os == 'macos-15' }}      # often has no free machine
+    continue-on-error: ${{ matrix.os != 'macos-15-intel' }}      # spares, often without a free machine
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
