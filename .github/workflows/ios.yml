@@ -23,67 +23,16 @@ jobs:
       - uses: actions/checkout@v4
       - run: node -e "require('./ios/EQPlayer/resolver.js'); console.log('resolver.js loads')"
 
-  # Uses the app on an iPhone simulator: search, play, EQ, save, close and reopen. Doesn't hold up the build.
-  test:
-    if: github.ref != 'refs/heads/main'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15-intel, macos-15, macos-26]
-    runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.os != 'macos-15-intel' }}      # spares, often without a free machine
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - name: Generate Xcode project
-        run: |
-          curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
-          unzip -q /tmp/xcodegen.zip -d /tmp && cd ios && /tmp/xcodegen/bin/xcodegen generate
-      - name: Pick an iPhone simulator
-        run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[x for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']]; print(l[-1]['udid']); print(l[-1]['name'], file=sys.stderr)")
-          echo "UDID=$UDID" >> "$GITHUB_ENV"
-          mkdir -p /tmp/eqp-shots
-      - name: Build
-        run: |
-          xcodebuild build-for-testing -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 || { grep -E "error|warning: unre" build.log | sort -u | head -60; tail -n 30 build.log; exit 1; }
-      - name: Playback and saving
-        if: success() || failure()
-        run: |
-          set -o pipefail
-          xcodebuild test-without-building -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
-            -derivedDataPath build -only-testing:EQPlayerTests 2>&1 | tee unit.log | grep -E "error:|Test Case|\[note\]|\[player\]|\[songs\]|\[keeper\]|Executed|skipped" | cut -c1-400
-      - name: Using the app
-        if: success() || failure()
-        run: |
-          set -o pipefail
-          xcodebuild test-without-building -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
-            -derivedDataPath build -only-testing:EQPlayerUITests 2>&1 | tee ui.log | grep -E "error:|Test Case|Executed|\[screen\]|\[player\]|\[songs\]" | cut -c1-400
-      - name: Pictures (as text, so they can be read from the log)
-        if: always()
-        run: |
-          for f in /tmp/eqp-shots/*.png; do
-            sips -s format jpeg -s formatOptions 72 --resampleWidth 804 "$f" --out /tmp/s.jpg > /dev/null
-            echo "@@IMG $(basename "$f" .png)"; base64 -b 900 -i /tmp/s.jpg; echo "@@END"
-          done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: simulator-${{ matrix.os }}
-          path: |
-            /tmp/eqp-shots
-            *.log
-
   build:
-    # GitHub sometimes has no free Mac of one kind for a while, so ask for all of them. They build the same app.
+    # GitHub sometimes has no free Mac of one kind for a while, so ask for all of them. Each one does everything:
+    # build and publish the app, then test it.
     strategy:
       fail-fast: false
       matrix:
         os: [macos-15-intel, macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.os != 'macos-15-intel' }}      # spares, often without a free machine
-    timeout-minutes: 40
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
 
@@ -154,3 +103,43 @@ jobs:
               --title "EQ Player for iPhone" \
               --notes "Unsigned .ipa. Install it with SideStore, AltStore or Sideloadly using your free Apple ID."
           fi
+
+      # Then use the app on an iPhone simulator: search, play, EQ, save, close and reopen.
+      - name: Pick an iPhone simulator
+        if: github.ref != 'refs/heads/main'
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[x for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']]; print(l[-1]['udid']); print(l[-1]['name'], file=sys.stderr)")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          mkdir -p /tmp/eqp-shots
+      - name: Build for the simulator
+        id: sim
+        if: github.ref != 'refs/heads/main'
+        run: |
+          xcodebuild build-for-testing -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
+            -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 || { grep -E "error|warning: unre" build.log | sort -u | head -60; tail -n 30 build.log; exit 1; }
+      - name: Playback and saving
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
+            -derivedDataPath build-sim -only-testing:EQPlayerTests 2>&1 | tee unit.log | grep -E "error:|Test Case|\[note\]|\[player\]|\[songs\]|\[keeper\]|Executed|skipped" | cut -c1-400
+      - name: Using the app
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project ios/EQPlayer.xcodeproj -scheme EQPlayer -destination "id=$UDID" \
+            -derivedDataPath build-sim -only-testing:EQPlayerUITests 2>&1 | tee ui.log | grep -E "error:|Test Case|Executed|\[screen\]|\[player\]|\[songs\]" | cut -c1-400
+      - name: Pictures (as text, so they can be read from the log)
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        run: |
+          for f in /tmp/eqp-shots/*.png; do
+            sips -s format jpeg -s formatOptions 72 --resampleWidth 804 "$f" --out /tmp/s.jpg > /dev/null
+            echo "@@IMG $(basename "$f" .png)"; base64 -b 900 -i /tmp/s.jpg; echo "@@END"
+          done
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        with:
+          name: simulator-${{ matrix.os }}
+          path: |
+            /tmp/eqp-shots
+            *.log

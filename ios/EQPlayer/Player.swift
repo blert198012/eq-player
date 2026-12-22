@@ -114,7 +114,7 @@ final class Player {
     }
 
     private var duration: Double {
-        guard let f = file, !partial else { return (current?["dur"] as? NSNumber)?.doubleValue ?? 0 }
+        guard let f = file, !partial else { return max(usable, (current?["dur"] as? NSNumber)?.doubleValue ?? 0) }
         return Double(f.length) / f.processingFormat.sampleRate
     }
 
