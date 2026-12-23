@@ -5,15 +5,15 @@ A personal music player with an 8-band equalizer and a bass booster. Set your EQ
 | | iPhone app (free, sideloaded) | Web page (Safari) |
 |---|---|---|
 | YouTube | with your EQ | plays in YouTube's own player, no EQ |
-| SoundCloud | with your EQ | not available |
-| Audius, Internet Archive | with your EQ | with your EQ |
+| SoundCloud | with your EQ | not available (SoundCloud blocks other websites) |
+| Spotify and SoundCloud playlists | import from a link | not available |
 | Your own music files | with your EQ | with your EQ |
 | Songs in your library | saved on the phone, play offline | need a connection |
 | Screen locked | keeps playing | not reliable |
 
 ## iPhone app
 
-Search, tap a song, and it plays with your EQ. Similar songs follow by themselves. Tap the heart to save a song: Liked Songs and playlists are downloaded to the phone and play without a connection (Library → *Keep songs on this phone*).
+Search once for YouTube and SoundCloud together, tap a song, and it plays with your EQ. Similar songs follow by themselves. Tap the heart to save a song: Liked Songs and playlists are downloaded to the phone and play without a connection (Library → *Keep songs on this phone*).
 
 ### Installing
 

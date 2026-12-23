@@ -64,11 +64,10 @@ final class EQPlayerUITests: XCTestCase {
         sleep(3)
         shot("1-home-first")
         tap(button("Search"))
-        tap(button("SoundCloud"))
         let q = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Search songs'")).firstMatch
         tap(q)
         sleep(1)
-        q.typeText("lofi beats\n")
+        q.typeText("daft punk\n")
         let like = button("Save to Liked Songs")
         see(like, 40, "a heart")
         sleep(3)

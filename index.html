@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 5 (raise eqp-ver when changing this file so the app picks it up) -->
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 6 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -63,7 +63,7 @@ body.scr .statusbar{opacity:.96}
 .shelf h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shelf h2,.h2{font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.2;padding:28px 16px 12px}
 .hsc{display:flex;gap:14px;overflow-x:auto;padding:0 16px;scroll-padding:0 16px;scroll-snap-type:x proximity;scrollbar-width:none}
-.hsc::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
+.hsc::-webkit-scrollbar{display:none}
 .card{flex:none;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;width:142px;scroll-snap-align:start}
 .card .cv{width:142px;height:142px;border-radius:6px}
 .card b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;font-weight:600;margin-top:8px;line-height:1.25}
@@ -80,9 +80,6 @@ body.scr .statusbar{opacity:.96}
 .sbox input::placeholder{color:#6b6b6b;opacity:1}
 .sbox input::-webkit-search-cancel-button{display:none}
 .sbox .ib{width:40px;height:40px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 8px;scrollbar-width:none}
-.chips button{flex:none;height:34px;padding:0 15px;border-radius:17px;background:var(--el);font-size:14px;font-weight:600;white-space:nowrap}
-.chips button[aria-pressed=true]{background:var(--or);color:#141414}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px}
 .tile{display:flex;align-items:flex-end;height:76px;border-radius:8px;padding:11px 13px;font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.15;background:var(--c)}
 .hsc .tile{flex:none;width:142px;scroll-snap-align:start}
@@ -374,7 +371,6 @@ body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18
       <input id="q" type="search" placeholder="What do you want to listen to?" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search songs">
       <button type="button" class="ib" id="qClear" aria-label="Clear search" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
     </form>
-    <div class="chips" id="tabs" role="group" aria-label="Where to search"></div>
   </div>
   <div id="results"><div id="rLib"></div><div id="rList"></div></div>
 </section>
@@ -705,91 +701,27 @@ async function searchYouTube(q) {
   }).filter(Boolean);
 }
 
-function jsonp(url) {
-  return new Promise((res, rej) => {
-    const cb = 'cb' + Math.random().toString(36).slice(2);
-    const s = document.createElement('script');
-    const timer = setTimeout(() => { cleanup(); rej(new Error('timeout')); }, 10000);
-    function cleanup() { clearTimeout(timer); delete window[cb]; s.remove(); }
-    window[cb] = d => { cleanup(); res(d); };
-    s.onerror = () => { cleanup(); rej(new Error('jsonp')); };
-    s.src = url + '&callback=' + cb;
-    document.head.appendChild(s);
-  });
+const searchSoundCloud = q => nat('search', {src: 'sc', q});
+// One search for everything: YouTube and SoundCloud at once, mixed. The slower one gets a moment, then the other goes ahead alone.
+async function searchAll(q) {
+  if (!NATIVE) return {items: (await searchYouTube(q)).map(tidy), all: true};         // SoundCloud answers only its own site and apps, not web pages
+  const got = {}, one = (k, p) => p.then(r => { got[k] = r.map(tidy); });
+  const yt = one('yt', searchYouTube(q)), sc = one('sc', searchSoundCloud(q));
+  await Promise.any([yt, sc]);
+  await Promise.race([Promise.allSettled([yt, sc]), new Promise(r => setTimeout(r, 3000))]);
+  return {items: mix(got.yt || [], got.sc || [], q), all: !!(got.yt && got.sc)};
 }
-async function searchApple(q) {
-  const u = 'https://itunes.apple.com/search?media=music&entity=song&limit=40&term=' + encodeURIComponent(q);
-  let j;
-  try { j = await getJson(u, 10000); } catch { j = await jsonp(u); }
-  return (j.results || []).filter(x => x.previewUrl).map(x => ({
-    key: 'a' + x.trackId, title: x.trackName, artist: x.artistName,
-    art: (x.artworkUrl100 || '').replace('100x100', '200x200'), artBig: (x.artworkUrl100 || '').replace('100x100', '512x512'),
-    url: x.previewUrl, full: false, dur: 30
-  }));
+// Two from YouTube, one from SoundCloud, and so on. A song that both have is listed once.
+function mix(yt, sc, q) {
+  const flat = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), ws = flat(q).split(' ');
+  const fits = t => { const h = ' ' + flat(t.title + ' ' + t.artist); return ws.filter(w => h.includes(' ' + w)).length / ws.length; };
+  const twin = t => yt.some(y => Math.abs(y.dur - t.dur) <= 3 && (flat(y.title) === flat(t.title) || flat(y.title + y.artist).includes(flat(t.title)) && flat(t.title).length > 5));
+  sc = sc.filter(t => t.full !== false && !twin(t));
+  sc = [...sc.filter(t => fits(t) >= .5), ...sc.filter(t => fits(t) < .5)];
+  const out = []; let a = 0, b = 0;
+  while (a < yt.length || b < sc.length) { out.push(...yt.slice(a, a += 2)); if (b < sc.length) out.push(sc[b++]); }
+  return out;
 }
-
-let audiusBase = null;
-async function audiusGet(path) {
-  const tryBase = async b => { const j = await getJson(b + path + (path.includes('?') ? '&' : '?') + 'app_name=' + APP, 10000); if (!j || !('data' in j)) throw 0; return j; };
-  if (audiusBase) { try { return await tryBase(audiusBase); } catch { audiusBase = null; } }
-  const cands = ['https://api.audius.co'];
-  try { const j = await getJson('https://api.audius.co', 6000); if (Array.isArray(j.data)) cands.push(...j.data.filter(h => h !== cands[0]).slice(0, 3)); } catch {}
-  cands.push('https://discoveryprovider.audius.co');
-  for (const b of cands) { try { const j = await tryBase(b); audiusBase = b; return j; } catch {} }
-  throw new Error('audius unavailable');
-}
-async function searchAudius(q) {
-  const j = await audiusGet('/v1/tracks/search?query=' + encodeURIComponent(q));
-  return (j.data || []).filter(t => t.is_streamable !== false).slice(0, 30).map(t => ({
-    key: 'u' + t.id, title: t.title, artist: t.user?.name || '',
-    art: t.artwork?.['150x150'] || '', artBig: t.artwork?.['480x480'] || t.artwork?.['150x150'] || '',
-    url: audiusBase + '/v1/tracks/' + encodeURIComponent(t.id) + '/stream?app_name=' + APP, full: true, dur: t.duration
-  }));
-}
-
-// Internet Archive: public uploads. Search items, then list each item's playable audio files.
-const IA_FMT = {'VBR MP3': 1, '128Kbps MP3': 1, '64Kbps MP3': 2, 'MP3': 1, 'M4A': 2, 'AAC': 2, 'MPEG4': 3, 'h.264': 4, 'h.264 IA': 4, 'Ogg Vorbis': 5, 'Flac': 6, 'FLAC': 6, 'WAVE': 7};
-const iaLen = v => { if (v == null) return 0; if (/:/.test(v)) return String(v).split(':').reduce((a, x) => a * 60 + (+x || 0), 0); return +v || 0; };
-async function searchArchive(q) {
-  const u = 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent(`(${q}) AND mediatype:(audio)`) + '&fl[]=identifier&fl[]=title&fl[]=creator&rows=15&output=json';
-  const docs = (await getJson(u, 12000)).response?.docs || [];
-  const items = await Promise.all(docs.map(d => getJson('https://archive.org/metadata/' + encodeURIComponent(d.identifier), 12000).then(m => [d, m]).catch(() => null)));
-  const out = [];
-  for (const it of items) {
-    if (!it) continue;
-    const [d, m] = it, best = {};
-    for (const f of m.files || []) {
-      const pr = IA_FMT[f.format]; if (!pr) continue;
-      const base = f.name.replace(/(\.ia)?\.[^.\/]+$/, '');
-      if (!best[base] || pr < best[base].pr) best[base] = {f, pr};
-    }
-    const files = Object.values(best).map(x => x.f).sort((a, b) => (+a.track || 0) - (+b.track || 0) || a.name.localeCompare(b.name)).slice(0, 8);
-    const creator = [].concat(d.creator || [])[0] || '';
-    for (const f of files) {
-      const name = f.name.split('/').pop().replace(/\.[^.]+$/, '').replace(/_/g, ' ');
-      out.push({
-        key: 'ia:' + d.identifier + '/' + f.name,
-        title: f.title || (files.length === 1 ? d.title || name : (d.title ? d.title + ' · ' + name : name)),
-        artist: f.artist || f.creator || creator || 'Internet Archive',
-        art: 'https://archive.org/services/img/' + encodeURIComponent(d.identifier),
-        artBig: 'https://archive.org/services/img/' + encodeURIComponent(d.identifier),
-        url: 'https://archive.org/download/' + encodeURIComponent(d.identifier) + '/' + f.name.split('/').map(encodeURIComponent).join('/'),
-        full: true, dur: iaLen(f.length)
-      });
-    }
-  }
-  return out.slice(0, 60);
-}
-
-const SOURCES = {
-  yt: {name: 'YouTube', fn: searchYouTube},
-  sc: {name: 'SoundCloud', fn: q => nat('search', {src: 'sc', q})},
-  au: {name: 'Audius', fn: searchAudius},
-  ia: {name: 'Archive', fn: searchArchive},
-  ap: {name: 'Apple previews', fn: searchApple}
-};
-if (NATIVE) delete SOURCES.ap; else delete SOURCES.sc;    // previews aren't needed where full songs play
-let tab = store.get('eqp-tab') || 'yt'; if (!SOURCES[tab]) tab = 'yt';
 let list = [], queue = [], queueOrig = null, idx = -1, searchId = 0, lastQ = '', ownNext = 0;
 const cache = {};
 
@@ -907,42 +839,35 @@ function drawSearchHome() {
   $('rList').innerHTML = (QS.length ? `<div class="sech">Recent searches<button data-qclear>Clear</button></div>${QS.map(q => `<button class="rq" data-q="${esc(q)}">${ic('history')}<span class="cut">${esc(q)}</span></button>`).join('')}` : '')
     + `<div class="sech">Browse</div><div class="tiles">${MOODS.map(tile).join('')}</div>`;
 }
-function drawTabs() { $('tabs').innerHTML = Object.keys(SOURCES).map(k => `<button data-t="${k}" aria-pressed="${k === tab}">${SOURCES[k].name}</button>`).join(''); }
 let libHits = [];
 function renderResults(items) {
   list = items;
   const words = lastQ.toLowerCase().split(/\s+/), seen = new Set();
   libHits = [...LIB.pls, LOCALPL].flatMap(p => p.songs).filter(s => !seen.has(s.key) && seen.add(s.key) && words.every(w => (s.title + ' ' + s.artist).toLowerCase().includes(w))).slice(0, 3);
-  $('rLib').innerHTML = libHits.length ? `<div class="sech">In your library</div><ul class="list">${libHits.map(rowHtml).join('')}</ul><div class="sech">${esc(SOURCES[tab].name)}</div>` : '';
-  $('rList').innerHTML = (!items ? '' : items.length ? `<ul class="list">${items.map(rowHtml).join('')}</ul>` : `<div class="empty"><b>No songs found</b>Check the spelling, or try ${esc(Object.entries(SOURCES).find(([k]) => k !== tab)[1].name)}.</div>`);
+  $('rLib').innerHTML = libHits.length ? `<div class="sech">In your library</div><ul class="list">${libHits.map(rowHtml).join('')}</ul><div class="sech">Search results</div>` : '';
+  $('rList').innerHTML = (!items ? '' : items.length ? `<ul class="list">${items.map(rowHtml).join('')}</ul>` : `<div class="empty"><b>No songs found</b>Check the spelling, or try fewer words.</div>`);
 }
 async function doSearch(q) {
   q = q.trim(); if (!q) return;
   lastQ = q; $('q').value = q; $('qClear').hidden = false;
   QS = [q, ...QS.filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 6); store.set('eqp-qs', QS);
-  const my = ++searchId, k = tab + '|' + q.toLowerCase(), src = SOURCES[tab];
+  const my = ++searchId, k = q.toLowerCase();
   if (cache[k]) { renderResults(cache[k]); return; }
   $('rLib').innerHTML = '';
   $('rList').innerHTML = '<div class="sk"><i></i><div><i></i><i></i></div></div>'.repeat(8);
   try {
-    const items = (await src.fn(q)).map(tidy);
-    if (items.length) cache[k] = items;
+    const {items, all} = await searchAll(q);
+    if (items.length && all) cache[k] = items;
     if (my === searchId) renderResults(items);
   } catch {
     if (my !== searchId) return;
     renderResults(null); list = [];
-    $('rList').innerHTML = `<div class="empty"><b>${online() ? esc(src.name) + ' isn’t answering' : 'You’re offline'}</b>${online() ? 'Try again in a moment, or search somewhere else.' : NATIVE ? 'Songs saved on this phone still play from Your Library.' : 'Connect to the internet to search.'}<br><button class="btn ghost sm press" data-again>Try again</button></div>`;
+    $('rList').innerHTML = `<div class="empty"><b>${online() ? 'Search isn’t answering' : 'You’re offline'}</b>${online() ? 'Try again in a moment.' : NATIVE ? 'Songs saved on this phone still play from Your Library.' : 'Connect to the internet to search.'}<br><button class="btn ghost sm press" data-again>Try again</button></div>`;
   }
 }
 $('sForm').addEventListener('submit', e => { e.preventDefault(); $('q').blur(); ensureCtx(); unlock(); doSearch($('q').value); window.scrollTo(0, 0); });
 $('q').addEventListener('input', () => { $('qClear').hidden = !$('q').value; if (!$('q').value) drawSearchHome(); });
 $('qClear').addEventListener('click', () => { $('q').value = ''; $('qClear').hidden = true; drawSearchHome(); $('q').focus(); });
-$('tabs').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  tab = b.dataset.t; store.set('eqp-tab', tab); drawTabs();
-  document.querySelector(`#tabs [data-t=${tab}]`).scrollIntoView({inline: 'nearest', block: 'nearest'});
-  if ($('q').value.trim()) { window.scrollTo(0, 0); doSearch($('q').value); }
-});
 $('results').addEventListener('click', e => {
   if (e.target.closest('[data-qclear]')) { QS = []; store.set('eqp-qs', QS); drawSearchHome(); return; }
   if (e.target.closest('[data-again]')) { doSearch(lastQ); return; }
@@ -1923,7 +1848,7 @@ if (NATIVE) {
   document.body.classList.add('native');
   document.querySelector('meta[name=viewport]').content += ',maximum-scale=1';    // an app doesn't zoom when double-tapped
 }
-drawBands(); drawKnobs(); apply(); drawTabs(); drawModes(); drawEqBits(); drawSearchHome();
+drawBands(); drawKnobs(); apply(); drawModes(); drawEqBits(); drawSearchHome();
 if (NATIVE) {
   tell('repeat', {mode: PP.repeat}); tell('warm');
   // If iOS reloaded the page while music kept playing, pick up where the player is.
