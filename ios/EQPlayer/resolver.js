@@ -1,5 +1,5 @@
 /* eqp-api: 2 */
-/* eqp-ver: 6 */
+/* eqp-ver: 7 */
 // EQ Player network logic for the iPhone app. Runs inside the app's own JavaScript engine
 // (JavaScriptCore), not in the web page, so it is not limited by browser CORS rules and keeps
 // working while the phone is locked. It only finds songs and works out where their audio is;
@@ -14,7 +14,7 @@
 // eqp-ver above: the app picks the new copy up on its next launch, no reinstall needed.
 var EQR = (function () {
   'use strict';
-  var VERSION = 6;
+  var VERSION = 7;
   var log = function (s) { try { nativeLog(String(s)); } catch (e) {} };
 
   function http(o) {
@@ -181,7 +181,7 @@ var EQR = (function () {
 
   // t: the song itself, if another upload of it will do when this one can't be played.
   async function resolveYouTube(id, skip, t) {
-    var errs = [];
+    var errs = [], song = t, sc = null;
     var order = CLIENTS.map(function (c, i) { return i; }).filter(function (i) { return (skip || []).indexOf(CLIENTS[i].c.clientName) < 0; });
     order.sort(function (a, b) { return (a === goodClient ? -1 : 0) - (b === goodClient ? -1 : 0); });
     // Two rounds: YouTube now and then refuses one request out of a burst.
@@ -192,16 +192,18 @@ var EQR = (function () {
       }
       // Taken down, or not available in this country: asking again won't help.
       if (t && errs.length && errs.every(function (e) { return GONE.test(e); })) { var alt = await elsewhere(t, id, skip); if (alt) return alt; t = null; }
+      // Every request refused, for example because YouTube takes this phone for a robot: look on SoundCloud in the meantime.
+      if (song && !sc && errs.length) { sc = onSoundCloud(song); sc.catch(function () {}); }
     }
     try {
-      var p = await firstOk(PIPED.map(async function (h) {
+      var p = await firstOk((song ? [sc || onSoundCloud(song)] : []).concat(PIPED.map(async function (h) {
         var j = await getJson(h + '/streams/' + encodeURIComponent(id), {}, 10);
         var a = (j.audioStreams || []).filter(function (s) { return /mp4/.test(s.mimeType || '') && s.url; })
           .sort(function (x, y) { return (y.bitrate || 0) - (x.bitrate || 0); })[0];
         if (!a) throw new Error('no audio'); return {parts: [a.url], ext: 'mp4', dur: j.duration || 0, via: 'piped'};
-      }));
+      })));
       return p;
-    } catch (e) { errs.push('piped: ' + e.message); }
+    } catch (e) { errs.push('elsewhere: ' + e.message); }
     throw new Error('YouTube audio unavailable (' + errs.join('; ') + ')');
   }
 
@@ -219,6 +221,49 @@ var EQR = (function () {
       }
     }
     return null;
+  }
+
+  // The same song on SoundCloud, for when YouTube won't hand out its sound. Many uploads there are somebody's edit, or sped
+  // up under the plain name, so a word too many or a different length rules one out: better no song than the wrong one.
+  var SAYS_LITTLE = /^(official|music|video|audio|lyrics?|visuali[sz]er|mv|hd|hq|4k|explicit|remaster(ed)?|radio|edit|version|single|album|original|full|song|topic|vevo|free|download|dl|(19|20)\d\d)$/;
+  var noGuests = function (s) { return String(s || '').replace(/\b(feat|ft|featuring|prod)\b[^\(\)\[\]]*/gi, ' ').replace(/[\(\[]\s*with\b[^\)\]]*[\)\]]/gi, ' '); };      // "(DJ X remix ft. Y)" keeps its remix
+  var telling = function (s) { return words(noGuests(s)).filter(function (w) { return !SAYS_LITTLE.test(w); }); };
+  function sameSong(t, r) {
+    if (!r.full || !t.dur) return false;
+    var by = telling(String(t.artist || '').replace(/VEVO$/i, '').split(/,| & | x /)[0]), title = telling(t.title);
+    var there = words(r.title + ' ' + r.artist), known = words(t.title + ' ' + t.artist), joined = there.join('');
+    if (!title.length) return false;
+    if (/\bedit\b/.test(plain(r.title).replace(/\bradio edit\b/g, '')) && !/\bedit\b/.test(plain(t.title))) return false;
+    // "Artist - Song" names the artist itself, and the uploader can be anyone.
+    if (!/\s[-\u2013\u2014]\s/.test(t.title) && !(by.length && (by.every(function (w) { return there.indexOf(w) >= 0; }) || joined.indexOf(by.join('')) >= 0))) return false;
+    return title.every(function (w) { return there.indexOf(w) >= 0; })
+      && telling(r.title).every(function (w) { return known.indexOf(w) >= 0; });
+  }
+  async function onSoundCloud(t) {
+    var k = 'on-sc' + (t.yt || t.title), ids = others[k];
+    if (!ids) {
+      var q = (/\s[-\u2013\u2014]\s/.test(t.title) ? [] : telling(String(t.artist || '').replace(/VEVO$/i, ''))).concat(telling(t.title)).join(' ');
+      if (!q) throw new Error('no name to look for');
+      // A music video is often longer than the song. So the length of the artist's other uploads of it counts too, and one
+      // that two uploads agree on.
+      var channel = function (a) { return plain(String(a || '').replace(/ - Topic$|\s*VEVO$/i, '')); }, m = t.title.match(/^(.+?)\s[-\u2013\u2014]\s/);
+      var own = function (r) { return [channel(t.artist), plain(m && m[1])].indexOf(channel(r.artist)) >= 0; };
+      var found = await Promise.all([searchSoundCloud(q), searchYouTube(q).catch(function () { return []; })]);
+      var same = found[1].filter(function (r) { return sameSong(t, r); });
+      var lengths = [t.dur].concat(same.filter(function (r) {
+        return own(r) || same.some(function (o) { return o !== r && Math.abs(o.dur - r.dur) <= 1; });
+      }).map(function (r) { return r.dur; }));
+      var off = function (r) { return Math.min.apply(null, lengths.map(function (d) { return Math.abs(d - r.dur); })); };
+      ids = found[0].filter(function (r) { return sameSong(t, r) && off(r) <= 3; })
+        .map(function (r, i) { return {id: r.sc, n: (own(r) ? 0 : 100) + off(r) * 10 + i}; })
+        .sort(function (a, b) { return a.n - b.n; }).slice(0, 3).map(function (r) { return r.id; });
+      others[k] = ids;
+    }
+    for (var i = 0; i < ids.length; i++) {
+      try { var r = await resolveSoundCloud(ids[i]); log('"' + t.title + '" plays from SoundCloud (' + ids[i] + ') instead'); return r; }
+      catch (e) { log('sc ' + ids[i] + ' instead of ' + k + ': ' + e.message); }
+    }
+    throw new Error('not on SoundCloud');
   }
 
   /* ----------------------------- SoundCloud ---------------------------- */
@@ -675,6 +720,7 @@ var EQR = (function () {
   // Where a track's audio is: {parts: [urls, downloaded in order and joined], headers, ext, dur}
   async function resolve(t) {
     if (t.fresh) { visitor = null; goodClient = 0; }  // all clients refused: come back as a new visitor
+    if (t.yt && t.away) try { return await onSoundCloud(t); } catch (e) { log(e.message); }      // YouTube's audio servers refused every way of asking
     if (t.yt) return resolveYouTube(t.yt, t.skip, t);    // skip: clients whose audio the app couldn't download
     if (t.sc) return resolveSoundCloud(t.sc, t);
     if (t.url) return {parts: [t.url], headers: {}, ext: '', dur: t.dur || 0, via: 'direct'};

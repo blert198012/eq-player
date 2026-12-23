@@ -38,7 +38,7 @@ Apps installed with a free Apple ID stop opening after 7 days. SideStore renews 
 ### Limits
 
 - SoundCloud releases with copy protection are hidden, because no app can put them through an EQ.
-- If YouTube refuses a song's audio, the app plays it in YouTube's own player without the EQ and says so.
+- If YouTube refuses a song's audio, the app looks for the same song on SoundCloud and plays that with your EQ. Only the song itself counts, not remixes or sped-up copies, so many songs aren't there. Then it tries YouTube's own player, without the EQ, and says so. If that refuses too, the next song plays.
 - The app isn't in the App Store and is meant for personal use.
 
 ## Web page

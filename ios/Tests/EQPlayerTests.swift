@@ -275,6 +275,15 @@ final class EQPlayerTests: XCTestCase {
         if opened == 0 { throw XCTSkip("neither YouTube nor SoundCloud answered this machine") }
     }
 
+    /// When YouTube won't hand out a song's sound, the same song comes from SoundCloud, or none at all: never somebody's edit.
+    func testBackupOnSoundCloud() async throws {
+        let song: [String: Any] = ["yt": "FGBhQbmPwH8", "title": "One More Time", "artist": "Daft Punk", "dur": 322, "away": true]
+        let r = try await Resolver.shared.call("resolve", song) as? [String: Any], via = r?["via"] as? String ?? "", dur = (r?["dur"] as? NSNumber)?.doubleValue ?? 0
+        note("backup: “One More Time” via \(via), \(Int(dur)) s")
+        XCTAssertTrue(via.hasPrefix("sc-"), "from SoundCloud")
+        XCTAssertEqual(dur, 322, accuracy: 4, "the whole song, at its own speed")
+    }
+
     /// Hearting a song that was never played downloads it in the background.
     func testKeeperDownloads() async throws {
         let found = try await search("sc", "chill beats")

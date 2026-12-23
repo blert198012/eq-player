@@ -207,17 +207,20 @@ final class Songs {
 
     private func download(_ t: [String: Any], name n: String) async throws -> URL {
         // YouTube sometimes refuses a song's audio and serves it a moment later. Try another client first, and
-        // when that doesn't work either, start over as a new visitor.
+        // when that doesn't work either, start over as a new visitor. The last try is the same song on SoundCloud.
         var track = t
         var skip: [String] = []
-        for attempt in 0..<4 {
+        for attempt in 0..<5 {
             do { return try await downloadOnce(track, name: n) }
             catch {
                 let via = (error as? RefusedError)?.via
-                guard track["yt"] != nil, attempt < 3, via != nil || !skip.isEmpty else {
+                guard track["yt"] != nil, attempt < 4, via != nil || !skip.isEmpty else {
                     throw via == nil ? error : ResolverError(message: "The audio server refused this song")
                 }
-                if let via = via, attempt != 1 {
+                if attempt == 3 {
+                    NSLog("[songs] refused every time, looking on SoundCloud")
+                    track["away"] = true
+                } else if let via = via, attempt != 1 {
                     NSLog("[songs] %@ refused, trying another way", via)
                     skip.append(via)
                     track["fresh"] = nil

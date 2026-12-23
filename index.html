@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 7 (raise eqp-ver when changing this file so the app picks it up) -->
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 8 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -1051,6 +1051,11 @@ function startYT(t, at = 0) {
   if (ytEq !== 'on') ytEq = ytEq ? 'waiting' : '';
   ytEqMsg(); ytTaps();
   clearTimeout(startYT.t); startYT.t = setTimeout(() => { if (mode === 'yt' && yt?.getPlayerState?.() !== 1) { ytSlow = true; setLoading(false); ytEqMsg(); } }, 4000);
+  // In the app nothing needs a tap to start. So if YouTube's player hasn't by now, it won't (it may want a sign-in): go on.
+  clearTimeout(startYT.n); if (NATIVE) startYT.n = setTimeout(() => {
+    const s = yt?.getPlayerState?.();
+    if (mode === 'yt' && nowKey === t.key && !showVid && s !== 1 && s !== 2 && s !== 3) skipSoon('YouTube won’t play this one right now');
+  }, 9000);
   const v = {videoId: t.yt, startSeconds: at};
   if (ytReady) yt.loadVideoById(v); else ytPending = v;
 }
@@ -1238,7 +1243,7 @@ window.onYouTubeIframeAPIReady = () => {
         if (e.data === 2) setPlayIcon(false);
         if (e.data === 0) advance();
       },
-      onError: e => { if (mode === 'yt') skipSoon(e.data === 101 || e.data === 150 ? 'The uploader only allows this one on YouTube' : 'Couldn’t play that video'); }
+      onError: e => { if (mode === 'yt') skipSoon(e.data === 101 || e.data === 150 ? 'YouTube doesn’t allow this one here' : 'Couldn’t play that video'); }
     }
   });
 };
