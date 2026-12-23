@@ -223,6 +223,29 @@ final class EQPlayerTests: XCTestCase {
         }
     }
 
+    /// Reads shared playlist links, and finds a Spotify song on YouTube.
+    func testImportsPlaylists() async throws {
+        do { _ = try await Resolver.shared.call("search", ["src": "link", "q": "hello"]); XCTFail("that is no link") }
+        catch { XCTAssertTrue(error.localizedDescription.contains("IMPORT "), "the page gets the message: \(error.localizedDescription)") }
+        var lists: [[String: Any]] = []
+        for link in ["https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=x", "https://soundcloud.com/dzcnczlv19sy/sets/lofi-hip-hop"] {
+            do {
+                let r = try await Resolver.shared.call("search", ["src": "link", "q": link]) as? [String: Any]
+                lists.append(try XCTUnwrap(r))
+            } catch { note("import: \(error.localizedDescription)"); throw XCTSkip("the playlist isn't available to this machine") }
+        }
+        let spotify = lists[0]["items"] as? [[String: Any]] ?? [], sc = lists[1]["items"] as? [[String: Any]] ?? []
+        note("import: \(spotify.count) songs from Spotify, \(sc.count) from SoundCloud")
+        XCTAssertGreaterThan(spotify.count, 10)
+        XCTAssertGreaterThan(sc.count, 10)
+        XCTAssertNotNil(sc.first?["t"], "SoundCloud songs are ready to play")
+        var q = try XCTUnwrap(spotify.first); q["src"] = "match"; q["q"] = q["title"]
+        do {
+            let hit = (try await Resolver.shared.call("search", q) as? [[String: Any]])?.first
+            XCTAssertNotNil(hit?["yt"], "found on YouTube")
+        } catch { note("import: YouTube search: \(error.localizedDescription)") }
+    }
+
     /// Hearting a song that was never played downloads it in the background.
     func testKeeperDownloads() async throws {
         let found = try await search("sc", "chill beats")

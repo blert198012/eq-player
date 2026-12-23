@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 4 (raise eqp-ver when changing this file so the app picks it up) -->
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 5 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -138,6 +138,16 @@ body.paused .bars i{animation-play-state:paused}
 .keepbox{display:flex;align-items:center;gap:14px;margin:0 16px 10px;padding:13px 14px;border-radius:10px;background:#1e1e1e}
 .keepbox b{display:block;font-size:15px;font-weight:600}
 .keepbox small{display:block;color:var(--dim);font-size:13px;margin-top:1px}
+.ibar{display:block;height:4px;border-radius:2px;background:#3a3a3a;margin:9px 0 7px;overflow:hidden}
+.ibar i{display:block;height:100%;border-radius:2px;background:var(--or);transition:width .4s}
+#linkForm .hint,#linkForm .webonly{margin-bottom:18px}
+#linkForm .err{margin-bottom:12px}
+#linkForm .hint{font-size:13px;color:var(--dim)}
+#linkForm .err{color:#ff9c8a;font-size:14px}
+#linkForm .webonly,#linkForm.off .fld,#linkForm.off #linkGo,#linkForm.off .hint{display:none}
+#linkForm.off .webonly{display:block}
+#linkGo:disabled{opacity:.6}
+.welcome .btn+.btn{margin-left:10px}
 .plbar{position:sticky;top:var(--safe-t);z-index:4;display:flex;align-items:center;height:48px;padding:0 4px;margin-bottom:calc(-52px - var(--safe-t))}
 .plbar b{flex:1;text-align:center;font-size:16px;font-weight:700;opacity:0;transition:opacity .15s}
 body.stuck .plbar{background:var(--bg)}
@@ -323,6 +333,7 @@ body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18
 <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
 <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
 <symbol id="i-library" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></symbol>
 <symbol id="i-list-end" viewBox="0 0 24 24"><path d="M16 5H3"/><path d="M16 12H3"/><path d="M9 19H3"/><path d="m16 16-3 3 3 3"/><path d="M21 5v12a2 2 0 0 1-2 2h-6"/></symbol>
 <symbol id="i-list-music" viewBox="0 0 24 24"><path d="M16 5H3"/><path d="M11 12H3"/><path d="M11 19H3"/><path d="M21 16V5"/><circle cx="18" cy="16" r="3"/></symbol>
 <symbol id="i-list-start" viewBox="0 0 24 24"><path d="M3 5h6"/><path d="M3 12h13"/><path d="M3 19h13"/><path d="m16 8-3-3 3-3"/><path d="M21 19V7a2 2 0 0 0-2-2h-6"/></symbol>
@@ -332,6 +343,7 @@ body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
 <symbol id="i-radio" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
 <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
 <symbol id="i-repeat-1" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10h1v4"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
@@ -370,7 +382,7 @@ body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18
 <!-- LIBRARY -->
 <section class="view" id="vLib" hidden>
   <div id="libHome">
-    <header class="hh"><h1>Your Library</h1><button class="ib press" id="libImport" aria-label="Import music files"><svg class="i" aria-hidden="true"><use href="#i-folder-input"/></svg></button><button class="ib press" id="libAdd" aria-label="New playlist"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></header>
+    <header class="hh"><h1>Your Library</h1><button class="ib press" id="libImport" aria-label="Import music files"><svg class="i" aria-hidden="true"><use href="#i-folder-input"/></svg></button><button class="ib press" id="libAdd" aria-label="Add a playlist"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></header>
     <div class="keepbox" id="keepBox" hidden><div class="tx"><b>Keep songs on this phone</b><small id="keepTx"></small></div><button class="tog" id="keepTog" role="switch" aria-checked="true" aria-label="Keep songs on this phone"></button></div>
     <div id="plList"></div>
     <input type="file" id="fileIn" accept="audio/*,.m4a,.mp3,.aac,.wav,.flac,.ogg,.opus,.webm,.mp4" multiple hidden>
@@ -386,6 +398,7 @@ body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18
         <button class="bigplay press" id="plPlay" aria-label="Play playlist"><svg class="i f" aria-hidden="true"><use href="#i-play"/></svg></button>
       </div>
     </div>
+    <div class="keepbox" id="impBox" hidden></div>
     <div id="plSongs"></div>
   </div>
 </section>
@@ -482,6 +495,17 @@ body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18
     <h3 id="askTitle"></h3><p class="pad" id="askText"></p>
     <div class="acts" style="margin-top:18px"><button type="button" class="btn ghost sm" data-close>Cancel</button><button type="button" class="btn sm" id="askYes"></button></div>
   </div>
+</div>
+<div class="scrim mid" id="linkSheet" hidden>
+  <form class="sheet" id="linkForm" role="dialog" aria-labelledby="linkTitle" action="#" novalidate>
+    <h3 id="linkTitle">Import a playlist</h3>
+    <p class="pad">In Spotify or SoundCloud, open the playlist, tap Share, then Copy link. Paste it here.</p>
+    <input class="fld" id="linkIn" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Playlist link" aria-label="Playlist link">
+    <p class="pad err" id="linkMsg" role="alert" hidden></p>
+    <p class="pad hint">The playlist has to be public. Spotify songs play from YouTube, because Spotify doesn’t let other apps play its music. Songs also save to your phone, about 4 MB each, so Wi-Fi is best.</p>
+    <p class="pad webonly">This works in the installed iPhone app. Safari doesn’t let a web page read your playlists.</p>
+    <div class="acts"><button type="button" class="btn ghost sm" data-close>Cancel</button><button type="submit" class="btn sm" id="linkGo">Import</button></div>
+  </form>
 </div>
 <div class="scrim mid" id="moveSheet" hidden>
   <form class="sheet" id="moveForm" role="dialog" aria-label="Restore a library" action="#">
@@ -775,7 +799,7 @@ const longDur = s => { const h = Math.floor(s / 3600), m = Math.round((s % 3600)
 const mb = b => b < 1e6 ? '0 MB' : b < 1e9 ? Math.round(b / 1e6) + ' MB' : (b / 1e9).toFixed(1) + ' GB';
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const cu = u => String(u).replace(/["'()\\\s]/g, c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'));   // safe inside url("...")
-const slim = t => ({key: t.key, title: t.title, artist: t.artist, art: t.art, artBig: t.artBig, url: t.url, yt: t.yt, sc: t.sc, local: t.local, full: t.full, dur: t.dur, file: t.file, size: t.size});
+const slim = t => ({key: t.key, title: t.title, artist: t.artist, art: t.art, artBig: t.artBig, url: t.url, yt: t.yt, sc: t.sc, local: t.local, full: t.full, dur: t.dur, file: t.file, size: t.size, sid: t.sid});   // sid: its place in the playlist it was imported from
 const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // "Artist - Song (Official Video)" by "ArtistVEVO"  ->  Song, Artist
@@ -1550,7 +1574,7 @@ function drawLib() {
   if (!openPl) {
     const plRow = p => `<button class="pl" data-id="${esc(p.id)}">${cover(p)}<span class="tx"><span class="t cut">${esc(p.name)}</span><span class="a">${plural(p.songs.length, 'song')}</span></span></button>`;
     $('plList').innerHTML = [likedPl(), ...LIB.pls.filter(p => p.id !== 'liked'), LOCALPL].map(plRow).join('');
-    drawKeep(); return;
+    drawKeep(); drawImp(); return;
   }
   const p = plById(openPl); if (!p) { openPl = null; return drawLib(); }
   $('plHero').style.setProperty('--hc', heroColor(p));
@@ -1558,10 +1582,10 @@ function drawLib() {
   $('plName').textContent = $('plBarName').textContent = p.name;
   $('plMore').style.visibility = p.id === 'liked' ? 'hidden' : '';
   $('plPlay').hidden = $('plShuffle').hidden = !p.songs.length;
-  drawPlCount(); drawPlPlay();
+  drawPlCount(); drawPlPlay(); drawImp();
   $('plSongs').innerHTML = p.songs.length ? `<ul class="list">${p.songs.map(rowHtml).join('')}</ul>` : p.id === 'local'
     ? `<div class="empty"><b>No imported files yet</b>Add music files you already have. They play with your EQ, even offline.<br><button class="btn press" data-import>Import music files</button></div>`
-    : `<div class="empty"><b>${p.id === 'liked' ? 'Nothing liked yet' : 'This playlist is empty'}</b>${p.id === 'liked' ? 'Tap the heart next to any song to save it here.' : 'Find a song, tap ⋮, then Add to playlist.'}<br><button class="btn press" data-find>Find songs</button></div>`;
+    : `<div class="empty"><b>${p.id === 'liked' ? 'Nothing liked yet' : impHere(p) ? 'Songs show up here as they’re found' : 'This playlist is empty'}</b>${p.id === 'liked' ? 'Tap the heart next to any song to save it here.' : 'Find a song, tap ⋮, then Add to playlist.'}<br><button class="btn press" data-find>Find songs</button></div>`;
 }
 function showPl(id) { openPl = id; drawLib(); window.scrollTo(0, 0); onScroll(); }
 function drawPlPlay() {
@@ -1597,11 +1621,128 @@ $('plMore').addEventListener('click', () => {
   const p = plById(openPl); if (!p) return;
   const head = `<div class="song">${cover(p)}<span class="tx"><b class="cut">${esc(p.name)}</b><small>${plural(p.songs.length, 'song')}</small></span></div>`;
   menu(head, p.id === 'local' ? [{icon: 'folder-input', label: 'Import music files', fn: pickImport}] : [
+    NATIVE && p.src && !impHere(p) && {icon: 'refresh-cw', label: 'Update from ' + srcOf(p), sub: 'Adds songs that are new there', fn: () => impUpdate(p)},
     {icon: 'pencil', label: 'Rename playlist', fn: () => askName('Rename playlist', p.name, n => { p.name = n; saveLib(); })},
-    {icon: 'trash-2', label: 'Delete playlist', bad: true, fn: () => ask('Delete this playlist?', `“${p.name}” and its list of ${plural(p.songs.length, 'song')} will be deleted.`, 'Delete', () => { LIB.pls = LIB.pls.filter(x => x !== p); openPl = null; saveLib(); window.scrollTo(0, 0); toast('Playlist deleted'); })}
+    {icon: 'trash-2', label: 'Delete playlist', bad: true, fn: () => ask('Delete this playlist?', `“${p.name}” and its list of ${plural(p.songs.length, 'song')} will be deleted.`, 'Delete', () => { if (impHere(p)) impStop(); LIB.pls = LIB.pls.filter(x => x !== p); openPl = null; saveLib(); window.scrollTo(0, 0); toast('Playlist deleted'); })}
   ]);
 });
-$('libAdd').addEventListener('click', () => askName('New playlist', '', n => { const p = newPl(n); saveLib(); showPl(p.id); }));
+$('libAdd').addEventListener('click', () => menu('', [
+  {icon: 'link', label: 'Import a playlist', sub: 'From a Spotify or SoundCloud link', fn: openLink},
+  {icon: 'plus', label: 'New playlist', fn: () => askName('New playlist', '', n => { const p = newPl(n); saveLib(); showPl(p.id); })},
+  {icon: 'folder-input', label: 'Import music files', sub: 'Songs you already have on this phone', fn: pickImport}
+]));
+
+/* ---------- importing a playlist from Spotify or SoundCloud (the app only) ---------- */
+// The app reads the list behind the link. SoundCloud songs are used as they are; the others (Spotify, and
+// SoundCloud songs that are only a preview) are looked up on YouTube one by one. The job is stored, so it
+// carries on after the app was closed or lost its connection.
+let IMP = store.json('eqp-imp', null), impBusy = 0, impBuf = [], impTimer = 0;
+const srcOf = p => p.src?.id.startsWith('sp:') ? 'Spotify' : 'SoundCloud';
+const impHere = p => IMP && p && IMP.pl === p.id;
+const impText = () => online() ? `Finding songs… ${IMP.done} of ${IMP.total}` : `${IMP.done} of ${IMP.total} · waiting for a connection`;
+function linkState(msg, busy) { $('linkMsg').textContent = msg || ''; $('linkMsg').hidden = !msg; $('linkGo').disabled = !!busy; $('linkGo').textContent = busy ? 'Reading…' : 'Import'; }
+function openLink() {
+  $('linkIn').value = ''; linkState(''); $('linkForm').classList.toggle('off', !NATIVE); open('linkSheet'); if (NATIVE) $('linkIn').focus();
+}
+$('linkForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const q = $('linkIn').value.trim(); if (!q || !NATIVE || $('linkGo').disabled) return;
+  if (!online()) { linkState('You’re offline. Connect to the internet and try again.'); return; }
+  if (IMP) { linkState('Another playlist is still being imported. Wait for it to finish, or stop it.'); return; }
+  $('linkIn').blur(); linkState('', true);
+  const r = await readLink(q);
+  if (r.err) { linkState(r.err); return; }
+  linkState(''); close('linkSheet');
+  const old = LIB.pls.find(p => p.src?.id === r.id), p = old || newPl(r.name.slice(0, 60));
+  if (!old) p.src = {id: r.id, link: q, seen: [], miss: []};
+  impStart(p, r, !!old); showView('lib'); showPl(p.id);
+});
+async function readLink(q) {
+  let r; try { r = await nat('search', {src: 'link', q}); } catch (e) {
+    const m = String(e?.message || e).match(/IMPORT (.+)/);
+    return {err: m ? m[1] : online() ? 'Couldn’t read that playlist. Try again in a moment.' : 'You’re offline. Connect to the internet and try again.'};
+  }
+  return r?.items?.length ? r : {err: 'There are no songs in that playlist.'};
+}
+function impStart(p, r, again) {
+  const seen = new Set(p.src.seen), todo = r.items.filter(x => !seen.has(x.sid) && seen.add(x.sid));    // songs you took out since stay out
+  p.src.order = [...new Set(r.items.map(x => x.sid))]; p.src.cut = r.cut;
+  const now = todo.filter(x => x.t), find = todo.filter(x => !x.t).map(({sid, title, artist, dur}) => ({sid, title, artist, dur}));
+  const n = impAdd(p, now.map(x => ({...tidy(x.t), sid: x.sid})));
+  if (again && !todo.length) { saveLib(); toast('Already up to date'); return; }
+  if (!find.length) { saveLib(); impDone(p, n, 0); return; }
+  p.src.miss = p.src.miss.filter(m => !find.some(x => x.sid === m.sid));
+  IMP = {pl: p.id, todo: find, done: 0, total: find.length, added: n, miss: 0};
+  impStore(); saveLib(); impRun();
+}
+const impStore = () => store.set('eqp-imp', IMP);
+// Puts songs where they are in the original playlist.
+function impAdd(p, songs) {
+  const at = new Map((p.src.order || []).map((s, i) => [s, i])), have = new Set(p.songs.map(s => s.key)); let n = 0;
+  for (const t of songs) {
+    p.src.seen.push(t.sid);
+    if (have.has(t.key)) continue;
+    have.add(t.key); n++;
+    const me = at.get(t.sid) ?? 1e9, i = p.songs.findIndex(s => s.sid && (at.get(s.sid) ?? -1) > me);
+    p.songs.splice(i < 0 ? p.songs.length : i, 0, slim(t));
+  }
+  return n;
+}
+function impFlush() {
+  clearTimeout(impTimer); impTimer = 0;
+  const p = IMP && plById(IMP.pl); if (!p) return;
+  const b = impBuf; impBuf = [];
+  if (b.length) { IMP.added += impAdd(p, b); const got = new Set(b.map(t => t.sid)); IMP.todo = IMP.todo.filter(x => !got.has(x.sid)); }
+  impStore(); if (b.length) saveLib(); else drawImp();
+}
+function impRun() {
+  while (IMP && online() && impBusy < 3) { const x = IMP.todo.find(x => !x.on); if (!x) break; x.on = 1; impBusy++; impOne(IMP, x); }
+}
+async function impOne(job, x) {
+  let hit = null, fail = false;
+  try { hit = (await nat('search', {src: 'match', q: x.title, title: x.title, artist: x.artist, dur: x.dur}))[0]; } catch { fail = true; }
+  impBusy--;
+  if (job !== IMP) { impRun(); return; }                                   // stopped meanwhile
+  x.on = 0;
+  if (fail && (!online() || document.hidden)) { drawImp(); if (online()) setTimeout(impRun, 1500); return; }     // not the song's fault: later again
+  if (fail && (x.n = (x.n || 0) + 1) < 3) { setTimeout(impRun, 1500 * x.n); return; }
+  const p = plById(job.pl); if (!p) { impStop(); return; }
+  job.done++;
+  if (hit) { x.on = 1; impBuf.push({...tidy(hit), sid: x.sid}); }
+  else { job.miss++; job.todo = job.todo.filter(y => y !== x); p.src.miss.push({sid: x.sid, title: x.title, artist: x.artist}); }
+  if (job.done >= job.total) { impFlush(); IMP = null; impStore(); saveLib(); impDone(p, job.added, job.miss); return; }
+  if (!impTimer) impTimer = setTimeout(impFlush, job.added ? 1500 : 300);
+  drawImp(); impRun();
+}
+function impStop() { impFlush(); const p = IMP && plById(IMP.pl); IMP = null; impBuf = []; impStore(); if (p) saveLib(); drawImp(); }
+function impDone(p, n, miss) {
+  toast(n ? `Imported ${plural(n, 'song')}` + (miss ? ` · ${miss} not found` : '') : miss ? `${plural(miss, 'song')} couldn’t be found` : 'Nothing new to add');
+  drawImp();
+}
+function impResume() { if (!NATIVE || !IMP) return; if (!plById(IMP.pl)?.src) { IMP = null; impStore(); return; } IMP.todo.forEach(x => { x.on = 0; }); IMP.done = IMP.total - IMP.todo.length; impRun(); }
+async function impUpdate(p) {
+  if (IMP) { toast('A playlist is still being imported'); return; }
+  if (!online()) { toast('You’re offline'); return; }
+  toast('Checking ' + srcOf(p) + '…');
+  const r = await readLink(p.src.link); if (r.err) { toast(r.err); return; }
+  if (!IMP && LIB.pls.includes(p)) impStart(p, r, true);
+}
+// Progress, and afterwards what couldn't be found, at the top of the playlist.
+function drawImp() {
+  const p = openPl && plById(openPl), box = $('impBox');
+  if (IMP && !openPl) { const e = document.querySelector(`#plList [data-id="${IMP.pl}"] .a`); if (e) e.textContent = impText(); }
+  const on = impHere(p), miss = p?.src?.miss?.length || 0;
+  box.hidden = !on && !miss && !p?.src?.cut; if (box.hidden) { box.innerHTML = ''; return; }
+  box.innerHTML = on ? `<div class="tx"><b role="status">${esc(impText())}</b><i class="ibar"><i style="width:${Math.round(100 * IMP.done / IMP.total)}%"></i></i><small>You can already play what’s here.</small></div><button class="btn ghost sm press" data-stop>Stop</button>`
+    : `<div class="tx">${miss ? `<b>${plural(miss, 'song')} not found</b>` : ''}${p.src.cut ? `<small>Spotify only shows the first 100 songs of a playlist. For the rest, put them in a second playlist and import that too.</small>` : ''}</div>${miss ? '<button class="btn ghost sm press" data-miss>Show</button>' : ''}`;
+}
+$('impBox').addEventListener('click', e => {
+  const p = plById(openPl);
+  if (e.target.closest('[data-stop]')) { impStop(); toast('Stopped. Tap Update later to get the rest'); }
+  if (e.target.closest('[data-miss]') && p) menu('<div class="song"><span class="tx"><b>Not found</b><small>Tap one to search for it yourself</small></span></div>', [
+    ...p.src.miss.map(m => ({icon: 'search', label: m.title, sub: m.artist, fn: () => { showView('search'); window.scrollTo(0, 0); doSearch((m.artist + ' ' + m.title).trim()); }})),
+    {icon: 'x', label: 'Clear this list', fn: () => { p.src.seen.push(...p.src.miss.map(m => m.sid)); p.src.miss = []; saveLib(); }}]);
+});
 $('libImport').addEventListener('click', () => pickImport());
 async function pickImport() {
   if (!NATIVE) { $('fileIn').click(); return; }
@@ -1745,7 +1886,7 @@ function drawHome() {
   const pls = [likedPl(), ...LIB.pls.filter(p => p.id !== 'liked'), LOCALPL].filter(p => p.songs.length);
   const fresh = !RECENT.length && !pls.length, x = [...document.querySelectorAll('#home .hsc')].map(e => e.scrollLeft);
   $('home').innerHTML = (fresh
-    ? `<div class="welcome"><h2>Your music, with your EQ on every song</h2><p>Search ${NATIVE ? 'YouTube or SoundCloud' : 'for a song'}, tap it, and it plays with the sound you set. Tap the heart to save it${NATIVE ? ' to your phone' : ''}.</p><button class="btn press" data-go="search">Find a song</button></div>`
+    ? `<div class="welcome"><h2>Your music, with your EQ on every song</h2><p>Search ${NATIVE ? 'YouTube or SoundCloud' : 'for a song'}, tap it, and it plays with the sound you set. Tap the heart to save it${NATIVE ? ' to your phone' : ''}.</p><button class="btn press" data-go="search">Find a song</button>${NATIVE ? '<button class="btn ghost press" data-go="link">Import a playlist</button>' : ''}</div>`
     : `<div class="quick">${[...pls.slice(0, 4).map(p => `<button class="qt press" data-pl="${esc(p.id)}">${cover(p)}<b>${esc(p.name)}</b></button>`), ...RECENT.map((t, i) => `<button class="qt press${t.key === nowKey ? ' on' : ''}" data-ri="${i}" data-key="${esc(t.key)}">${tcv(t)}<b>${esc(t.title)}</b></button>`)].slice(0, 6).join('')}</div>`)
     + shelf('Recently played', RECENT.slice(0, 15).map((t, i) => songCard(t, i, 'ri')).join(''))
     + `<div id="simBox">${simHtml()}</div>`
@@ -1767,6 +1908,7 @@ $('home').addEventListener('click', e => {
   const ri = e.target.closest('[data-ri]'); if (ri) { pick(RECENT, +ri.dataset.ri, {from: 'Playing from', name: 'Recently played'}); return; }
   const si = e.target.closest('[data-si]'); if (si) { pick(similar.items, +si.dataset.si, {from: 'Playing similar songs', name: similar.title, radio: true}); return; }
   const q = e.target.closest('[data-q]'); if (q) { showView('search'); window.scrollTo(0, 0); doSearch(q.dataset.q); return; }
+  if (e.target.closest('[data-go=link]')) { openLink(); return; }
   if (e.target.closest('[data-go=search]')) { showView('search'); $('q').focus(); }
 });
 
@@ -1774,7 +1916,7 @@ addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const top = sheets.filter(s => !s.hidden).pop(); if (top) close(top.id); else closeFull();
 });
-for (const ev of ['online', 'offline']) addEventListener(ev, () => { drawKeep(); drawPlCount(); if (view === 'home') loadSimilar(); });
+for (const ev of ['online', 'offline']) addEventListener(ev, () => { drawKeep(); drawPlCount(); drawImp(); impRun(); if (view === 'home') loadSimilar(); });
 
 /* ---------- boot ---------- */
 if (NATIVE) {
@@ -1791,7 +1933,7 @@ if (NATIVE) {
       const x = store.json('eqp-last'); if (x?.ctx) playCtx = x.ctx;
       setNow(queue[idx], true); window.eqpNative({...s, type: 'state'});
     } else restoreLast();
-    drawHome(); syncKeep();
+    drawHome(); syncKeep(); impResume();
   });
 } else { restoreLast(); drawHome(); probePiped(); }
 }
