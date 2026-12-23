@@ -10,7 +10,7 @@ workflows:
     environment:
       xcode: 16.4
       vars:
-        APP_VERSION: "22"     # keep in step with the GitHub build number, so SideStore sees later builds as newer
+        APP_VERSION: "23"     # keep in step with the GitHub build number, so SideStore sees later builds as newer
     scripts:
       - name: Generate Xcode project
         script: |

@@ -209,18 +209,26 @@ var EQR = (function () {
     if (scId) return Promise.resolve(scId);
     if (scIdP) return scIdP;
     scIdP = (async function () {
-      var page = await getText('https://soundcloud.com/', {'User-Agent': SC_UA}, 15);
-      var srcs = [], re = /<script[^>]+src="([^"]+)"/g, m;
-      while ((m = re.exec(page))) srcs.push(m[1]);
-      srcs.reverse();
-      for (var i = 0; i < srcs.length; i++) {
-        try {
-          var js = await getText(srcs[i], {'User-Agent': SC_UA}, 15);
-          var c = js.match(/client_id\s*:\s*"([0-9a-zA-Z]{32})"/) || js.match(/client_id=([0-9a-zA-Z]{32})/);
-          if (c) return scId = c[1];
-        } catch (e) {}
+      var pages = ['https://soundcloud.com/', 'https://soundcloud.com/discover'], why = [];
+      for (var p = 0; p < pages.length; p++) {
+        var page = '', tried = 0;
+        try { page = await getText(pages[p], {'User-Agent': SC_UA}, 15); } catch (e) { why.push(e.message); continue; }
+        // The page itself says it; only if it doesn't, look through its scripts (several MB).
+        var c = page.match(/"hydratable":"apiClient","data":\{[^}]*"id":"([0-9a-zA-Z]{32})"/);
+        if (c) return scId = c[1];
+        var srcs = [], re = /<script[^>]+src="([^"]+)"/g, m;
+        while ((m = re.exec(page))) if (/sndcdn\.com/.test(m[1])) srcs.push(m[1]);
+        srcs.reverse();
+        for (var i = 0; i < srcs.length; i++) {
+          try {
+            var js = await getText(srcs[i], {'User-Agent': SC_UA}, 15); tried++;
+            c = js.match(/client_id\s*:\s*"([0-9a-zA-Z]{32})"/) || js.match(/client_id=([0-9a-zA-Z]{32})/);
+            if (c) return scId = c[1];
+          } catch (e) {}
+        }
+        why.push(page.length + ' characters, ' + tried + ' of ' + srcs.length + ' scripts, "' + ((page.match(/<title>([^<]*)/) || [])[1] || page.slice(0, 60)) + '"');
       }
-      throw new Error('SoundCloud client id not found');
+      throw new Error('SoundCloud client id not found (' + why.join('; ') + ')');
     })();
     scIdP.catch(function () { scIdP = null; });
     return scIdP;
