@@ -140,4 +140,49 @@ final class EQPlayerUITests: XCTestCase {
         tap(button("Play"))
         see(button("Pause"), 10, "the last song plays again from the phone")
     }
+
+    /// Opens an artist and a playlist from the search, plays from them, and swipes back.
+    func testVisitArtistAndPlaylist() {
+        app.launch()
+        tap(button("Search"), 60)
+        let q = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Search songs'")).firstMatch
+        tap(q)
+        sleep(1)
+        q.typeText("daft punk\n")
+        let artist = app.webViews.buttons.matching(NSPredicate(format: "label ENDSWITH ', Artist'")).firstMatch
+        see(artist, 40, "an artist")
+        sleep(3)
+        shot("10-search")
+        tap(artist)
+        see(button("Follow"), 40, "the artist's page")
+        sleep(4)
+        shot("11-artist")
+        tap(button("Follow"))
+        see(button("Following"), 10, "the artist is followed")
+        tap(button("Play"))         // the big one on the page comes before the small player's
+        see(button("Pause"), 60, "the artist's songs play")
+        sleep(4)
+        shot("12-artist-playing")
+        app.swipeUp()
+        sleep(2)
+        shot("13-artist-more")
+        tap(button("Back"))
+        sleep(2)
+
+        // The cards are in a row that goes on to the right.
+        let lists = app.webViews.buttons.matching(NSPredicate(format: "label ENDSWITH ', Playlist' OR label ENDSWITH ', Album'"))
+        see(lists.firstMatch, 10, "a playlist or album")
+        for _ in 0..<4 where lists.firstMatch.frame.midX > app.frame.width { artist.swipeLeft(); sleep(1) }
+        tap(lists.firstMatch)
+        see(button("Save to library"), 40, "the playlist's page")
+        sleep(4)
+        shot("14-playlist")
+        // Back with a swipe from the left edge, like everywhere on the phone.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
+        see(text("Artists and playlists"), 10, "the search is back after the swipe")
+        shot("15-back")
+        tap(button("Library"))
+        see(app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Daft Punk' AND label ENDSWITH 'Artist' AND NOT label CONTAINS ','")).firstMatch, 10, "the followed artist is in the library")
+        shot("16-library")
+    }
 }

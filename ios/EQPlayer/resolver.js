@@ -1,5 +1,5 @@
 /* eqp-api: 2 */
-/* eqp-ver: 5 */
+/* eqp-ver: 6 */
 // EQ Player network logic for the iPhone app. Runs inside the app's own JavaScript engine
 // (JavaScriptCore), not in the web page, so it is not limited by browser CORS rules and keeps
 // working while the phone is locked. It only finds songs and works out where their audio is;
@@ -14,7 +14,7 @@
 // eqp-ver above: the app picks the new copy up on its next launch, no reinstall needed.
 var EQR = (function () {
   'use strict';
-  var VERSION = 5;
+  var VERSION = 6;
   var log = function (s) { try { nativeLog(String(s)); } catch (e) {} };
 
   function http(o) {
@@ -66,6 +66,7 @@ var EQR = (function () {
       userAgent: 'com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip'}}
   ];
   var visitor = null, goodClient = 0;
+  var GONE = /: (UNPLAYABLE|ERROR|LOGIN_REQUIRED .*(age|private))/;     // this video won't play, whoever asks
 
   async function ytVisitor() {
     if (visitor) return visitor;
@@ -176,7 +177,8 @@ var EQR = (function () {
       dur: (+f.approxDurationMs || +(j.videoDetails || {}).lengthSeconds * 1000 || 0) / 1000, via: cl.c.clientName};
   }
 
-  async function resolveYouTube(id, skip) {
+  // t: the song itself, if another upload of it will do when this one can't be played.
+  async function resolveYouTube(id, skip, t) {
     var errs = [];
     var order = CLIENTS.map(function (c, i) { return i; }).filter(function (i) { return (skip || []).indexOf(CLIENTS[i].c.clientName) < 0; });
     order.sort(function (a, b) { return (a === goodClient ? -1 : 0) - (b === goodClient ? -1 : 0); });
@@ -186,6 +188,8 @@ var EQR = (function () {
         try { var r = await ytFromClient(CLIENTS[order[k]], id); if (!skip || !skip.length) goodClient = order[k]; return r; }
         catch (e) { errs.push(e.message); log('yt ' + id + ': ' + e.message); }
       }
+      // Taken down, or not available in this country: asking again won't help.
+      if (t && errs.length && errs.every(function (e) { return GONE.test(e); })) { var alt = await elsewhere(t, id, skip); if (alt) return alt; t = null; }
     }
     try {
       var p = await firstOk(PIPED.map(async function (h) {
@@ -197,6 +201,22 @@ var EQR = (function () {
       return p;
     } catch (e) { errs.push('piped: ' + e.message); }
     throw new Error('YouTube audio unavailable (' + errs.join('; ') + ')');
+  }
+
+  // The same song in another upload on YouTube. The likeliest few are tried, because the first can be blocked too.
+  var others = {};
+  async function elsewhere(t, not, skip) {
+    if (!t.title || !t.artist) return null;
+    var k = t.yt ? 'y' + t.yt : 'sc' + t.sc, ids = others[k];
+    if (!ids) { try { ids = (await matches(t, not)).slice(0, 4).map(function (m) { return m.r.yt; }); } catch (e) { return null; } }
+    for (var i = 0; i < ids.length; i++) {
+      for (var c = 0; c < CLIENTS.length; c++) {
+        if ((skip || []).indexOf(CLIENTS[c].c.clientName) >= 0) continue;
+        try { var r = await ytFromClient(CLIENTS[c], ids[i]); others[k] = [ids[i]]; log('"' + t.title + '" plays from ' + ids[i] + ' instead'); return r; }
+        catch (e) { log('yt ' + ids[i] + ' instead of ' + k + ': ' + e.message); if (GONE.test(e.message)) break; }
+      }
+    }
+    return null;
   }
 
   /* ----------------------------- SoundCloud ---------------------------- */
@@ -277,9 +297,11 @@ var EQR = (function () {
     if (!parts.length) throw new Error('empty playlist');
     return parts;
   }
-  async function resolveSoundCloud(id) {
+  async function resolveSoundCloud(id, want) {
     var t = await scGet(SC + '/tracks/' + id);
     var tc = scPlain(t);
+    // Label releases: SoundCloud gives other apps only a preview, or nothing. The whole song may be on YouTube.
+    if (want && want.full !== false && (scSnipped(t) || !tc.length)) { var alt = await elsewhere(want, '', want.skip); if (alt) return alt; }
     // Best sound first. A long mix comes in pieces when it can, so it starts before all of it is here.
     var long = (t.full_duration || t.duration || 0) > 6e5;
     var rank = function (x) {
@@ -371,11 +393,13 @@ var EQR = (function () {
   async function scFill(pl) {
     var have = {}, need = [];
     pl.tracks.forEach(function (t) { if (t.title) have[t.id] = t; else need.push(t.id); });
+    var asks = [];
     for (var i = 0; i < need.length; i += 50) {
       var a = {ids: need.slice(i, i + 50).join(',')};
       if (pl.secret_token) { a.playlistId = pl.id; a.playlistSecretToken = pl.secret_token; }
-      (await scGet(SC + '/tracks?' + qs(a))).forEach(function (t) { have[t.id] = t; });
+      asks.push(SC + '/tracks?' + qs(a));
     }
+    for (i = 0; i < asks.length; i += 6) (await Promise.all(asks.slice(i, i + 6).map(scGet))).forEach(function (l) { l.forEach(function (t) { have[t.id] = t; }); });
     return pl.tracks.map(function (t) { return have[t.id]; });
   }
 
@@ -398,16 +422,229 @@ var EQR = (function () {
     if (/ - Topic$/.test(r.artist)) n += 6; else if (/\bofficial audio\b/i.test(r.title)) n += 5; else if (/vevo$/i.test(r.artist)) n += 3;
     return title < .5 || who < .5 && off > 5 ? 0 : n;
   }
-  async function match(a) {
-    var best = null, qsTried = [String(a.artist).split(',').slice(0, 2).join(' ') + ' ' + a.title, a.title + ' ' + String(a.artist).split(',')[0] + ' audio'];
-    for (var i = 0; i < qsTried.length && !(best && best.n >= 85); i++) {
-      (await searchYouTube(qsTried[i])).slice(0, 12).forEach(function (r, k) { var n = score(a, r) - k * .7; if (!best || n > best.n) best = {n: n, r: r}; });
+  async function matches(a, not) {
+    var best = {}, top = 0, qsTried = [String(a.artist).split(',').slice(0, 2).join(' ') + ' ' + a.title, a.title + ' ' + String(a.artist).split(',')[0] + ' audio'];
+    for (var i = 0; i < qsTried.length && top < 85; i++) {
+      (await searchYouTube(qsTried[i])).filter(function (r) { return r.yt !== not; }).slice(0, 12).forEach(function (r, k) { var n = score(a, r) - k * .7; top = Math.max(top, n); if (!best[r.yt] || n > best[r.yt].n) best[r.yt] = {n: n, r: r}; });
     }
-    return best && best.n >= 55 ? Object.assign({}, best.r, {title: a.title, artist: a.artist || best.r.artist}) : null;
+    return Object.keys(best).map(function (k) { return best[k]; }).filter(function (m) { return m.n >= 55; }).sort(function (x, y) { return y.n - x.n; });
+  }
+  async function match(a) {
+    var m = (await matches(a))[0];
+    return m ? Object.assign({}, m.r, {title: a.title, artist: a.artist || m.r.artist}) : null;
+  }
+
+  /* --------------------- artists, albums and playlists -------------------- */
+  // What the artist and playlist pages show, from YouTube Music and SoundCloud. A card stands for one of them:
+  //   {kind: artist | album | playlist, id, name, art, type, by, info, pop}      pop: about how many people listen to it
+  // An id starts with yt: or sc:. Behind it: an artist's or album's page, or a playlist's own id.
+  var YTM = {clientName: 'WEB_REMIX', clientVersion: '1.20260708.03.00', hl: 'en', gl: 'US'};
+  var KINDS = {MUSIC_PAGE_TYPE_ARTIST: 'artist', MUSIC_PAGE_TYPE_ALBUM: 'album', MUSIC_PAGE_TYPE_PLAYLIST: 'playlist'};
+  var FILTERS = {artist: ['EgWKAQIgAWoMEA4QChADEAQQCRAF'], album: ['EgWKAQIYAWoMEA4QChADEAQQCRAF'],
+    playlist: ['EgeKAQQoADgBagwQDhAKEAMQBBAJEAU=', 'EgeKAQQoAEABagwQDhAKEAMQBBAJEAU=']};      // YouTube Music's own, and everyone's
+  function ytMusic(path, body) {
+    return postJson(YT + '/youtubei/v1/' + path + '?prettyPrint=false', Object.assign({context: {client: YTM}}, body),
+      {'X-YouTube-Client-Name': '67', 'X-YouTube-Client-Version': YTM.clientVersion, Origin: 'https://music.youtube.com', 'User-Agent': SC_UA});
+  }
+  var browseOf = function (x) { return ((x || {}).navigationEndpoint || {}).browseEndpoint || {}; };
+  var kindOf = function (b) { return KINDS[((b.browseEndpointContextSupportedConfigs || {}).browseEndpointContextMusicConfig || {}).pageType]; };
+  var thumb = function (o) { var t = collect(o, 'thumbnails', [])[0] || []; return (t[t.length - 1] || {}).url || ''; };
+  var brief = function (n) {
+    var b = n >= 999.5e6 ? [1e9, 'B'] : n >= 999.5e3 ? [1e6, 'M'] : n >= 1e3 ? [1e3, 'K'] : [1, ''], x = (n || 0) / b[0];
+    return x.toFixed(b[0] >= 1e6 && x < 9.95 ? 1 : 0).replace(/\.0$/, '') + b[1];
+  };
+  var same = function (a, b) { a = plain(a).replace(/ /g, ''); return !!a && a === plain(b).replace(/ /g, ''); };
+
+  // text: "Album • Drake • 2011", "Artist • 197M monthly audience", "eric wilkerson • 11K views", "2025"
+  function card(kind, id, name, art, text) {
+    var c = {kind: kind, id: id, name: name, art: art, type: {artist: 'Artist', album: 'Album', playlist: 'Playlist'}[kind], by: '', info: '', pop: 0};
+    var p = String(text || '').split(' • ').map(function (s) { return s.trim(); }).filter(Boolean);
+    if (/^(artist|album|single|ep|playlist|chart)$/i.test(p[0] || '')) { if (kind === 'album') c.type = p[0]; p.shift(); }
+    p.forEach(function (s) {
+      var n = s.match(/^([\d.,]+)\s*([KMB]?)\s+(views?|songs?|tracks?|subscribers?|monthly \w+)$/i);
+      if (n) { c.info = s; if (!/song|track/i.test(n[3])) c.pop = parseFloat(n[1].replace(/,/g, '')) * ({K: 1e3, M: 1e6, B: 1e9}[n[2].toUpperCase()] || 1); }
+      else if (/^(19|20)\d\d$/.test(s)) c.info = s;
+      else if (!c.by) c.by = s;
+    });
+    if (kind === 'playlist' && c.by === 'YouTube Music') c.pop = 5e6;
+    return c;
+  }
+  function ytId(b) { return 'yt:' + String(b.browseId).replace(/^VL/, ''); }
+  function columns(r) { return (r.flexColumns || []).map(function (f) { return (f.musicResponsiveListItemFlexColumnRenderer || {}).text || {}; }); }
+  function withList(c, r) { var l = c.kind === 'album' && collect(r, 'playlistId', []).filter(function (x) { return /^OLAK5uy_/.test(x); })[0]; if (l) c.list = l; return c; }    // an album's playlist id, which other servers know too
+  function rowCard(r) { var b = browseOf(r), k = kindOf(b), c = columns(r); return k ? withList(card(k, ytId(b), txt(c[0]), thumb(r.thumbnail), txt(c[1])), r) : null; }
+  function tileCard(r) { var b = browseOf(r), k = kindOf(b); return k ? withList(card(k, ytId(b), txt(r.title), thumb(r.thumbnailRenderer), txt(r.subtitle)), r) : null; }
+  var onlyOnce = function () { var seen = {}; return function (c) { return c && !seen[c.id || c.key] && (seen[c.id || c.key] = true); }; };
+
+  // A song in a list of YouTube Music. Its columns: title, artists, then plays and album in some lists.
+  function rowSong(r, by) {
+    var c = columns(r), w = (((((c[0] || {}).runs || [])[0] || {}).navigationEndpoint) || {}).watchEndpoint || {}, id = (r.playlistItemData || {}).videoId || w.videoId;
+    if (!id) return null;
+    var f = (((r.fixedColumns || [])[0] || {}).musicResponsiveListItemFixedColumnRenderer || {}).text;
+    var t = ytItem(id, txt(c[0]), txt(c[1]).split(' • ')[0] || by || '', parseTime(txt(f)));
+    c.slice(1).forEach(function (x) { var m = txt(x).match(/[\d.,]+[KMB]? (?:plays|views)$/); if (m) t.plays = m[0]; });
+    var v = ((w.watchEndpointMusicSupportedConfigs || {}).watchEndpointMusicConfig || {}).musicVideoType;
+    if (!v || /UGC/.test(v)) t.raw = true;            // somebody's upload: its title may still need tidying up
+    return t;
+  }
+  function tileSong(r) {
+    var w = ((r.navigationEndpoint || {}).watchEndpoint || {}).videoId; if (!w) return null;
+    var p = txt(r.subtitle).split(' • '), t = ytItem(w, txt(r.title), p[0], 0);
+    if (/views$/.test(p[1] || '')) t.plays = p[1];
+    t.raw = true; return t;
+  }
+
+  async function ytFind(q, kind) {
+    var js = await Promise.all((kind ? FILTERS[kind] : ['']).map(function (p) { return ytMusic('search', p ? {query: q, params: p} : {query: q}); })), out = [];
+    js.forEach(function (j) {
+      collect(j, 'musicCardShelfRenderer', []).forEach(function (s) {           // YouTube Music's top result
+        var b = browseOf(((s.title || {}).runs || [])[0]), k = kindOf(b);
+        if (k) out.push(Object.assign(card(k, ytId(b), txt(s.title), thumb(s.thumbnail), txt(s.subtitle)), {top: true}));
+      });
+      out = out.concat(collect(j, 'musicResponsiveListItemRenderer', []).map(rowCard));
+    });
+    return out.filter(onlyOnce());
+  }
+  function scUser(u) {
+    return {kind: 'artist', id: 'sc:' + u.id, name: u.username || '', art: /default_avatar/.test(u.avatar_url || '') ? '' : u.avatar_url || '', type: 'Artist', by: 'SoundCloud',
+      info: brief(u.followers_count) + ' followers', pop: u.followers_count || 0};
+  }
+  function scSet(p) {
+    var album = p.set_type && p.set_type !== 'compilation' || p.is_album;
+    return {kind: album ? 'album' : 'playlist', id: 'sc:' + p.id, name: p.title || '', art: p.artwork_url || ((p.tracks || []).filter(function (t) { return t.artwork_url; })[0] || {}).artwork_url || '',
+      type: album ? ({single: 'Single', ep: 'EP'}[p.set_type] || 'Album') : 'Playlist', by: (p.user || {}).username || '',
+      info: album ? String(p.release_date || p.display_date || '').slice(0, 4) : p.track_count + (p.track_count === 1 ? ' song' : ' songs'), pop: (p.likes_count || 0) * 20};
+  }
+  async function scFind(q, kind) {
+    var n = kind ? 20 : 8, get = function (k, what, f) { return !kind || kind === k ? scGet(SC + '/search/' + what + '?' + qs({q: q, limit: n})).then(function (j) { return (j.collection || []).filter(function (x) { return x && x.track_count > 0; }).map(f); }) : []; };
+    var r = await Promise.all([get('artist', 'users', scUser), get('playlist', 'playlists_without_albums', scSet), kind === 'album' ? get('album', 'albums', scSet) : []]);
+    return r[0].concat(r[1], r[2]);
+  }
+
+  // An artist's page: {id, name, art, info, about, songs, all, rows: [{title, cards, more}]}.   all: the list with every song
+  async function ytArtist(id, last) {
+    var j = await ytMusic('browse', {browseId: id});
+    var h = collect(j.header, 'musicImmersiveHeaderRenderer', [])[0] || collect(j.header, 'musicVisualHeaderRenderer', [])[0];
+    if (!h) throw new Error('no artist page');
+    var subs = txt(((h.subscriptionButton || {}).subscribeButtonRenderer || {}).subscriberCountText);
+    var o = {id: 'yt:' + id, name: txt(h.title), art: thumb(h.foregroundThumbnail) || thumb(h.thumbnail), info: txt(h.monthlyListenerCount) || (subs ? subs.replace(/ subscribers?$/, '') + ' subscribers' : ''), about: txt(h.description), songs: [], all: '', rows: []};
+    var clips = [], clipsAll = '';
+    ((collect(j.contents, 'sectionListRenderer', [])[0] || {}).contents || []).forEach(function (s) {
+      var a = s.musicShelfRenderer, b = s.musicCarouselShelfRenderer, m;
+      if (a && !o.songs.length) {
+        o.songs = collect(a, 'musicResponsiveListItemRenderer', []).map(function (r) { return rowSong(r, o.name); }).filter(onlyOnce());
+        m = ((a.bottomEndpoint || {}).browseEndpoint || {}).browseId; if (/^VL/.test(m || '')) o.all = 'yt:' + m.slice(2);
+      }
+      if (!b) return;
+      var bh = (b.header || {}).musicCarouselShelfBasicHeaderRenderer || {}, tiles = collect(b.contents, 'musicTwoRowItemRenderer', []), cards = tiles.map(tileCard).filter(onlyOnce());
+      m = (((bh.moreContentButton || {}).buttonRenderer || {}).navigationEndpoint || {}).browseEndpoint || {};
+      if (cards.length) o.rows.push({title: txt(bh.title), cards: cards, more: /^MPAD/.test(m.browseId || '') ? {id: m.browseId, params: m.params} : null});
+      else if (!clips.length) { clips = tiles.map(tileSong).filter(onlyOnce()); if (/^VL/.test(m.browseId || '')) clipsAll = 'yt:' + m.browseId.slice(2); }
+    });
+    if (!o.songs.length) {
+      // Not the main page of this artist (their video channel, say), or no songs in this country: the main page, or their videos.
+      var main = last ? null : (await ytFind(o.name, 'artist').catch(function () { return []; })).filter(function (c) { return same(c.name, o.name) && c.id !== o.id; }).sort(function (x, y) { return y.pop - x.pop; })[0];
+      if (main && main.pop > 1e4) { var other = await ytArtist(main.id.slice(3), true).catch(function () { return null; }); if (other && other.songs.length >= clips.length) return other; }
+      var seen = function (t) { var m = String(t.plays || '').match(/([\d.,]+)([KMB]?)/); return m ? parseFloat(m[1].replace(/,/g, '')) * ({K: 1e3, M: 1e6, B: 1e9}[m[2]] || 1) : 0; };
+      o.songs = clips.sort(function (x, y) { return seen(y) - seen(x); }); o.all = clipsAll;
+      if (!clips.length) o.songs = (await searchYouTube(o.name)).filter(function (t) { return same(t.artist.replace(/VEVO$/, ''), o.name) || (' ' + plain(t.title) + ' ').indexOf(' ' + plain(o.name) + ' ') >= 0; }).map(function (t) { t.raw = true; return t; });
+    }
+    // Playlists before singles: that's what people come for.
+    var rank = function (r) { return /^albums/i.test(r.title) ? 0 : r.cards[0].kind === 'playlist' ? 1 : r.cards[0].kind === 'album' ? 2 : 3; };
+    o.rows.sort(function (x, y) { return rank(x) - rank(y); });
+    return o;
+  }
+  // SoundCloud's own order, and also songs it gives other apps no more than a preview of: resolve() looks for those on YouTube.
+  function scSongs(list) {
+    return list.filter(function (t) { return t && t.id && t.title && t.kind === 'track'; }).map(function (t) {
+      var it = scItem(t), by = (t.publisher_metadata || {}).artist;
+      if (scSnipped(t) || t.policy === 'BLOCK' || !scPlain(t).length) { it.full = true; it.dur = Math.round((t.full_duration || t.duration || 0) / 1000); it.artist = by || it.artist; it.elsewhere = true; }
+      if (t.playback_count) it.plays = brief(t.playback_count) + ' plays';
+      it.raw = true; return it;
+    });
+  }
+  async function scArtist(id) {
+    var b = SC + '/users/' + id, get = function (p) { return scGet(b + p).then(function (j) { return j.collection || []; }).catch(function () { return []; }); };
+    var r = await Promise.all([scGet(b), get('/toptracks?limit=50'), get('/albums?limit=20'), get('/playlists_without_albums?limit=20'), get('/relatedartists?limit=12')]), u = r[0], c = scUser(u);
+    var songs = scSongs(r[1]);
+    if (songs.length < 10) songs = songs.concat(scSongs(await get('/tracks?limit=50')));
+    var rows = [['Albums', r[2].map(scSet)], ['Playlists', r[3].filter(function (p) { return p.track_count > 0; }).map(scSet)], ['Fans might also like', r[4].map(scUser)]];
+    return {id: c.id, name: c.name, art: c.art, info: c.info, about: u.description || '', url: u.permalink_url, songs: songs.filter(onlyOnce()), all: '',
+      rows: rows.filter(function (x) { return x[1].length; }).map(function (x) { return {title: x[0], cards: x[1], more: null}; })};
+  }
+  // By name, for "Go to artist" on a song: {name, yt or sc: the song}
+  async function artistOf(a) {
+    var up = null, err = null, oops = function (e) { err = err || e; return []; };
+    if (a.sc) {                       // a SoundCloud song by the person who uploaded it: their own page
+      up = ((await scGet(SC + '/tracks/' + a.sc).catch(function () { return {}; })).user || {});
+      if (up.id && (!a.name || same(up.username, a.name))) return scArtist(up.id);
+    }
+    var tries = [a.name].concat(String(a.name || '').split(/\s*(?:,|&|\/|\bfeat\.?|\bft\.?|\bx\b|\band\b|\bwith\b)\s+/i)).filter(function (n, i, l) { return n && n.trim() && l.indexOf(n) === i; }).slice(0, 2);
+    for (var i = 0; i < tries.length; i++) {
+      var hit = (await ytFind(tries[i], 'artist').catch(oops)).filter(function (c) { return same(c.name, tries[i]); }).sort(function (x, y) { return y.pop - x.pop; })[0];
+      if (hit) return ytArtist(hit.id.slice(3));
+    }
+    if (a.yt) {                       // whoever uploaded the video
+      try {
+        var v = collect(await postJson(YT + '/youtubei/v1/next?prettyPrint=false', {context: {client: WEB}, videoId: a.yt}, {'X-YouTube-Client-Name': '1', 'X-YouTube-Client-Version': WEB.clientVersion, Origin: YT, 'User-Agent': SC_UA}), 'videoOwnerRenderer', [])[0];
+        if (v = browseOf(v).browseId) return await ytArtist(v, true);
+      } catch (e) { oops(e); }
+    }
+    if (up && up.id) return scArtist(up.id);
+    throw err || new Error('no artist page');
+  }
+
+  // An album or playlist: {id, type, name, by, byId, art, info, about, total, songs, next}.  next: ask again with it for the rest
+  async function ytList(id, next) {
+    var j = await ytMusic('browse', next ? {continuation: next} : {browseId: /^MPREb_/.test(id) ? id : 'VL' + id});
+    var h = collect(j, 'musicResponsiveHeaderRenderer', [])[0] || collect(j, 'musicDetailHeaderRenderer', [])[0] || {}, line = (h.straplineTextOne || {}).runs || [];
+    var sub = txt(h.subtitle).split(' • '), second = txt(h.secondSubtitle), by = txt(h.straplineTextOne) || ((collect(h.facepile, 'text', [])[0] || {}).content) || '';
+    var shelf = next ? j : collect(j, 'musicPlaylistShelfRenderer', [])[0] || collect(j, 'musicShelfRenderer', [])[0] || j;
+    var more = collect(shelf, 'continuationCommand', []).map(function (c) { return c.token; }).filter(Boolean)[0] || '';
+    var who = line.filter(function (r) { return kindOf(browseOf(r)) === 'artist'; })[0], album = /^MPREb_/.test(id);
+    var songs = collect(shelf, 'musicResponsiveListItemRenderer', []).map(function (r) { return rowSong(r, album ? by : ''); }).filter(onlyOnce());
+    if (!next && !songs.length && !txt(h.title)) throw new Error('empty list');
+    return {id: 'yt:' + id, type: /^(album|single|ep)$/i.test(sub[0]) ? sub[0] : 'Playlist', name: txt(h.title), by: by, byId: who ? ytId(browseOf(who)) : '', art: thumb(h.thumbnail),
+      info: album ? sub[1] || '' : (second.match(/[\d.,]+[KMB]? views/) || [''])[0], about: txt(collect(h.description, 'description', [])[0] || (album ? (collect(j, 'musicDescriptionShelfRenderer', [])[0] || {}).description : null)),
+      total: +((second.match(/([\d,]+) (?:songs?|tracks?)/) || [])[1] || '0').replace(/,/g, ''), songs: songs, next: more};
+  }
+  // Where YouTube Music has nothing to show (it isn't in every country): the same list from an Invidious server.
+  var INVIDIOUS = ['https://inv.nadeko.net', 'https://yt.chocolatemoo53.com', 'https://invidious.nerdvpn.de', 'https://invidious.tiekoetter.com'];
+  async function listElsewhere(id, page) {
+    var j = await firstOk(INVIDIOUS.map(async function (h) {
+      var r = await getJson(h + '/api/v1/playlists/' + encodeURIComponent(id) + (page > 1 ? '?page=' + page : ''), {'User-Agent': SC_UA}, 12);
+      if (!Array.isArray(r.videos) || !r.videos.length && !(page > 1)) throw new Error('no videos'); return r;
+    }));
+    var songs = j.videos.filter(function (v) { return v.videoId && v.lengthSeconds > 0; }).sort(function (x, y) { return x.index - y.index; }).map(function (v) { var t = ytItem(v.videoId, v.title, v.author, v.lengthSeconds); t.raw = true; return t; }).filter(onlyOnce());
+    var album = /^OLAK5uy_/.test(id);
+    return {id: 'yt:' + id, type: album ? 'Album' : 'Playlist', name: String(j.title || '').replace(/^Album - /, ''), by: album ? '' : j.author || '', byId: '', art: '', info: '', about: j.description || '', total: j.videoCount || songs.length, songs: songs,
+      next: !album && songs.length && (page > 1 || j.videos.length < j.videoCount) ? 'inv:' + ((page || 1) + 1) : ''};
+  }
+  async function list(id, next, alt) {
+    if (/^sc:/.test(id)) return scSetPage(id.slice(3));
+    id = id.slice(3);
+    if (/^inv:/.test(next || '')) return listElsewhere(id, +next.slice(4));
+    var o = null, err;
+    try { o = await ytList(id, next); } catch (e) { err = e; }
+    if (next || o && o.songs.length) { if (err) throw err; return o; }
+    if (/^MPREb_/.test(id)) id = alt || '';
+    var o2 = id ? await listElsewhere(id).catch(function (e) { log('list ' + id + ': ' + e.message); return null; }) : null;
+    if (!o2) { if (err) throw err; return o; }
+    if (o && o.name) { o.songs = o2.songs; o.total = o.total || o2.total; o.next = o2.next; return o; }
+    return o2;
+  }
+  async function scSetPage(id) {
+    var p = await scGet(SC + '/playlists/' + id), c = scSet(p), songs = scSongs(await scFill(p)).filter(onlyOnce());
+    return {id: c.id, type: c.type, name: c.name, by: c.by, byId: (p.user || {}).id ? 'sc:' + p.user.id : '', art: c.art || (songs[0] || {}).art || '', info: c.kind === 'album' ? c.info : p.likes_count ? brief(p.likes_count) + ' likes' : '',
+      about: p.description || '', url: p.permalink_url, total: songs.length, songs: songs, next: ''};
   }
 
   /* ------------------------------- entry ------------------------------- */
   async function search(a) {
+    if (a.src === 'find') return a.at === 'sc' ? scFind(a.q, a.kind) : ytFind(a.q, a.kind);
+    if (a.src === 'artist') return !a.id ? artistOf(a) : /^sc:/.test(a.id) ? scArtist(a.id.slice(3)) : ytArtist(a.id.slice(3));
+    if (a.src === 'list') return list(a.id, a.next, a.alt);
+    if (a.src === 'cards') return collect(await ytMusic('browse', {browseId: a.id, params: a.params}), 'musicTwoRowItemRenderer', []).map(tileCard).filter(onlyOnce());
     if (a.src === 'link') return importLink(a.q);
     if (a.src === 'match') { var hit = await match(a); return hit ? [hit] : []; }
     if (a.src === 'yt') return searchYouTube(a.q);
@@ -423,8 +660,8 @@ var EQR = (function () {
   // Where a track's audio is: {parts: [urls, downloaded in order and joined], headers, ext, dur}
   async function resolve(t) {
     if (t.fresh) { visitor = null; goodClient = 0; }  // all clients refused: come back as a new visitor
-    if (t.yt) return resolveYouTube(t.yt, t.skip);    // skip: clients whose audio the app couldn't download
-    if (t.sc) return resolveSoundCloud(t.sc);
+    if (t.yt) return resolveYouTube(t.yt, t.skip, t);    // skip: clients whose audio the app couldn't download
+    if (t.sc) return resolveSoundCloud(t.sc, t);
     if (t.url) return {parts: [t.url], headers: {}, ext: '', dur: t.dur || 0, via: 'direct'};
     throw new Error('nothing to play');
   }

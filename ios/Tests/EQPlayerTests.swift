@@ -246,6 +246,35 @@ final class EQPlayerTests: XCTestCase {
         } catch { note("import: YouTube search: \(error.localizedDescription)") }
     }
 
+    /// Artists, albums and playlists are found and open with their songs, and a song from there has sound.
+    func testArtistsAndPlaylists() async throws {
+        func ask(_ a: [String: Any]) async throws -> Any { try await Resolver.shared.call("search", a) }
+        func text(_ d: [String: Any]?, _ k: String) -> String { d?[k] as? String ?? "" }
+        var opened = 0
+        for (at, q) in [("sc", "yeat"), ("yt", "daft punk")] {
+            do {
+                let cards = try await ask(["src": "find", "at": at, "q": q]) as? [[String: Any]] ?? []
+                note("\(at): \(cards.count) for “\(q)”: \(Set(cards.map { text($0, "kind") }).sorted().joined(separator: ", "))")
+                guard let artist = cards.first(where: { text($0, "kind") == "artist" }), let set = cards.first(where: { text($0, "kind") == "playlist" }) else {
+                    if at == "sc" { XCTFail("sc: no artist or no playlist") }        // YouTube Music isn't in every country
+                    continue
+                }
+                let page = try await ask(["src": "artist", "id": text(artist, "id")]) as? [String: Any] ?? [:]
+                let songs = page["songs"] as? [[String: Any]] ?? [], rows = page["rows"] as? [[String: Any]] ?? []
+                note("\(at): \(text(page, "name")), \(text(page, "info")): \(songs.count) songs, \(rows.map { text($0, "title") }.joined(separator: ", "))")
+                XCTAssertGreaterThan(songs.count, 2, "\(at): the artist's songs")
+                XCTAssertTrue(text(page, "art").hasPrefix("https://"), "\(at): the artist's picture")
+                let list = try await ask(["src": "list", "id": text(set, "id")]) as? [String: Any] ?? [:], items = list["songs"] as? [[String: Any]] ?? []
+                note("\(at): “\(text(list, "name"))” by \(text(list, "by")): \(items.count) songs")
+                XCTAssertGreaterThan(items.count, 0, "\(at): the playlist's songs")
+                opened += 1
+                let audio = try await Resolver.shared.call("resolve", try XCTUnwrap(songs.first)) as? [String: Any]
+                XCTAssertFalse((audio?["parts"] as? [Any] ?? []).isEmpty, "\(at): the first song has sound")
+            } catch let e as ResolverError { note("\(at): artists and playlists refused on this machine: \(e.message)") }
+        }
+        if opened == 0 { throw XCTSkip("neither YouTube nor SoundCloud answered this machine") }
+    }
+
     /// Hearting a song that was never played downloads it in the background.
     func testKeeperDownloads() async throws {
         let found = try await search("sc", "chill beats")
