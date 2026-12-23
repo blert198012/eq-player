@@ -178,7 +178,7 @@ body.stuck .plbar b{opacity:1}
 .edge{position:fixed;left:0;top:calc(var(--safe-t) + 56px);bottom:140px;width:18px;z-index:5;touch-action:pan-y}
 #pg.pgin{animation:pgin .2s ease-out}
 @keyframes pgin{from{opacity:0;transform:translateX(16px)}}
-#vPage .plbar .ib{background:rgba(0,0,0,.42);width:36px;height:36px;margin:0 6px}
+#vPage .plbar .ib{background:rgba(0,0,0,.56);width:36px;height:36px;margin:0 6px}
 body.stuck #vPage .plbar .ib,#vPage.plain .plbar .ib{background:none}
 .ahero{position:relative;display:flex;align-items:flex-end;height:min(96vw,48vh,440px);overflow:hidden;background:#262626}
 .ahero>.i{display:none}
@@ -1471,14 +1471,22 @@ async function loadTop(q, my, songs) {
   if (topCache[k]) { tops = topCache[k]; drawTop(); return; }
   tops = []; drawTop(true); let first;
   const one = at => findCards(at, q).then(r => { got[at] = r; }, () => {}), yt = one('yt'), sc = NATIVE ? one('sc') : null;
-  const show = () => {
+  // A known artist's page on SoundCloud is the smaller one. If theirs would win because YouTube left the artist out, ask it once more, for artists only.
+  const sure = async () => {
+    const name = s => flat(s).replace(/ /g, ''), a = got.yt && rankCards(q, got.yt, got.sc || [], first || []).find(c => c.kind === 'artist' && name(c.name) === name(q));
+    if (!a?.id.startsWith('sc:')) return;
+    const more = (await Promise.race([findCards('yt', q, 'artist').catch(() => []), wait(2500)]) || []).filter(c => name(c.name) === name(q));
+    got.yt = [...more, ...got.yt.filter(c => !more.some(m => m.id === c.id))];
+  };
+  const show = async () => {
+    if (my === searchId) await sure();
     if (my !== searchId) return;
     tops = rankCards(q, got.yt || [], got.sc || [], first || []); if (got.yt && (got.sc || !NATIVE)) topCache[k] = tops;
     drawTop();
   };
   await Promise.race([yt, wait(9000)]);
   [first] = await Promise.all([Promise.race([songs.then(r => r.items, () => []), wait(1200)]), Promise.race([sc, wait(1200)])]);
-  const early = !!got.yt; show();
+  const early = !!got.yt; await show();
   if (!early || !tops.length) Promise.all([yt, sc]).then(() => { if (got.yt && !early || got.sc && !tops.length) show(); });      // a slow answer still counts
 }
 $('rTop').addEventListener('click', e => {

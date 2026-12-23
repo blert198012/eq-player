@@ -102,7 +102,9 @@ var EQR = (function () {
       collect(j, 'videoRenderer', []).forEach(function (v) {
         if (!v.videoId || seen[v.videoId] || !v.lengthText) return;   // no length = live stream
         seen[v.videoId] = 1;
-        out.push(ytItem(v.videoId, txt(v.title), txt(v.ownerText || v.longBylineText), parseTime(txt(v.lengthText))));
+        var t = ytItem(v.videoId, txt(v.title), txt(v.ownerText || v.longBylineText), parseTime(txt(v.lengthText))), n = txt(v.shortViewCountText);
+        if (/^[\d.,]+[KMB]? views$/.test(n)) t.plays = n;
+        out.push(t);
       });
       if (out.length) return out;
       log('yt search: no videoRenderer items');
@@ -546,13 +548,26 @@ var EQR = (function () {
       var main = last ? null : (await ytFind(o.name, 'artist').catch(function () { return []; })).filter(function (c) { return same(c.name, o.name) && c.id !== o.id; }).sort(function (x, y) { return y.pop - x.pop; })[0];
       if (main && main.pop > 1e4) { var other = await ytArtist(main.id.slice(3), true).catch(function () { return null; }); if (other && other.songs.length >= clips.length) return other; }
       var seen = function (t) { var m = String(t.plays || '').match(/([\d.,]+)([KMB]?)/); return m ? parseFloat(m[1].replace(/,/g, '')) * ({K: 1e3, M: 1e6, B: 1e9}[m[2]] || 1) : 0; };
+      if (clips.length < 5) {          // few or none on the page: the ones YouTube finds
+        var found = (await searchYouTube(o.name).catch(function (e) { if (!clips.length) throw e; return []; })).filter(function (t) { return same(t.artist.replace(/VEVO$/, ''), o.name) || (' ' + plain(t.title) + ' ').indexOf(' ' + plain(o.name) + ' ') >= 0; });
+        var short = found.filter(function (t) { return t.dur < 1200; });
+        clips = clips.concat((clips.length || short.length ? short : found).map(function (t) { t.raw = true; return t; })).filter(onlyOnce());
+      }
       o.songs = clips.sort(function (x, y) { return seen(y) - seen(x); }); o.all = clipsAll;
-      if (!clips.length) o.songs = (await searchYouTube(o.name)).filter(function (t) { return same(t.artist.replace(/VEVO$/, ''), o.name) || (' ' + plain(t.title) + ' ').indexOf(' ' + plain(o.name) + ' ') >= 0; }).map(function (t) { t.raw = true; return t; });
     }
+    o.songs = o.songs.filter(onceEach());
     // Playlists before singles: that's what people come for.
     var rank = function (r) { return /^albums/i.test(r.title) ? 0 : r.cards[0].kind === 'playlist' ? 1 : r.cards[0].kind === 'album' ? 2 : 3; };
     o.rows.sort(function (x, y) { return rank(x) - rank(y); });
     return o;
+  }
+  // The same song put up twice is listed once.
+  function onceEach() {
+    var had = [];
+    return function (t) {
+      var n = plain(t.title); if (n && had.some(function (h) { return h[0] === n && (!h[1] || !t.dur || Math.abs(h[1] - t.dur) < 3); })) return false;
+      had.push([n, t.dur]); return true;
+    };
   }
   // SoundCloud's own order, and also songs it gives other apps no more than a preview of: resolve() looks for those on YouTube.
   function scSongs(list) {
@@ -569,7 +584,7 @@ var EQR = (function () {
     var songs = scSongs(r[1]);
     if (songs.length < 10) songs = songs.concat(scSongs(await get('/tracks?limit=50')));
     var rows = [['Albums', r[2].map(scSet)], ['Playlists', r[3].filter(function (p) { return p.track_count > 0; }).map(scSet)], ['Fans might also like', r[4].map(scUser)]];
-    return {id: c.id, name: c.name, art: c.art, info: c.info, about: u.description || '', url: u.permalink_url, songs: songs.filter(onlyOnce()), all: '',
+    return {id: c.id, name: c.name, art: c.art, info: c.info, about: u.description || '', url: u.permalink_url, songs: songs.filter(onlyOnce()).filter(onceEach()), all: '',
       rows: rows.filter(function (x) { return x[1].length; }).map(function (x) { return {title: x[0], cards: x[1], more: null}; })};
   }
   // By name, for "Go to artist" on a song: {name, yt or sc: the song}
