@@ -1624,7 +1624,8 @@ async function hpSettle() {
 // Starts b silently and brings it in step with a, which goes on playing. shift: b's time when a is at 0. A jump takes a
 // moment, always about the same on one phone: b jumps that far ahead, and LEAD keeps what was right the last time.
 // (Playing a little faster to catch up would be smoother, but iOS falls back again after it.)
-// On iOS the live player also stands still once, for about .3 s, soon after it started. That has to be over before it's heard.
+// On iOS the live player also stands still once, for about .3 s, up to a second after it started or jumped (and may stumble
+// before that). That has to be over before it's heard.
 const LEAD = {};
 async function inStep(a, b, shift, stop, rounds = 6, near = .015) {
   const sleep = ms => new Promise(r => setTimeout(r, ms)), off = () => b.currentTime - a.currentTime - shift, isLive = b === fx, kind = isLive ? 'live' : 'done', less = d => Math.min(1.5, Math.max(0, lead - d));
@@ -1636,8 +1637,8 @@ async function inStep(a, b, shift, stop, rounds = 6, near = .015) {
     const T = performance.now(), t0 = b.currentTime; let runs = T, last = t0, was = T, lost = 0;
     while (!stop()) {
       await sleep(50); const n = performance.now(), x = b.currentTime; if (x - last < (n - was) / 2000) runs = n; last = x; was = n; lost = (n - T) / 1000 - x + t0;
-      if (lost > .1 && n - runs > 150) { LEAD.still = true; return; }
-      if (n - T > 1100) { LEAD.still ??= false; return; }
+      if (lost > .1 && n - runs > 150 && n - T > 900) { LEAD.still = true; return; }
+      if (n - T > 1300) { LEAD.still ??= false; return; }
     }
   };
   b.muted = !isLive; b.playbackRate = 1;             // fx is silent through live.mute: on iOS a player loses its place when it's unmuted
