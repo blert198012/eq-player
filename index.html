@@ -1029,8 +1029,8 @@ function ytEqMsg() {
     needtap: `Tap the ${it} once to switch the EQ on.`,
     unsupported: 'The EQ can’t reach this song on this device.',
     waiting: 'Connecting the EQ…'
-  }[ytEq] || (FULL ? 'Only YouTube has this one, so it plays without your EQ and stops when you leave.' : 'In Safari, YouTube songs play without your EQ and stop when you leave. The iPhone app fixes both.')) + ' ' + vid);
-  setEqNote(ytEq === 'on' ? '' : FULL ? 'Only YouTube has this song. It plays in YouTube’s own player, which the EQ can’t reach. The next song uses your EQ again.' : 'In Safari, YouTube songs play in YouTube’s own player, which the EQ can’t reach. The installed iPhone app plays them with your EQ. <button class="link" data-dl>Other ways</button>');
+  }[ytEq] || (FULL ? 'This one only plays from YouTube here, so it’s without your EQ and stops when you leave.' : 'In Safari, YouTube songs play without your EQ and stop when you leave. The iPhone app fixes both.')) + ' ' + vid);
+  setEqNote(ytEq === 'on' ? '' : FULL ? 'This song only plays from YouTube here, in YouTube’s own player, which the EQ can’t reach. Songs from SoundCloud use your EQ.' : 'In Safari, YouTube songs play in YouTube’s own player, which the EQ can’t reach. The installed iPhone app plays them with your EQ. <button class="link" data-dl>Other ways</button>');
 }
 addEventListener('message', e => {
   if (NATIVE || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
