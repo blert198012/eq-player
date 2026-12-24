@@ -38,16 +38,12 @@
         const out = [], t = Date.now(), id = setInterval(() => out.push((Date.now() - t) + ':' + E('[fx, raw, raw2].map((a, i) => (a === HP.cur ? "*" : "") + "LAB"[i] + (a.paused ? "-" : a.currentTime.toFixed(2)) + (a.muted ? "!" : "") + (a.playbackRate === 1 ? "" : "x" + a.playbackRate)).join(" ")')), 60);
         const r = await f(); clearInterval(id); const l = out.filter((x, i) => !i || i > out.length - 13 || x.replace(/^\d+/, '').replace(/\d+\.\d+/g, '') !== out[i - 1].replace(/^\d+/, '').replace(/\d+\.\d+/g, '') || i % 12 === 0); for (let i = 0; i < l.length; i += 5) say('  ' + what + ' ' + l.slice(i, i + 5).join(' | ')); return r;
       };
-      const p0 = place(); E(`S.slots[S.slot] = [9, 6, 0, 0, 0, 0, -6, -6], S.eqOn = true, eqChanged()`);
-      const l = await watch('live', async () => { const l = await until('HP.cur === fx && !fx.paused && !fx.muted', 12000); await wait(600); return l; }), p1 = place(); ok(l >= 0 && Math.abs(p1 - p0) < .15, `live EQ after ${l} ms, place moved by ${(p1 - p0).toFixed(3)} s`);
-      const f = await watch('done', async () => { const f = await until('!HP.live && HP.cur !== fx && HP.w.sig === eqSig()', 40000); await wait(600); return f; }), p2 = place(); ok(f >= 0 && Math.abs(p2 - p1) < .15, `finished with the new EQ after ${f} ms, place moved by ${(p2 - p1).toFixed(3)} s`);
+      for (const [n, g] of [['', '[9, 6, 0, 0, 0, 0, -6, -6]'], [' again', '[3, 9, 3, 0, 0, 3, 0, -9]']]) {
+        await wait(600); const p0 = place(); E(`S.slots[S.slot] = ${g}, S.eqOn = true, eqChanged()`);
+        const l = await watch('live', async () => { const l = await until('HP.cur === fx && !fx.paused && !fx.muted', 12000); await wait(900); return l; }), p1 = place(); ok(l >= 0 && Math.abs(p1 - p0) < .15, `live EQ${n} after ${l} ms, place moved by ${(p1 - p0).toFixed(3)} s`);
+        const f = await watch('done', async () => { const f = await until('!HP.live && HP.cur !== fx && HP.w.sig === eqSig()', 40000); await wait(600); return f; }), p2 = place(); ok(f >= 0 && Math.abs(p2 - p1) < .15, `finished with the new EQ${n} after ${f} ms, place moved by ${(p2 - p1).toFixed(3)} s`);
+      }
       await until('READY && READY.w.sig === eqSig()', 40000);
-      // On iOS the live player stands still for a moment when it takes over. What makes it do that?
-      for (const how of ['nothing', 'mute', 'pause', 'mute, then pause']) say('     standing still after ' + how + ': ' + await run(`
-        ensureCtx(true); live.mute.gain.value = 0; const a = HP.cur, sleep = ms => new Promise(r => setTimeout(r, ms)); if (a === fx || !await inStep(a, fx, 0, () => false, 3, .04)) return 'not in step';
-        const lost = async ms => { const t = performance.now(), x = fx.currentTime; await sleep(ms); return ((performance.now() - t) / 1000 - fx.currentTime + x).toFixed(3) + ' s'; }, out = [await lost(700)], how = '${how}';
-        live.mute.gain.value = 1; if (/^mute/.test(how)) a.muted = true; if (how === 'pause') a.pause(); out.push(await lost(1000)); if (/then/.test(how)) { a.pause(); out.push(await lost(1000)); }
-        const at = fx.currentTime; if (a.paused) { a.currentTime = at; await a.play(); } fx.pause(); a.muted = false; ctx.suspend(); await sleep(500); return out.join(', ');`).catch(e => e.message));
       for (const how of ['HOME', 'LOCK']) {
         const first = E('idx'); step(how);
         if (await new Promise(r => { const t = setTimeout(() => r(1), 60000), h = () => { if (document.hidden) { clearTimeout(t); document.removeEventListener('visibilitychange', h); r(0); } }; document.addEventListener('visibilitychange', h); h(); })) { say('note: the page was never hidden for ' + how); }
