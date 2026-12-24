@@ -959,7 +959,7 @@ async function doSearch(q) {
   try {
     const {items, all} = await songs;
     if (items.length && all) cache[k] = items;
-    if (my === searchId) renderResults(items);
+    if (my === searchId) { renderResults(items); lookAhead(items, my); }
   } catch {
     if (my !== searchId) return;
     renderResults(null); list = [];
@@ -1410,11 +1410,24 @@ $('back').addEventListener('click', () => showView(lastView));
 const RATE = 44100, WIN = 36, QUICK = 4, LONG = 720;       // a mix longer than 12 minutes is finished 36 pieces at a time
 const HP = {s: null, w: null, cur: raw, base: 0, on: false, live: false, wait: false, at: 0, job: 0, t: 0};
 let READY = null;                                          // what comes next, finished: {key, s, w}, or the rest of a long mix
-const SONGS = new Map(), noSound = new Set();              // noSound: songs only YouTube's own player has
+const SONGS = new Map(), PRE = new Map();                  // PRE: addresses of songs that were looked up before the tap
+// Songs only YouTube's own player has. Remembered for a week, so a long playlist isn't looked up again every time.
+const noSound = new Map((store.json('eqp-nosound', []) || []).filter(x => Array.isArray(x) && Date.now() - x[1] < 6048e5));
+const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound', [...noSound].slice(-600)); return true; };
 const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 const eqSig = () => JSON.stringify(eqValues());
 const hpTime = () => HP.wait || !HP.w ? HP.at : HP.cur.currentTime + HP.base;
 const spare = () => HP.cur === raw ? raw2 : raw;
+
+// On the web a YouTube song has the EQ only when SoundCloud has it too. Knowing that before the tap lets YouTube's player
+// start inside the tap; iOS wants that. Looks at the first few results.
+async function lookAhead(items, my) {
+  if (NATIVE || !FULL || !OAC) return;
+  for (const t of items.slice(0, 10).filter(t => t.yt && !noSound.has(t.key) && !PRE.has(t.key)).slice(0, 4)) {
+    await new Promise(r => setTimeout(r, 250)); if (my !== searchId || document.hidden) return;
+    try { PRE.set(t.key, {...await svc('resolve', {yt: t.yt, title: t.title, artist: t.artist, dur: t.dur}), on: Date.now()}); if (PRE.size > 40) PRE.delete(PRE.keys().next().value); } catch (e) { isNo(t, e); }
+  }
+}
 
 /* -- the file: SoundCloud's pieces are fragments of an MP4. They're put together as a normal one that can be decoded -- */
 const u32 = (b, o) => (b[o] << 24 | b[o + 1] << 16 | b[o + 2] << 8 | b[o + 3]) >>> 0;
@@ -1483,7 +1496,7 @@ async function findSong(t, s) {
   if (kept?.parts) return mp4(kept.init, kept.parts, kept.secs);
   if (t.local || kept?.file) { const b = kept?.file || await getBlob(t.key).catch(() => null); if (!b) throw new Error('no file'); s.file = async () => b.slice(0).arrayBuffer?.() ?? b.slice(0); }
   else {
-    const r = await svc('resolve', {yt: t.yt, sc: t.sc, title: t.title, artist: t.artist, dur: t.dur});
+    const pre = PRE.get(t.key), r = pre && Date.now() - pre.on < 36e5 ? pre : await svc('resolve', {yt: t.yt, sc: t.sc, title: t.title, artist: t.artist, dur: t.dur});
     if (r.secs && r.ext === 'mp4') return mp4(await pull(r.parts[0], s), r.parts.slice(1), r.secs);
     s.file = async () => new Blob(await Promise.all(r.parts.map(u => pull(u, s)))).arrayBuffer(); s.url = r.parts.length === 1 ? r.parts[0] : '';
   }
@@ -1555,7 +1568,7 @@ async function hpGo(gone) {
 }
 function hpFailed(t, e, at) {
   const m = String(e?.message || e);
-  if (t.yt) { if (/not on SoundCloud/.test(m)) noSound.add(t.key); HP.on = false; if (document.hidden) return advance(); return startYT(t, at); }
+  if (t.yt) { isNo(t, m); HP.on = false; if (document.hidden) return advance(); return startYT(t, at); }
   if (!online()) { setLoading(false); setPlayIcon(false); setMsg('You’re offline'); return; }
   if (t.local && m !== 'no file') return localUrlFor(t).then(u => startAudio(t, u, at));          // sound that can't be decoded ahead may still play
   skipSoon(t.local ? 'That song isn’t in this browser anymore' : 'Couldn’t play “' + t.title + '”');
@@ -1566,7 +1579,7 @@ function hpUse(w, at) {
   const d = [raw, raw2].find(a => a.dataset.url === w.url) || (HP.cur === fx ? raw : HP.cur), old = HP.w, pos = Math.max(0, Math.min(at - w.at, w.len - .05));
   if (d !== HP.cur) HP.cur.pause();
   HP.cur = d; HP.w = w; HP.base = w.at; HP.wait = false; HP.live = false; d.muted = false; d.playbackRate = 1;
-  if (d.dataset.url !== w.url || d.error) put(d, w.url);
+  if (d.dataset.url !== w.url || d.error || d.ended) put(d, w.url);
   if (pos > .05) { HP.wait = true; HP.at = at; const go = () => { if (HP.w !== w) return; d.currentTime = pos; HP.wait = false; }; d.readyState ? go() : d.addEventListener('loadedmetadata', go, {once: true}); } else if (d.currentTime) d.currentTime = 0;
   if (HP.on) hpPlay(); else { setLoading(false); tick(); }
   if (old !== w) drop(old);
@@ -1575,7 +1588,7 @@ function hpPlay() { HP.on = true; HP.cur.play().catch(e => { if (e.name === 'Not
 const hpP = {
   play() {
     if (HP.live) ensureCtx();
-    if (HP.cur.ended && HP.w) { HP.on = true; if (HP.w.from > 0) return hpP.seek(0); }      // it was over: a player that's asked again starts from the front
+    if (HP.cur.ended && HP.w) { HP.on = true; return HP.w.from > 0 ? hpP.seek(0) : hpUse(HP.w, 0); }      // it was over: from the front
     if (HP.w && !HP.wait) hpPlay(); else { HP.on = true; setLoading(true); } },
   pause() { HP.on = false; HP.cur.pause(); setLoading(false); setPlayIcon(false); },
   seek(t) {
@@ -1638,7 +1651,7 @@ async function hpAhead(gone) {
       const n = await openSong(t); if (gone()) return; if (n.file && t.dur > LONG) return;
       const x = await finish(n, ...winOf(n, 0), gone); if (gone()) return drop(x);
       return set(t.key, n, x);
-    } catch (e) { if (gone()) return; if (t.yt && /not on SoundCloud/.test(e?.message)) noSound.add(t.key); }
+    } catch (e) { if (gone()) return; if (t.yt) isNo(t, e); }
   }
 }
 const hpNext = () => PP.repeat === 'one' ? [] : [...queue.slice(idx + 1), ...(PP.repeat === 'all' ? queue.slice(0, idx) : [])].slice(0, 6);
@@ -1693,7 +1706,7 @@ function webKeep(retry) {
       if (noSound.has(t.key)) { say(t, 'failed'); continue; }
       say(t, 'loading');
       try { await keepOne(t); say(t, 'saved'); }
-      catch (e) { SAVING.delete(t.key); if (!online()) return; if (/not on SoundCloud/.test(e?.message)) noSound.add(t.key); say(t, 'failed'); }
+      catch (e) { SAVING.delete(t.key); if (!online()) return; isNo(t, e); say(t, 'failed'); }
     }
   }).catch(() => {});
 }

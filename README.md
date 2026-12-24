@@ -1,16 +1,17 @@
 # EQ Player
 
-A personal music player with an 8-band equalizer and a bass booster. Set your EQ once and it applies to every song. There are two ways to use it:
+A personal music player with an 8-band equalizer and a bass booster. Set your EQ once and it applies to every song. It comes as an iPhone app and as a website:
 
-| | iPhone app (free, sideloaded) | Web page (Safari) |
-|---|---|---|
-| YouTube | with your EQ | plays in YouTube's own player, no EQ |
-| SoundCloud | with your EQ | not available (SoundCloud blocks other websites) |
-| Artist, album and playlist pages | from YouTube and SoundCloud | from YouTube |
-| Your playlists from Spotify and SoundCloud | import from a link | not available |
-| Your own music files | with your EQ | with your EQ |
-| Songs in your library | saved on the phone, play offline | need a connection |
-| Screen locked | keeps playing | not reliable |
+| | iPhone app (free, sideloaded) | Website on a host | Website as plain files |
+|---|---|---|---|
+| Install | 7 days at a time, see below | open the link, Share → Add to Home Screen | the same |
+| SoundCloud | with your EQ | with your EQ | not available |
+| YouTube | with your EQ | with your EQ when SoundCloud has the same song, otherwise in YouTube's own player without it | YouTube's own player, no EQ |
+| Artist, album and playlist pages | from YouTube and SoundCloud | from YouTube and SoundCloud | from YouTube |
+| Your playlists from Spotify and SoundCloud | import from a link | import from a link | not available |
+| Your own music files | with your EQ | with your EQ | with your EQ |
+| Songs in your library | saved on the phone, play offline | the ones that play with your EQ are saved, play offline | need a connection |
+| Screen locked | keeps playing | made to keep playing, except in YouTube's own player | not reliable |
 
 ## iPhone app
 
@@ -18,7 +19,11 @@ Search once for YouTube and SoundCloud together, tap a song, and it plays with y
 
 ### Installing
 
-You need a computer (Windows or Mac) once, and a free Apple ID.
+You need a free Apple ID. A spare one, without a card or devices on it, is the safer choice: every installer below asks for it, and none of them is made by Apple.
+
+**On the iPhone alone (iOS 27 or later).** An iPhone can pair with itself since iOS 27. [siboot](https://github.com/FrizzleM/siboot) uses that from [a-Shell mini](https://apps.apple.com/app/id1543537943), a free terminal on the App Store. Follow its README, choose *any IPA from a link* and give it `https://github.com/blert198012/eq-player/releases/download/ios-latest/EQPlayer.ipa`. `siboot refresh` renews the app. This way hasn't been tried with EQ Player on a real iPhone yet.
+
+**With a computer (Windows or Mac), once:**
 
 1. On Windows, install [iTunes from Apple](https://www.apple.com/itunes/download/win64), not from the Microsoft Store.
 2. Install [iloader](https://github.com/nab138/iloader/releases), plug in the iPhone and tap **Trust**.
@@ -28,7 +33,7 @@ You need a computer (Windows or Mac) once, and a free Apple ID.
    `https://github.com/blert198012/eq-player/releases/download/ios-latest/source.json`
    (or open [EQPlayer.ipa](https://github.com/blert198012/eq-player/releases/download/ios-latest/EQPlayer.ipa) with SideStore's **+** button)
 
-Apps installed with a free Apple ID stop opening after 7 days. SideStore renews them on the phone.
+Apps installed with a free Apple ID stop opening after 7 days. SideStore or siboot renews them on the phone.
 
 ### Updates
 
@@ -41,17 +46,27 @@ Apps installed with a free Apple ID stop opening after 7 days. SideStore renews 
 - If YouTube refuses a song's audio, the app looks for the same song on SoundCloud and plays that with your EQ. Only the song itself counts, not remixes or sped-up copies, so many songs aren't there. Then it tries YouTube's own player, without the EQ, and says so. If that refuses too, the next song plays.
 - The app isn't in the App Store and is meant for personal use.
 
-## Web page
+## Website
 
-Open the page in Safari, then Share → Add to Home Screen. To use the EQ on YouTube songs there, see Settings → *YouTube songs with the EQ in Safari*, or install the free **Userscripts** app with `eq-youtube.user.js` from this repo.
+Open the page in Safari, then Share → Add to Home Screen.
+
+`index.html` works on its own from any web server. SoundCloud, playlist imports and the EQ on found songs need a host that also runs `api/find.js`, a small function that looks songs up. The sound itself goes from SoundCloud straight to the phone. The page notices by itself whether the function is there.
+
+**Hosting it for free with [Vercel](https://vercel.com):** sign up with GitHub (Hobby plan), Add New → Project, import this repository and deploy. There's nothing to set. Every push to `main` updates the site.
+
+- A song is fetched, put through your EQ and handed to the phone as one finished sound, so it can go on with the screen locked. While you move the EQ you hear the change live.
+- Most hits from big labels are only previews on SoundCloud. Those play in YouTube's own player, without the EQ, and stop when you leave the page.
+- To use the EQ on YouTube songs in Safari itself, install the free **Userscripts** app with `eq-youtube.user.js` from this repo (Settings → *YouTube songs with the EQ in Safari*).
 
 The library lives in the browser. Settings → *Copy library* and *Restore a library* move playlists and EQ to another device or into the app.
 
 ## How it's built
 
 - `index.html`: the whole interface, for both the web and the app.
+- `api/find.js`: the same song lookup for the website, on a host. `sw.js` and `manifest.webmanifest` make it open like an app.
 - `ios/EQPlayer/`: the app. `Player.swift` plays songs through the EQ (AVAudioEngine), `Songs.swift` downloads and keeps them, `Store.swift` keeps settings and playlists, `resolver.js` looks up songs, artists and playlists on YouTube and SoundCloud.
 - `ios/Tests`, `ios/UITests`: tests that run on an iPhone simulator for every push outside `main`.
-- `.github/workflows/ios.yml`: tests, builds and publishes the `.ipa`.
+- `web-test/`: uses the website in Safari and from the Home Screen on an iPhone simulator.
+- `.github/workflows/`: `ios.yml` tests, builds and publishes the `.ipa`; `web.yml` runs `web-test`.
 
 Font: [Figtree](https://github.com/erikdkennedy/figtree) (SIL Open Font License). Icons: [Lucide](https://lucide.dev) (ISC License).

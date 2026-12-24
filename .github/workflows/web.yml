@@ -3,7 +3,7 @@ name: Test the website on an iPhone
 
 on:
   push:
-    paths: ['web-test/**', 'api/**', 'sw.js', '.github/workflows/web.yml']
+    paths: ['web-test/**', 'api/**', 'index.html', 'sw.js', '.github/workflows/web.yml']
   workflow_dispatch:
 
 concurrency:
