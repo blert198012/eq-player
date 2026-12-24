@@ -13,7 +13,7 @@ part() {      # part NAME [AUTO]: one test, with the page's own report
 }
 xcodebuild build-for-testing -project web-test/WebTest.xcodeproj -scheme WebTest -destination "id=$UDID" -derivedDataPath build-web CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > build.log 2>&1 \
   || { grep -E "error:" build.log | sort -u | head -20; tail -n 20 build.log; exit 1; }
-part test1Look 300
+part test1Look 700          # the first test also waits for the simulator to wake up
 part test2Safari 700
 kill $S; AUTO=1 node web-test/serve.js 8099 > /tmp/webt-server.log 2>&1 & S=$!      # a Home Screen app always opens the plain address
 sleep 2; part test3HomeScreen 800

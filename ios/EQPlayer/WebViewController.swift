@@ -200,6 +200,9 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        #if DEBUG && targetEnvironment(simulator)
+        log("PAGE ended by iOS, loading it again")
+        #endif
         load()
     }
 }

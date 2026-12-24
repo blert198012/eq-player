@@ -19,7 +19,7 @@
     window.__s = songs; if (!ok(songs?.length === 4, 'songs: ' + (songs || []).map(t => t.title.slice(0, 20) + ' ' + t.dur).join(' | '))) return; step('START');
   })();
   b.onclick = async () => {
-    if (b.textContent !== 'START') return; b.textContent = 'RUNNING';
+    if (b.textContent !== 'START') return; step('RUNNING');
     window.__say = say;           // how long the first few steps take
     E(`(() => { const on = {}, timed = (n, f) => (...a) => { const s = performance.now(), i = on[n] = (on[n] || 0) + 1, r = f(...a); r.then(() => { if (i < 4) __say('     ' + n + ' ' + i + ' took ' + (performance.now() - s).toFixed(0) + ' ms'); }, () => {}); return r; }; openSong = timed('openSong', openSong); finish = timed('finish', finish); })()`);
     E(`startQueue(__s, 0, {from: 'Test', name: 'Test'})`);
@@ -36,7 +36,7 @@
       ok(j[0] > 12 && Math.abs(j[1]) < 3 && Math.abs(j[2]) < 6, `parts of a song fit together: the same to ${j[0]} dB (further on ${j[3]}), shifted by ${j[1]} samples, length off by ${j[2]}`);
       const watch = async (what, f) => {          // every 60 ms: which player is where. "!" is silent, "-" stands still
         const out = [], t = Date.now(), id = setInterval(() => out.push((Date.now() - t) + ':' + E('[fx, raw, raw2].map((a, i) => (a === HP.cur ? "*" : "") + "LAB"[i] + (a.paused ? "-" : a.currentTime.toFixed(2)) + (a.muted ? "!" : "") + (a.playbackRate === 1 ? "" : "x" + a.playbackRate)).join(" ")')), 60);
-        const r = await f(); clearInterval(id); const l = out.filter((x, i) => !i || x.replace(/^\d+/, '').replace(/\d+\.\d+/g, '') !== out[i - 1].replace(/^\d+/, '').replace(/\d+\.\d+/g, '') || i % 12 === 0); for (let i = 0; i < l.length; i += 5) say('  ' + what + ' ' + l.slice(i, i + 5).join(' | ')); return r;
+        const r = await f(); clearInterval(id); const l = out.filter((x, i) => !i || i > out.length - 13 || x.replace(/^\d+/, '').replace(/\d+\.\d+/g, '') !== out[i - 1].replace(/^\d+/, '').replace(/\d+\.\d+/g, '') || i % 12 === 0); for (let i = 0; i < l.length; i += 5) say('  ' + what + ' ' + l.slice(i, i + 5).join(' | ')); return r;
       };
       const p0 = place(); E(`S.slots[S.slot] = [9, 6, 0, 0, 0, 0, -6, -6], S.eqOn = true, eqChanged()`);
       const l = await watch('live', async () => { const l = await until('HP.cur === fx && !fx.paused && !fx.muted', 12000); await wait(600); return l; }), p1 = place(); ok(l >= 0 && Math.abs(p1 - p0) < .15, `live EQ after ${l} ms, place moved by ${(p1 - p0).toFixed(3)} s`);

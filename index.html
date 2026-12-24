@@ -1628,9 +1628,9 @@ const LEAD = {};
 async function inStep(a, b, shift, stop, rounds = 6, near = .015) {
   const sleep = ms => new Promise(r => setTimeout(r, ms)), off = () => b.currentTime - a.currentTime - shift, kind = b === fx ? 'live' : 'done';
   let lead = LEAD[kind] ?? .1, d = 9;
-  b.muted = true; b.playbackRate = 1;
+  b.muted = b !== fx; b.playbackRate = 1;             // fx is silent through live.mute: on iOS a player loses its place when it's unmuted
   for (let i = 0; i < rounds && !stop(); i++) {
-    const t = b.currentTime = Math.max(0, a.currentTime + shift + lead); if (b.paused) await b.play().catch(() => {});
+    const t = b.currentTime = Math.max(0, a.currentTime + shift + lead); if (b.paused) await b.play().catch(() => { b.muted = true; return b.play().catch(() => {}); });
     for (let n = 0; n < 80 && !stop() && b.currentTime < t + .08; n++) await sleep(20);         // until it's really running
     d = off(); await sleep(40); d = (d + off()) / 2;
     if (Math.abs(d) <= near) break;
@@ -1645,7 +1645,7 @@ async function hpSwap(w, gone) {
   if (HP.wait || !HP.on || a.paused || a.ended || HP.over === HP.w || document.hidden) return hpUse(w, hpTime());
   const stop = () => gone() || HP.cur !== a || a.paused || document.hidden || HP.over === HP.w;
   b.muted = true; put(b, w.url);
-  await new Promise(r => { b.addEventListener('loadedmetadata', r, {once: true}); setTimeout(r, 2500); });
+  await new Promise(r => { for (const e of ['loadedmetadata', 'error']) b.addEventListener(e, r, {once: true}); setTimeout(r, 15000); });       // the old one goes on playing meanwhile
   if (stop() || !b.readyState) return gone() ? drop(w) : hpUse(w, hpTime());
   await inStep(a, b, HP.base - w.at, stop);
   if (gone()) { b.pause(); b.muted = false; return drop(w); }
@@ -1713,7 +1713,7 @@ function hpEq() {
     const a = HP.cur, stop = () => HP.go !== my || HP.w !== w || !HP.live || !HP.on || HP.cur !== a || HP.over === w; if (a === fx) return;
     live.mute.gain.value = 0; await inStep(a, fx, 0, stop, 3, .04);          // soon matters more here
     if (stop()) { fx.pause(); if (HP.go === my) HP.live = false; return; }
-    HP.cur = fx; fx.muted = false; live.mute.gain.value = 1; a.pause();
+    HP.cur = fx; if (fx.muted) fx.muted = false; live.mute.gain.value = 1; a.pause();
   })().catch(() => { if (HP.go === my && HP.cur !== fx) HP.live = false; });
 }
 

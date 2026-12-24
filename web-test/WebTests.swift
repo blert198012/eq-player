@@ -46,8 +46,11 @@ final class WebTests: XCTestCase {
     /// Everything the page asks for, in whichever app it's open.
     private func follow(_ app: XCUIApplication?, _ name: String, back: () -> Void) {
         XCTAssertTrue(reach("START", 60), "the page isn't ready: " + step())
-        shot(name + "-start")
-        (app ?? home).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        sleep(2); shot(name + "-start")
+        for _ in 0..<5 {          // a tap can come before the page takes any
+            (app ?? home).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            if reach("RUNNING", 6) || step() != "START" { break }
+        }
         XCTAssertTrue(reach("HOME", 240), "didn't come to HOME: " + step())
         shot(name + "-playing")
         XCUIDevice.shared.press(.home)
@@ -92,7 +95,7 @@ final class WebTests: XCTestCase {
         sleep(3); XCUIDevice.shared.press(.home); sleep(2)
         let icon = home.icons["EQ Player"].firstMatch
         for _ in 0..<3 where !(icon.exists && icon.isHittable) { home.swipeLeft(); sleep(1) }
-        shot("add-icon"); XCTAssertTrue(icon.exists, "no icon"); icon.tap()
+        shot("add-icon"); XCTAssertTrue(icon.exists, "no icon"); forget(); icon.tap()          // Safari's page has left its own START
         follow(nil, "app") {
             XCUIDevice.shared.press(.home); sleep(1)
             for _ in 0..<3 where !(icon.exists && icon.isHittable) { home.swipeLeft(); sleep(1) }

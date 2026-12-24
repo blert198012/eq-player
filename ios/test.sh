@@ -82,15 +82,15 @@ result)
       "not started") grep -iE "encountered an error|crash|timed out|unable to|failed to|not found|reason" $l.log | sort -u | cut -c1-260 | head -n 6 ;;
     esac
   done
-  # The last crash, leaving out the ones from trying the sound.
+  # The crashes, leaving out the ones from trying the sound. _ReportRPCTimeout: the simulator's sound system didn't answer.
   python3 - <<'END'
 import glob, json, os
 since = os.path.getmtime('/tmp/eqp/checked') if os.path.exists('/tmp/eqp/checked') else 0
 fs = sorted((f for f in glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/EQPlayer*.ips')) if os.path.getmtime(f) > since), key=os.path.getmtime)
-for f in fs[-1:]:
+for f in fs[-3:]:
     try:
         j = json.loads(open(f).read().split('\n', 1)[1])
-        print('CRASH', j.get('exception', {}).get('type'), j.get('termination', {}).get('indicator'), str(j.get('asi', ''))[:300])
+        print('CRASH', j.get('captureTime', '')[:19], 'app', j.get('pid'), 'started', j.get('procLaunch', '')[:19], j.get('exception', {}).get('type'), j.get('termination', {}).get('indicator'), str(j.get('asi', ''))[:300])
         fr = j.get('lastExceptionBacktrace') or j['threads'][j['faultingThread']]['frames']
         print(' < '.join(x.get('symbol', '?')[:40] for x in fr[:14]))
     except Exception as e: print('CRASH report', f, e)
@@ -102,7 +102,8 @@ END
       '(process == "EQPlayer" AND (eventMessage BEGINSWITH "[" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "unresponsive" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "hang")) OR (process != "EQPlayer" AND eventMessage CONTAINS "com.eqplayer.app" AND (eventMessage CONTAINS[c] "exited" OR eventMessage CONTAINS[c] "killed" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "watchdog"))' \
       2>/dev/null | cut -c12-260 | tail -n 45 | sed 's/^/LOG /'
   fi
-  # Errors in the page, what the app test measured, and if it stopped, the last things the page received.
+  # When iOS had to start the page again, errors in it, what the app test measured, and if it stopped, the last things the page received.
+  grep -h " PAGE " $PAGE 2>/dev/null | cut -c1-90 | tail -n 5
   grep -h " ERROR " $PAGE 2>/dev/null | cut -c27-200 | sort -u | head -n 5
   grep -hE "^\[screen\]" ui.log 2>/dev/null | grep -v "label:" | cut -c10-170 | tail -n 6
   [ "$(cat $T/ui 2>/dev/null)" != failed ] || tail -n 8 $PAGE 2>/dev/null | cut -c12-19,26-110
