@@ -67,6 +67,10 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
         { const log = s => webkit.messageHandlers.eqp.postMessage({cmd: 'log', s});
           for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'click'])
             addEventListener(t, e => log(`${t} ${Math.round(e.clientX)},${Math.round(e.clientY)} ${e.target.closest?.('[id]')?.id}`), true);
+          let touch = 0;        // a finger that never leaves the screen; the timers also show that the page still runs
+          addEventListener('pointerdown', () => { const n = ++touch;
+            for (const s of [5, 60]) setTimeout(() => { if (touch === n) log(`TOUCH still down after ${s} s`); }, s * 1000); }, true);
+          for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => touch++, true);
           addEventListener('error', e => log(`ERROR ${e.message} (line ${e.lineno})`));
           addEventListener('unhandledrejection', e => log(`ERROR ${e.reason}`)); }
         """

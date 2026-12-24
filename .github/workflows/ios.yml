@@ -27,7 +27,7 @@ jobs:
     # Builds the app, tests it, and publishes it if playback works. Of GitHub's Macs, the Intel ones are the only ones this
     # repository gets. When none is free for 15 minutes, GitHub cancels the run: then "Re-run jobs" asks again.
     runs-on: macos-26-intel
-    timeout-minutes: 70
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
 

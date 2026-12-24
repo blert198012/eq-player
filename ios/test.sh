@@ -41,10 +41,22 @@ suite() {
     echo "try $try: the tests did not start"; xcrun simctl shutdown "$UDID"; boot
   done
   if ! started "$2"; then code=1; echo "not started"; elif [ $code -eq 0 ]; then echo passed; else echo failed; fi > "$T/$2"
-  grep -iE "error:|test case .*(passed|failed|skipped)|\[(note|screen|player|songs|keeper)\]|Executed" "$2.log" | cut -c1-300 | tail -n 200
+  grep -iE "error:|test case .*(passed|failed|skipped)|\[(note|screen|player|songs|keeper)\]|Executed|Restarting after" "$2.log" | cut -c1-300 | tail -n 200
   [ $code -eq 0 ] || grep -E "^ *t = " "$2.log" | tail -n 30 | cut -c1-200      # what the test did last
   echo "$1: $(cat "$T/$2")"
   [ $code -eq 0 ]
+}
+
+# The simulator's sound system didn't answer, so Apple's code ended the app (_ReportRPCTimeout), and no test failed.
+# A slow Mac needs minutes to write that report.
+soundlost() {
+  grep -qiE "Restarting after|encountered an error" unit.log && ! grep -qiE "test case .* failed|\.swift:[0-9]+: error:" unit.log || return 1
+  local i
+  for i in $(seq 40); do
+    find ~/Library/Logs/DiagnosticReports -name 'EQPlayer*.ips' -newer $T/checked -exec grep -l "_ReportRPCTimeout" {} + 2>/dev/null | grep -q . && return 0
+    sleep 15
+  done
+  return 1
 }
 
 case "$1" in
@@ -60,7 +72,7 @@ build)
     || { grep -E "error:" sim.log | sort -u | head -30; tail -n 20 sim.log; echo "RESULT: the tests did not build"; exit 1; }
   ;;
 sound)
-  rm -f $SILENT $T/unit $T/ui
+  rm -f $SILENT $T/unit $T/ui $T/again
   works() { tests EQPlayerTests/SoundCheck sound 10 && grep -qiE "test case .*testSoundOutput.* passed" sound.log; }
   system_profiler SPAudioDataType | grep -E "^ {8}[^ ]|Output Channels|Default Output"
   boot
@@ -73,7 +85,14 @@ sound)
   fi
   touch $T/checked
   ;;
-unit) suite EQPlayerTests unit ;;
+unit)
+  rm -f $T/again
+  if ! suite EQPlayerTests unit; then
+    soundlost || exit 1
+    echo "The simulator's sound system stopped answering and ended the app. Running all of these tests again, once."
+    touch $T/again; cp unit.log unit-first.log
+    xcrun simctl shutdown "$UDID"; boot; suite EQPlayerTests unit
+  fi ;;
 ui) rm -f $PAGE; suite EQPlayerUITests ui ;;
 result)
   for l in unit ui; do
@@ -102,8 +121,8 @@ END
       '(process == "EQPlayer" AND (eventMessage BEGINSWITH "[" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "unresponsive" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "hang")) OR (process != "EQPlayer" AND eventMessage CONTAINS "com.eqplayer.app" AND (eventMessage CONTAINS[c] "exited" OR eventMessage CONTAINS[c] "killed" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "watchdog"))' \
       2>/dev/null | cut -c12-260 | tail -n 45 | sed 's/^/LOG /'
   fi
-  # When iOS had to start the page again, errors in it, what the app test measured, and if it stopped, the last things the page received.
-  grep -h " PAGE " $PAGE 2>/dev/null | cut -c1-90 | tail -n 5
+  # When iOS had to start the page again, touches that never ended, errors in the page, what the app test measured, and if it stopped, the last things the page received.
+  grep -hE " (PAGE|TOUCH) " $PAGE 2>/dev/null | cut -c1-90 | tail -n 8
   grep -h " ERROR " $PAGE 2>/dev/null | cut -c27-200 | sort -u | head -n 5
   grep -hE "^\[screen\]" ui.log 2>/dev/null | grep -v "label:" | cut -c10-170 | tail -n 6
   [ "$(cat $T/ui 2>/dev/null)" != failed ] || tail -n 8 $PAGE 2>/dev/null | cut -c12-19,26-110
@@ -111,7 +130,7 @@ END
   grep -hE "Executed [0-9]+ tests?" unit.log | tail -n 1 | sed 's/^[[:space:]]*//'
   U=$(cat $T/unit 2>/dev/null || echo "not started"); P=$(cat $T/ui 2>/dev/null || echo "not started")
   [ -f $SILENT ] && echo "Sound: silent stand-in. Not checked: sound coming out, and music outside the app." || echo "Sound: real"
-  echo "Playback, EQ and saving: $U"
+  echo "Playback, EQ and saving: $U$([ -f $T/again ] && echo " (second run; in the first, the simulator's sound system stopped answering)")"
   echo "Using the app like a person: $P"
   [ "$U" = passed ]
   ;;
