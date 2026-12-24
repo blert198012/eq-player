@@ -95,6 +95,13 @@ for f in fs[-1:]:
         print(' < '.join(x.get('symbol', '?')[:40] for x in fr[:14]))
     except Exception as e: print('CRASH report', f, e)
 END
+  # If the app test failed: every report about a crash or a hang since, and what the phone wrote about the app at the end.
+  if [ "$(cat $T/ui 2>/dev/null)" = failed ]; then
+    find ~/Library/Logs/DiagnosticReports -type f -newer $T/checked 2>/dev/null | sed 's|^.*/|REPORT |' | sort -u | head -n 8
+    limit 100 xcrun simctl spawn "$UDID" log show --last 8m --style compact --predicate \
+      '(process == "EQPlayer" AND (eventMessage BEGINSWITH "[" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "unresponsive" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "hang")) OR (process != "EQPlayer" AND eventMessage CONTAINS "com.eqplayer.app" AND (eventMessage CONTAINS[c] "exited" OR eventMessage CONTAINS[c] "killed" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "watchdog"))' \
+      2>/dev/null | cut -c12-260 | tail -n 45 | sed 's/^/LOG /'
+  fi
   # Errors in the page, what the app test measured, and if it stopped, the last things the page received.
   grep -h " ERROR " $PAGE 2>/dev/null | cut -c27-200 | sort -u | head -n 5
   grep -hE "^\[screen\]" ui.log 2>/dev/null | grep -v "label:" | cut -c10-170 | tail -n 6
