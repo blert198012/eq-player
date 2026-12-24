@@ -2,29 +2,41 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#141414">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="bf4750901918">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 14 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="53451e805d95">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 15 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="start/375x667-2.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="start/375x812-3.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="start/390x844-3.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="start/393x852-3.png">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="start/402x874-3.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="start/414x896-2.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="start/414x896-3.png">
+<link rel="apple-touch-startup-image" media="(device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="start/420x912-3.png">
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="start/428x926-3.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="start/430x932-3.png">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="start/440x956-3.png">
 <style>
 @font-face{font-family:Figtree;font-weight:300 900;font-style:normal;src:url(data:font/woff2;base64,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) format("woff2")}
 :root{--bg:#141414;--el:#262626;--el2:#303030;--line:#2e2e2e;--ink:#fff;--dim:#a9a9a9;--or:#f08233;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);color-scheme:dark}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
 html{overflow-x:clip}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-y:none}
 input,textarea,.sel{-webkit-user-select:text;user-select:text}
 body.lock{overflow:hidden}
 html:has(body.lock){overflow:hidden}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
 button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 h1,h2,h3,p{margin:0}
 [hidden]{display:none!important}
@@ -35,7 +47,8 @@ body.hasnow .app{padding-bottom:calc(146px + var(--safe-b))}
 .statusbar{position:fixed;top:0;left:0;right:0;height:var(--safe-t);z-index:5;background:var(--bg);opacity:0;transition:opacity .15s;pointer-events:none}
 body.scr .statusbar{opacity:1}
 .press{transition:transform .12s,opacity .12s}
-.press:active{transform:scale(.96);opacity:.85}
+.press.pr{transform:scale(.96);opacity:.85}
+@media(hover:hover){.press:active{transform:scale(.96);opacity:.85}}
 .ib{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none}
 .cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
@@ -104,7 +117,8 @@ body.scr .statusbar{opacity:1}
 .list{list-style:none;margin:0;padding:0}
 .li{display:flex;align-items:center;padding-right:4px}
 .row{flex:1;display:flex;align-items:center;gap:12px;padding:7px 0 7px 16px}
-.row:active,.pl:active,.act:active,.rq:active{background:rgba(255,255,255,.06)}
+.row.pr,.pl.pr,.act.pr,.rq.pr{background:rgba(255,255,255,.09)}
+@media(hover:hover){.row:active,.pl:active,.act:active,.rq:active{background:rgba(255,255,255,.06)}}
 .row .cv{width:50px;height:50px}
 .tx{flex:1;overflow:hidden}
 .row .t,.pl .t{display:block;font-size:16px;font-weight:500}
@@ -194,8 +208,6 @@ body.stuck .plbar b{opacity:1}
 .sech.big button{letter-spacing:0;font-weight:600;white-space:nowrap}
 .card .rd+b,.card .rd~small{text-align:center}
 .edge{position:fixed;left:0;top:calc(var(--safe-t) + 56px);bottom:140px;width:18px;z-index:5;touch-action:pan-y}
-#pg.pgin{animation:pgin .2s ease-out}
-@keyframes pgin{from{opacity:0;transform:translateX(16px)}}
 #vPage .plbar .ib{background:rgba(0,0,0,.56);width:36px;height:36px;margin:0 6px}
 body.stuck #vPage .plbar .ib,#vPage.plain .plbar .ib{background:none}
 .ahero{position:relative;display:flex;align-items:flex-end;height:min(96vw,48vh,440px);overflow:hidden;background:#262626}
@@ -262,7 +274,7 @@ body.loading .pp.big::after{inset:-6px;border-top-color:var(--or)}
 @keyframes sp{to{transform:rotate(1turn)}}
 
 /* full-screen player */
-.full{position:fixed;inset:0;z-index:8;background:#141414;overflow:hidden;transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);touch-action:none}
+.full{position:fixed;inset:0;z-index:8;background:#141414;overflow:hidden;transform:translateY(102%);touch-action:none}
 .full.open{transform:none}
 .fbg{position:absolute;inset:-20%;background:#3a2414 center/cover no-repeat;filter:blur(60px) saturate(1.4) brightness(.5);transform:translateZ(0)}
 .full::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,20,20,.1),rgba(20,20,20,.5) 55%,rgba(20,20,20,.92) 85%)}
@@ -374,11 +386,10 @@ body.loading .pp.big::after{inset:-6px;border-top-color:var(--or)}
 .yton .graph,.yton .knobs{opacity:.35}
 
 /* sheets */
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:12;display:flex;align-items:flex-end;justify-content:center}
+.scrim{position:fixed;inset:0;z-index:12;touch-action:none;display:flex;align-items:flex-end;justify-content:center}
 .scrim.mid{align-items:flex-start;padding:calc(var(--safe-t) + 7vh) 16px 0}
-.sheet{background:#232323;width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:10px 0 calc(12px + var(--safe-b));max-height:82dvh;overflow-y:auto;overscroll-behavior:contain;animation:up .22s cubic-bezier(.2,.8,.2,1)}
-.scrim.mid .sheet{border-radius:16px;padding-bottom:18px;max-width:420px;animation:none}
-@keyframes up{from{transform:translateY(40%);opacity:.4}}
+.sheet{background:#232323;width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:10px 0 calc(12px + var(--safe-b));max-height:82dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.scrim.mid .sheet{border-radius:16px;padding-bottom:18px;max-width:420px}
 .sheet h3{font-size:19px;font-weight:700;letter-spacing:-.01em;padding:2px 6px 4px 20px;display:flex;justify-content:space-between;align-items:center;min-height:48px}
 .scrim:not(.mid) .sheet h3{position:sticky;top:0;z-index:1;background:#232323}
 .sheet .row{padding-left:20px}
@@ -427,6 +438,51 @@ body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18
 .fart{grid-column:1;grid-row:1/span 12;padding:0}
 .fmeta .t{-webkit-line-clamp:1}
 }
+/* movement (feel.js) */
+.scrim.out{display:flex!important;pointer-events:none}
+.dim{position:absolute;inset:0;z-index:-1;background:rgba(0,0,0,.62);pointer-events:none}
+.scrim:not(.mid) .sheet,.scrim:not(.mid) .sheet h3{background:#232323 linear-gradient(#5c5c5c,#5c5c5c) 50% 7px/36px 4px no-repeat}
+.scrim:not(.mid) .sheet{padding-top:18px}
+.scrim:not(.mid) .sheet:has(>h3:first-child){padding-top:0}
+.scrim:not(.mid) .sheet h3{padding-top:14px;min-height:62px;touch-action:none}
+.sheet.fit{touch-action:none}
+.gone{position:fixed;inset:0;z-index:1;overflow:hidden;background:var(--bg);pointer-events:none}
+.gone.up{z-index:2}
+.gsc{position:absolute;inset:0;overflow:hidden}
+.gbar{position:absolute;top:0;left:0;right:0;height:var(--safe-t);background:var(--bg)}
+.pdim{position:fixed;inset:0;z-index:1;background:#000;opacity:0;pointer-events:none}
+body{overflow-x:clip}
+.app.mv{position:relative;z-index:1;background:var(--bg)}
+.app.mv.up{z-index:2}
+.mini,.nav,.shead form{touch-action:none}
+#miniTx,.fart{position:relative}
+.side{position:absolute}
+#miniIn.side,.mini .side{left:0;right:0;top:0}
+.fart.swp .yt{opacity:0}
+.li{position:relative;touch-action:pan-y;content-visibility:auto;contain-intrinsic-size:auto 64px}
+.li.ver{content-visibility:visible}
+.li.sw,.li.lift{content-visibility:visible;z-index:1}
+.cue{position:absolute;top:0;bottom:0;right:100%;width:100vw;display:flex;align-items:center;justify-content:flex-end;padding-right:24px;background:#3a3a3a;color:#fff;transition:background .15s,color .15s}
+.cue .i{transform:scale(.8);transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.cue.on{background:var(--or);color:#141414}
+.cue.on .i{transform:scale(1.12)}
+#queueList{overflow-x:clip}
+.li .grip{touch-action:none;width:40px;margin-left:-6px}
+#queueList.moving .li{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+#queueList.moving .li.lift{transition:none;background:#343434;box-shadow:0 6px 22px rgba(0,0,0,.5);border-radius:8px}
+.nav button.pr{transform:scale(.92);opacity:.75}
+.card.pr,.tile.pr,.qt.pr{transform:scale(.97);opacity:.8}
+.link.pr,.chips2 button.pr,.slots button.pr,.sech button.pr{opacity:.6}
+img{-webkit-user-drag:none}
+body.kb .dock{visibility:hidden}
+.shead{display:flex;align-items:flex-start}
+.shead .sbox{flex:1}
+#qCancel{display:none;height:48px;padding:0 16px 0 0;margin-left:-4px;font-size:16px;color:#fff}
+.shead:has(#q:focus) #qCancel,.shead:has(#qClear:not([hidden])) #qCancel{display:block}
+.stip{position:absolute;left:0;top:0;z-index:2;padding:4px 10px;border-radius:8px;background:#fff;color:#141414;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none;opacity:0;transition:opacity .15s}
+.seek .stip{opacity:1}
+.seek .rng::-webkit-slider-runnable-track{height:8px;border-radius:4px}
+.seek .rng::-webkit-slider-thumb{width:22px;height:22px;margin-top:-7px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:0s!important}}
 </style>
 </head>
@@ -451,6 +507,7 @@ body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18
 <symbol id="i-library" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></symbol>
 <symbol id="i-list-end" viewBox="0 0 24 24"><path d="M16 5H3"/><path d="M16 12H3"/><path d="M9 19H3"/><path d="m16 16-3 3 3 3"/><path d="M21 5v12a2 2 0 0 1-2 2h-6"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></symbol>
 <symbol id="i-list-music" viewBox="0 0 24 24"><path d="M16 5H3"/><path d="M11 12H3"/><path d="M11 19H3"/><path d="M21 16V5"/><circle cx="18" cy="16" r="3"/></symbol>
 <symbol id="i-list-start" viewBox="0 0 24 24"><path d="M3 5h6"/><path d="M3 12h13"/><path d="M3 19h13"/><path d="m16 8-3-3 3-3"/><path d="M21 19V7a2 2 0 0 0-2-2h-6"/></symbol>
 <symbol id="i-music" viewBox="0 0 24 24"><path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"/><circle cx="18" cy="16" r="3"/><circle cx="6" cy="19" r="3"/></symbol>
@@ -491,6 +548,7 @@ body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18
       <input id="q" type="search" placeholder="What do you want to listen to?" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search songs">
       <button type="button" class="ib" id="qClear" aria-label="Clear search" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
     </form>
+    <button type="button" class="press" id="qCancel">Cancel</button>
   </div>
   <div id="results"><div id="rTop"></div><div id="rLib"></div><div id="rList"></div></div>
 </section>
@@ -553,7 +611,7 @@ body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18
 <div class="dock"><div class="in">
   <div class="mini" id="mini" hidden>
     <span class="cv" id="mArt"></span>
-    <div class="tx" id="miniTx" role="button" tabindex="0" aria-label="Open the player"><div class="t cut" id="npT"></div><div class="a cut" id="npA"></div></div>
+    <div class="tx" id="miniTx" role="button" tabindex="0" aria-label="Open the player"><div id="miniIn"><div class="t cut" id="npT"></div><div class="a cut" id="npA"></div></div></div>
     <button class="ib like press" id="mLike" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></button>
     <button class="ib pp press" id="play" aria-label="Play"><svg class="i f pl_" aria-hidden="true"><use href="#i-play"/></svg><svg class="i f pa" aria-hidden="true"><use href="#i-pause"/></svg></button>
     <div class="prog"><i id="mProg"></i></div>
@@ -958,8 +1016,8 @@ function toast(t, btn, fn) {
 /* ---------- sheets ---------- */
 const sheets = [...document.querySelectorAll('.scrim')];
 const lock = () => document.body.classList.toggle('lock', $('full').classList.contains('open') || sheets.some(s => !s.hidden));
-const open = id => { $(id).hidden = false; $(id).firstElementChild.scrollTop = 0; lock(); };
-const close = id => { if (document.activeElement && $(id).contains(document.activeElement)) document.activeElement.blur(); $(id).hidden = true; lock(); };
+const open = id => { const s = $(id), was = s.hidden; s.hidden = false; s.firstElementChild.scrollTop = 0; lock(); if (was) sheetIn(s); };
+const close = (id, v) => { const s = $(id), was = s.hidden; if (s.contains(document.activeElement)) document.activeElement.blur(); s.hidden = true; lock(); if (!was) sheetOut(s, v); };
 sheets.forEach(s => s.addEventListener('click', e => { if (e.target === s || e.target.closest('[data-close]')) close(s.id); }));
 
 // A list of actions: menu(headerHtml, [{icon, label, sub, fn, bad, on}])
@@ -994,6 +1052,7 @@ function bindList(box, items, ctx, extra) {
   });
 }
 function songMenu(t, o = {}) {
+  if (songMenu.take) return songMenu.take(t, o);
   if (!t) return;
   const liked = isLiked(t.key), pl = o.pl && plById(o.pl), inLib = LIB.pls.some(p => p.songs.some(s => s.key === t.key));
   menu(`<div class="song">${tcv(t)}<span class="tx"><b class="cut">${esc(t.title)}</b><small class="cut">${esc(t.artist || srcName(t))}</small></span></div>`, [
@@ -1058,7 +1117,7 @@ $('sForm').addEventListener('submit', e => { e.preventDefault(); $('q').blur(); 
 $('q').addEventListener('input', () => { $('qClear').hidden = !$('q').value; if (!$('q').value) drawSearchHome(); });
 $('qClear').addEventListener('click', () => { $('q').value = ''; $('qClear').hidden = true; drawSearchHome(); $('q').focus(); });
 $('results').addEventListener('click', e => {
-  if (e.target.closest('[data-qclear]')) { QS = []; store.set('eqp-qs', QS); drawSearchHome(); return; }
+  if (e.target.closest('[data-qclear]')) { const old = QS, put = l => { QS = l; store.set('eqp-qs', QS); if (!$('q').value) drawSearchHome(); }; put([]); toast('Recent searches cleared', 'Undo', () => put([...QS, ...old].slice(0, 6))); return; }
   if (e.target.closest('[data-again]')) { doSearch(lastQ); return; }
   const q = e.target.closest('[data-q]'); if (q) { doSearch(q.dataset.q); window.scrollTo(0, 0); }
 });
@@ -1297,13 +1356,14 @@ function enqueue(t, next) {
   queueChanged(); toast(next ? 'Playing next' : 'Added to queue');
 }
 function drawQueue() {
+  if (QDRAG) return;
   const n = queue[idx], up = queue.slice(idx + 1, idx + 51);
   $('queueList').innerHTML = (n ? `<div class="song" style="border:0;padding-bottom:4px">${tcv(n)}<span class="tx"><b class="cut" style="color:var(--or)">${esc(n.title)}</b><small class="cut">Now playing · ${esc(n.artist || srcName(n))}</small></span></div>` : '')
-    + (up.length ? `<ul class="list">${up.map((t, j) => `<li class="li"><button class="row" data-j="${idx + 1 + j}">${tcv(t)}<span class="tx"><span class="t cut">${esc(t.title)}</span><span class="a"><span class="cut">${esc(t.artist || srcName(t))}</span></span></span></button><button class="ib press" data-rm="${idx + 1 + j}" aria-label="Remove from queue">${ic('x')}</button></li>`).join('')}</ul>`
+    + (up.length ? `<ul class="list">${up.map((t, j) => `<li class="li"><button class="row" data-j="${idx + 1 + j}">${tcv(t)}<span class="tx"><span class="t cut">${esc(t.title)}</span><span class="a"><span class="cut">${esc(t.artist || srcName(t))}</span></span></span></button><button class="ib press" data-rm="${idx + 1 + j}" aria-label="Remove from queue">${ic('x')}</button><span class="ib grip" data-grip aria-hidden="true">${ic('menu')}</span></li>`).join('')}</ul>`
       : `<div class="empty" style="padding:28px 32px">${playCtx.busy ? 'Finding similar songs…' : PP.repeat === 'all' ? 'This list starts again after this song.' : 'Nothing else is queued. Use ⋮ on any song to add it here.'}</div>`);
 }
 $('queueList').addEventListener('click', e => {
-  const r = e.target.closest('[data-rm]'); if (r) { if (+r.dataset.rm <= idx + ownNext) ownNext--; const [x] = queue.splice(+r.dataset.rm, 1); if (queueOrig) { const o = queueOrig.findIndex(q => q.key === x.key); if (o >= 0) queueOrig.splice(o, 1); } queueChanged(); drawQueue(); return; }
+  const r = e.target.closest('[data-rm]'); if (r) { queueDrop(+r.dataset.rm); return; }
   const b = e.target.closest('[data-j]'); if (b) { ownNext = 0; playIdx(+b.dataset.j); }
 });
 $('fQueue').addEventListener('click', () => { drawQueue(); open('queueSheet'); });
@@ -1384,6 +1444,7 @@ function setPlayIcon(p) {
 }
 let seeking = false;
 function showPos(c, d) {
+  c = holdPos(c);
   const f = d ? Math.max(0, Math.min(1, c / d)) : 0;
   $('mProg').style.width = (f * 100).toFixed(2) + '%';
   if (seeking) return;
@@ -1510,32 +1571,18 @@ function restoreLast() {
   restored = {t: x.t || 0, dur: x.dur || queue[idx].dur || 0};
   setNow(queue[idx], true); showPos(restored.t, restored.dur);
 }
-const goingAway = () => { if (!restored) saveLast(); store.flush(); };
+const goingAway = () => { if (!restored) saveLast(); saveSpot(); store.flush(); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') goingAway(); });
 addEventListener('pagehide', goingAway);
 
 /* ---------- now playing screen ---------- */
-function openFull() { if (!nowKey) return; $('full').inert = false; $('full').classList.add('open'); lock(); }
-function closeFull() { $('full').classList.remove('open'); $('full').inert = true; $('full').style.transform = ''; lock(); }
-$('mini').addEventListener('click', e => { if (!e.target.closest('button')) openFull(); });
+function openFull(ms) { if (!nowKey) return; const f = $('full'), was = inFull(), y = shown(f).y; f.inert = false; f.classList.add('open'); lock(); if (!was) fullMove(true, y, ms); }
+function closeFull(ms) { const f = $('full'), was = inFull(), y = shown(f).y; f.classList.remove('open'); f.inert = true; lock(); if (was) fullMove(false, y, ms); }
 $('miniTx').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFull(); } });
-$('fClose').addEventListener('click', closeFull);
+$('fClose').addEventListener('click', () => closeFull());
 $('fMore').addEventListener('click', () => songMenu(queue[idx]));
 $('fA').addEventListener('click', () => { const t = queue[idx]; if (t && t.artist && (t.yt || t.sc)) goArtist(t); });
 $('fEq').addEventListener('click', () => { closeFull(); showView('eq'); });
-{ // drag the player down to close it; swipe the mini player up to open it
-  let y0 = null, dy = 0, t0 = 0;
-  const f = $('full');
-  for (const n of [$('fHead'), $('fArtBox')]) {
-    n.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); f.style.transition = 'none'; }, {passive: true});
-    n.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); f.style.transform = `translateY(${dy}px)`; }, {passive: true});
-    const end = () => { if (y0 == null) return; y0 = null; f.style.transition = ''; if (dy > 130 || (dy > 40 && dy / (Date.now() - t0) > .5)) closeFull(); else f.style.transform = ''; };
-    n.addEventListener('touchend', end, {passive: true}); n.addEventListener('touchcancel', end, {passive: true});
-  }
-  let m0 = null;
-  $('mini').addEventListener('touchstart', e => { m0 = e.touches[0].clientY; }, {passive: true});
-  $('mini').addEventListener('touchend', e => { if (m0 != null && m0 - e.changedTouches[0].clientY > 30) openFull(); m0 = null; }, {passive: true});
-}
 // The small EQ curve on the player (bands plus the bass and treble knobs), and the EQ name on Home.
 function drawEqBits() {
   const v = eqValues(), g = v.g.slice();
@@ -1556,12 +1603,12 @@ function drawEqBits() {
 }
 
 /* ---------- views ---------- */
-let view = 'home', lastView = 'home', openPl = null;
+let view = 'home', lastView = 'home', openPl = null, plFrom = '';      // plFrom: the tab a playlist was opened from, back goes there
 const scrolls = {};
 const VIEWS = {home: ['vHome', 'navHome'], search: ['vSearch', 'navSearch'], lib: ['vLib', 'navLib'], eq: ['vEq', 'navEq']};
 function showView(v) {
-  if (v !== view) { keepScroll(); if (v === 'eq') lastView = view; view = v; showTab(); }
-  else if (pageNow()) { PILE[v] = []; if (v === 'lib') openPl = null; showTab(); }      // the tab you're on: back to its start
+  if (v !== view) { MOVE?.(); keepScroll(); if (v === 'eq') lastView = view; view = v; showTab(); }
+  else if (pageNow()) { const go = moveFrom(); PILE[v] = []; if (v === 'lib') openPl = null; showTab(); go(-1); }      // the tab you're on: back to its start
   else { window.scrollTo({top: 0, behavior: 'smooth'}); onScroll(); }
 }
 function onScroll() {
@@ -1575,7 +1622,7 @@ function onScroll() {
 addEventListener('scroll', onScroll, {passive: true});
 $('navHome').addEventListener('click', () => showView('home'));
 $('navSearch').addEventListener('click', () => { const again = view === 'search' && !pageNow(); showView('search'); if (again) $('q').focus(); });
-$('navLib').addEventListener('click', () => { if (view === 'lib' && openPl && !pageNow()) showPl(null); else showView('lib'); });
+$('navLib').addEventListener('click', () => { plFrom = ''; if (view === 'lib' && openPl && !pageNow()) showPl(null); else showView('lib'); });
 $('navEq').addEventListener('click', () => showView('eq'));
 $('eqChip').addEventListener('click', () => showView('eq'));
 $('back').addEventListener('click', () => showView(lastView));
@@ -1594,15 +1641,17 @@ function soundPrint(chans, rate = 44100) {
   for (let i = 0; i < H; i++) { cos[i] = Math.cos(2 * Math.PI * i / N); sin[i] = -Math.sin(2 * Math.PI * i / N); }
   for (let b = 0; b <= 33; b++) edge.push(Math.round(300 * Math.pow(2000 / 300, b / 33) * N / FP.rate));
   const count = Math.max(0, Math.floor((len - N) / FP.hop) + 1), re = new Float32Array(N), im = new Float32Array(N), E = [], out = new Uint32Array(Math.max(0, count - 2));
-  let loud = 0;
-  for (let f = 0; f < count; f++) {
-    for (let i = 0, at = f * FP.hop; i < N; i++) { re[rev[i]] = x[at + i] * win[i]; im[i] = 0; }
+  // Two moments at once: one is the real part, the next the imaginary part of the same transform, and they come apart again after it.
+  const seen = e => { E.push(e); const f = E.length - 1; if (f > 1) { const o = E[f - 2]; let w = 0; for (let b = 0; b < 32; b++) if (e[b] - e[b + 1] > o[b] - o[b + 1]) w |= 1 << b; out[f - 2] = w >>> 0; E[f - 2] = null; } };
+  for (let f = 0; f < count; f += 2) {
+    const two = f + 1 < count, at = f * FP.hop, bt = at + FP.hop;
+    for (let i = 0; i < N; i++) { const r = rev[i]; re[r] = x[at + i] * win[i]; im[r] = two ? x[bt + i] * win[i] : 0; }
     for (let size = 2; size <= N; size *= 2) for (let half = size / 2, st = N / size, a = 0; a < N; a += size) for (let j = 0, k = 0; j < half; j++, k += st) {
       const p = a + j, q = p + half, r = re[q] * cos[k] - im[q] * sin[k], m = re[q] * sin[k] + im[q] * cos[k]; re[q] = re[p] - r; im[q] = im[p] - m; re[p] += r; im[p] += m;
     }
-    const e = new Float32Array(33); for (let b = 0; b < 33; b++) for (let i = edge[b]; i < edge[b + 1]; i++) e[b] += re[i] * re[i] + im[i] * im[i];
-    E.push(e);
-    if (f > 1) { const o = E[f - 2]; let w = 0; for (let b = 0; b < 32; b++) if (e[b] - e[b + 1] > o[b] - o[b + 1]) w |= 1 << b; out[f - 2] = w >>> 0; E[f - 2] = null; }
+    const e = new Float32Array(33), g = new Float32Array(33);
+    for (let b = 0; b < 33; b++) for (let i = edge[b]; i < edge[b + 1]; i++) { const h = N - i, a = re[i] + re[h], c = im[i] - im[h], u = im[i] + im[h], v = re[h] - re[i]; e[b] += (a * a + c * c) / 4; g[b] += (u * u + v * v) / 4; }
+    seen(e); if (two) seen(g);
   }
   return out;
 }
@@ -1615,56 +1664,94 @@ function printDiff(a, b, from = 0, secs = 10) {
 }
 
 /* ---------- the same recording, at another speed ---------- */
-// Some uploads are the real song a little or a lot faster or slower (its notes higher or lower by the same share, so it isn't
-// found). standIn compares them at normal speed only. Here: one speed k for the whole upload, found near the length ratio, by playing the official
-// preview k times as fast and matching it at two places in the upload. Then finish() plays it back at the original speed.
-const SPEED_LIMIT = .27;                                                              // how different each of the two places may be
-const breathe = () => document.hidden ? null : new Promise(r => setTimeout(r));
+// Some uploads are the real song a little or a lot faster or slower (its notes higher or lower by the same share). clip.js
+// finds out how much, and finish() plays them back at the original speed.
 // A wave (44.1 kHz, one channel) played k times as fast: sample i of the result is sample i * k of the wave.
 function faster(x, k) { const n = Math.max(0, Math.floor((x.length - 1) / k)), o = new Float32Array(n); for (let i = 0; i < n; i++) { const p = i * k, j = p | 0; o[i] = x[j] + ((x[j + 1] ?? x[j]) - x[j]) * (p - j); } return o; }
-const speedPrint = (wave, k) => soundPrint([faster(wave, k)]);
-// Which speed fits. guess: the speed the lengths say (official length / upload length): a copy that is only sped up or slowed
-// down is exactly that long. spots: [{i, t, print}], the pieces of the upload (t: where it starts, in seconds). more(y): the piece beside y.
-// Gives {k, at, t, y} for the best one, or null. at and t: see printDiff and standIn.
-async function speedFit(wave, spots, more, guess, wide, until = Infinity) {
-  let best = {off: 1};
-  guess = Math.round(guess * 200) / 200;
-  for (const j of wide ? [3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8] : [0, 1, -1, 2, -2]) {        // about 1% either side, in steps of .5%. wide: up to 4%, as some are cut a little shorter, too
-    if (best.off < .3 || Date.now() > until) break;
-    const k = guess + j * .005, b = (wave.prints ||= new Map()).get(k.toFixed(3)) || speedPrint(wave, k); wave.prints.set(k.toFixed(3), b);
-    for (const y of spots) { const d = printDiff(y.print, b, 1, 7); if (d.off < best.off) best = {...d, k, y}; }
-    await breathe();
-  }
-  if (!best.y || best.off > .4) return null;
-  const near = (y, k) => ({...printDiff(y.print, speedPrint(wave, k), 1, 7), k, y});
-  for (let w = .0025; w > .0005; w /= 2) {                                            // then exactly: halve the step each time
-    const k = best.k;
-    for (const kk of [k * (1 + w), k * (1 - w)]) { const d = near(best.y, kk); if (d.off < best.off) best = d; }
-    await breathe();
-  }
-  if (best.off > SPEED_LIMIT) return null;
-  const e = await more(best.y); if (!e) return null;                                 // the second place: the same speed, in the right place
-  const f = near(e, best.k);
-  if (f.off > SPEED_LIMIT || Math.abs(f.at - best.at - e.t + best.y.t) > .15) return null;
-  return {k: best.k, at: best.at, t: best.y.t, off: best.off, off2: f.off};
-}
-// The upload at another speed (standIn falls back to this). Gives what standIn gives, plus speed; null if it isn't the song.
-async function speedTest(t, x, p, s, wide, until) {
-  const c = x.c ||= {key: t.key, seg: [], stop: s.stop, get dead() { return s.dead; }, n: x.parts.length - 1, starts: [0]}; if (c.starts.length < 2) x.secs.forEach((d, i) => c.starts.push(c.starts[i] + d));
-  if (!c.head) c.head = mp4Head(new Uint8Array(await pull(x.parts[0], c))); c.parts = x.parts.slice(1);
-  const look = async i => ({i, t: c.starts[i], print: await printOf(await mp4File(c.head, await pieces(c, i, i + 1)).arrayBuffer())});
-  const l = [...new Set((p.start ? [0] : [30, 45, 60, 75, 90]).map(t => pieceAt(c, t)))].filter(i => i < c.n);
-  const hit = await speedFit(p.wave, await (x.looks ||= Promise.all(l.map(look))), y => { const i = y.i + 1 < c.n ? y.i + 1 : y.i - 1; return i >= 0 ? look(i) : null; }, p.dur / x.dur, wide, until);
-  if (s.dead) throw new Error('gone');
-  if (!hit || p.start && Math.abs(hit.at - hit.t) > .3) return null;                 // a song from the start: the preview starts at 0:00
-  if (x.dur * hit.k < p.dur * .97) return null;                                       // at that speed the upload is the whole song
-  return {parts: x.parts, secs: x.secs, ext: 'mp4', sc: x.sc, seg: c.seg, speed: hit.k, cut: x.dur * hit.k > p.dur + 4 ? Math.round((p.dur + .4) * 10) / 10 : 0};
-}
 // Decoded sound at another speed: sample j of the result is sample j / k of the upload, so it runs at the original speed.
 function stretch(pcm, k, rate) {
   const n = Math.floor((pcm.length - 1) * k) + 1, out = [];
   for (let c = 0; c < pcm.numberOfChannels; c++) { const x = pcm.getChannelData(c), o = new Float32Array(n); for (let j = 0; j < n; j++) { const p = j / k, i = p | 0; o[j] = x[i] + ((x[i + 1] ?? x[i]) - x[i]) * (p - i); } out.push(o); }
   return {length: n, numberOfChannels: out.length, duration: n / rate, getChannelData: c => out[c]};
+}
+
+/* ---------- the official clip, looked for in an upload ---------- */
+// Prints are made beside the page (in a worker), so nothing on the screen stands still while a song is being checked.
+// ink(wave, k): the print of a wave (44.1 kHz, one channel) played k times as fast.
+const ink = (() => {
+  let ws = null, n = 0; const jobs = new Map(), here = (x, k) => soundPrint([k === 1 ? x : faster(x, k)]);
+  const start = () => { try {
+    const u = URL.createObjectURL(new Blob([`const FP=${JSON.stringify(FP)};${soundPrint};${faster};onmessage=e=>{const{id,x,k}=e.data;const p=soundPrint([k===1?x:faster(x,k)]);postMessage({id,p},[p.buffer])}`], {type: 'text/javascript'}));
+    ws = [0, 1].map(() => { const w = new Worker(u); w.busy = 0; w.onmessage = e => { w.busy--; const j = jobs.get(e.data.id); jobs.delete(e.data.id); j?.ok(e.data.p); };
+      w.onerror = () => { ws = []; for (const j of jobs.values()) j.ok(here(j.x, j.k)); jobs.clear(); }; return w; });
+  } catch { ws = []; } };
+  return (x, k = 1) => {
+    if (!ws) start(); if (!ws.length) return Promise.resolve(here(x, k));
+    return new Promise(ok => { const id = ++n, w = ws[0].busy <= ws[1].busy ? ws[0] : ws[1]; w.busy++; jobs.set(id, {ok, x, k}); w.postMessage({id, x, k}); });
+  };
+})();
+const mono = p => { const w = new Float32Array(p.getChannelData(0)); if (p.numberOfChannels > 1) { const x = p.getChannelData(1); for (let i = 0; i < w.length; i++) w[i] += x[i]; } return w; };
+// An upload, ready to be listened to in pieces.
+const openUp = async (x, t, s) => {
+  const c = x.c ||= {key: t.key, seg: [], stop: s.stop, get dead() { return s.dead; }, n: x.parts.length - 1, starts: [0]}; if (c.starts.length < 2) x.secs.forEach((d, i) => c.starts.push(c.starts[i] + d));
+  c.head ||= mp4Head(new Uint8Array(await pull(x.parts[0], c))); c.parts ||= x.parts.slice(1); return c;
+};
+// Spotify's and Apple's clips are 15 to 30 seconds from anywhere in the song, so half a minute of the upload at a time is searched
+// for it, beginning where the last one had it. p: {wave, dur, rel: where the clip is, as a share of the song, start: it's how the song begins}. Gives {off, at, k} or null.
+// The upload may run at another speed: then the clip is played k times as fast, k near what the two lengths say.
+async function clipFind(x, p, t, s, wide) {
+  const c = await openUp(x, t, s), secs = p.wave.length / 44100, guess = p.dur / x.dur, one = Math.abs(guess - 1) <= .02 || x.dur > p.dur * 1.5 || x.dur > p.dur && !wide && x.dur < p.dur * 1.02;
+  const g = Math.round(guess * 200) / 200, ks = one ? [1] : (wide ? [3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8] : [0, 1, -1, 2, -2]).map(j => g + j * .005);
+  const clip = k => (p.inks ||= new Map()).get(k.toFixed(4)) || (p.inks.set(k.toFixed(4), ink(p.wave, k)), p.inks.get(k.toFixed(4)));
+  const hear = async (a, b) => ink(mono(await decode(await mp4File(c.head, await pieces(c, a, b)).arrayBuffer()))), mid = (p.rel ?? .4) * (one ? p.dur : x.dur) + (p.rel == null ? 0 : secs / 2);
+  const parts = []; for (let i = 0; i < c.n && c.starts[i] < p.dur / (one ? 1 : guess); i += 3) parts.push(i);
+  const far = i => Math.max(0, c.starts[i] - mid, mid - c.starts[Math.min(c.n, i + 3)]); parts.sort((a, b) => far(a) - far(b)); if (p.start) parts.length = Math.min(parts.length, 2);
+  // Songs repeat themselves: the best place of every half minute is remembered, and only a really good one ends the search.
+  let best = {off: 1}; const spots = [];
+  for (let i = 0; i < parts.length && best.off >= .17; i += 2) {
+    await Promise.all(parts.slice(i, i + 2).map(async a => {
+      const q = await ((c.inks ||= {})[a] ||= hear(a, Math.min(c.n, a + 3))); let top = {off: 1};
+      for (const k of ks) { if (top.off < .25) break; const b = await clip(k), len = secs / k; for (const from of len > 15.5 ? [.6, len - 7.6] : [.6, Math.max(.7, len - 7.6)]) { const d = printDiff(b, q, from, 6.5); if (d.off < top.off) top = {off: d.off, at: c.starts[a] + d.at, k}; } }
+      spots.push(top); if (top.off < best.off) best = top;
+    }));
+    if (s.dead) throw new Error('gone');
+  }
+  const tops = spots.filter(o => o.off <= (one ? .36 : .4)).sort((a, b) => a.off - b.off).filter((o, i, l) => l.findIndex(x => Math.abs(x.at - o.at) < .5) === i).slice(0, 3); if (!tops.length) return null;
+  // Now the whole clip at those places. Then exactly how fast it runs, halving the step each time (also "the same speed" can be a little off).
+  best = {off: 1};
+  for (const o of tops) {
+    const a = pieceAt(c, Math.max(0, o.at - 1)), b = pieceAt(c, Math.min(x.dur - .1, o.at + secs / o.k + 1)) + 1, q = await hear(a, b);
+    const whole = async k => { const d = printDiff(await clip(k), q, .4, secs / k - 1); return {off: d.off, at: c.starts[a] + d.at, k}; };
+    let d = await whole(o.k);
+    if (d.off > .15 && d.off < (o.off < .25 ? .47 : .43)) for (let w = one ? .004 : .0025; w > .0003; w /= 2) for (const k of [d.k * (1 + w), d.k * (1 - w)]) { const e = await whole(k); if (e.off < d.off - (one ? .015 : 0)) d = e; }
+    if (d.off < best.off) best = d; if (best.off < .15) break;
+  }
+  if (s.dead) throw new Error('gone');
+  if (best.off < .33 && !p.start) p.rel = best.at / (one ? p.dur : x.dur);
+  return best;
+}
+// The upload that is the song of the clip. Real copies that were squeezed or made louder come out between .2 and .3. Altered ones
+// (other voice, other beat) near .4, other songs near .47. Those up to .27 are only taken when there's no exact one.
+async function clipStand(t, r, s, p) {
+  const NEAR = .27, since = Date.now(), close = [], hits = o => o.off < .22; let oops = null;
+  const test = wide => async x => {
+    const d = await clipFind(x, p, t, s, wide); if (!d || d.off >= NEAR || x.dur * d.k < p.dur * (Math.abs(d.k - 1) < .02 ? .93 : .97)) { if (p.start && twin(x)) { CHANGED.add('sc' + x.sc); markEq(); } return null; }
+    const end = p.dur + (p.start ? Math.max(0, d.at) * d.k : 0);                       // many go on with something else afterwards
+    const o = {off: d.off, hit: {parts: x.parts, secs: x.secs, ext: 'mp4', sc: x.sc, seg: x.c.seg, ...(d.k === 1 ? {} : {speed: d.k}), cut: x.dur * d.k > end + 4 ? Math.round((end + .4) * 10) / 10 : 0}};
+    if (!hits(o)) close.push(o); return hits(o) ? o.hit : null;
+  };
+  const best = () => close.length ? close.sort((a, b) => a.off - b.off)[0].hit : null;
+  // Two at a time, until the clip was found somewhere: from then on a look is quick.
+  const round = async (l, f) => {
+    for (let i = 0, n = 2; i < l.length; i += n, n = p.rel == null ? 2 : 4) {
+      const hit = (await Promise.all(l.slice(i, i + n).map(x => f(x).catch(e => { oops = e; return null; })))).find(Boolean); if (hit) return hit; if (s.dead) throw new Error('gone');
+      if (Date.now() - since > 14000) break;
+    }
+    return null;
+  };
+  const twin = x => Math.abs(x.dur / p.dur - 1) <= .02, twins = r.tries.filter(twin), others = r.tries.filter(x => !twin(x)), paced = [...(r.slow || []), ...others.filter(x => x.dur < p.dur * 1.4 && x.dur > p.dur * .7)];
+  const hit = await round(twins, test(false)) || best() || await round(paced.slice(0, 8), test(false)) || best() || await round(others.filter(x => x.dur >= p.dur * 1.4), test(false)) || best() || await round(paced.slice(0, 4), test(true)) || best();
+  if (hit) return hit; throw oops || new Error('not on SoundCloud');
 }
 
 /* ---------- a song that has no official preview ---------- */
@@ -1717,8 +1804,8 @@ const HP = {s: null, w: null, cur: raw, base: 0, on: false, live: false, wait: f
 let READY = null;                                          // what comes next, finished: {key, s, w}, or the rest of a long mix
 const SONGS = new Map(), PRE = new Map();                  // PRE: addresses of songs that were looked up before the tap
 // Songs only YouTube's own player has. Remembered for a week, so a long playlist isn't looked up again every time.
-const noSound = new Map(jsonArr('eqp-nosound5').filter(x => Array.isArray(x) && Date.now() - x[1] < 6048e5));
-const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; if (MINE.has(t.key) || TRY.has(t.key)) return true; if (SAVED.has(t.key)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound5', [...noSound].slice(-600)); markEq(); return true; };
+const noSound = new Map(jsonArr('eqp-nosound6').filter(x => Array.isArray(x) && Date.now() - x[1] < 6048e5));
+const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; if (MINE.has(t.key) || TRY.has(t.key)) return true; if (SAVED.has(t.key)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound6', [...noSound].slice(-600)); markEq(); return true; };
 // Songs an upload on SoundCloud stands in for, because it was found to sound the same: key -> [the upload, where the song ends in it]
 const REAL = new Map(jsonArr('eqp-real').filter(x => Array.isArray(x) && Array.isArray(x[1])));
 const setReal = (t, x) => { if (MINE.has(t.key) && x?.[0] !== MINE.get(t.key).sc) return; if (x) REAL.set(t.key, x); else REAL.delete(t.key); store.set('eqp-real', [...REAL].slice(-900)); markEq(); };
@@ -1824,20 +1911,19 @@ async function lookUpNow(t, s) {
   if (TRY.has(t.key)) { const r = await svc('resolve', {sc: TRY.get(t.key).sc}); if (!r.parts) throw new Error('not given out'); return r; }          // picked by hand, see pick.js
   const was = REAL.get(t.key);
   if (was) try { const r = await svc('resolve', {sc: was[0]}); if (r.parts) return {...r, cut: was[1], speed: was[2] || 1}; } catch (e) { if (!online() || s.dead) throw e; }
-  const r = await svc('resolve', {yt: t.yt, sc: t.sc, title: t.title, artist: t.artist, dur: t.dur});
+  const r = await svc('resolve', {yt: t.yt, sc: t.sc, sid: /^\w{22}$/.test(t.sid) ? t.sid : undefined, title: t.title, artist: t.artist, dur: t.dur});
   if (r.parts) { if (t.yt && r.from) setReal(t, [r.from, 0]); return r; }          // the artist's own upload
   if (r.dur) LEN.set(t.key, r.dur);
   const x = await standIn(t, r, s);
   setReal(t, x.speed && x.speed !== 1 ? [x.sc, x.cut, x.speed] : [x.sc, x.cut]); return x;
 }
-const printOf = async b => { const p = await decode(b); return soundPrint([p.getChannelData(0), ...(p.numberOfChannels > 1 ? [p.getChannelData(1)] : [])]); };
-// The same, and the sound as one channel (both added up, as soundPrint takes it) for speedFit.
-async function previewOf(b) { const p = await decode(b), c = [p.getChannelData(0), ...(p.numberOfChannels > 1 ? [p.getChannelData(1)] : [])], w = new Float32Array(c[0].length); for (const x of c) for (let i = 0; i < w.length; i++) w[i] += x[i]; return {print: soundPrint(c), wave: w}; }
-// The official preview: SoundCloud's own (how the song starts), or else Apple's (from somewhere in the song).
+// The official preview: Spotify's for a song that was imported from there (it's exactly that one), SoundCloud's own (how the
+// song starts), or else Apple's. The first and the last are from somewhere in the song.
 async function preview(r, s) {
-  if (r.ref) try { return {start: true, dur: r.dur, ...await previewOf(await pull(r.ref, s))}; } catch (e) { if (s.dead) throw e; }
+  if (r.clip) try { return {dur: r.dur, wave: mono(await decode(await pull(r.clip, s)))}; } catch (e) { if (s.dead) throw e; }
+  if (r.ref) try { return {start: true, rel: 0, dur: r.dur, wave: mono(await decode(await pull(r.ref, s)))}; } catch (e) { if (s.dead) throw e; }
   const hit = await appleHit(r, r.artist + ' ' + r.title, s) || await appleHit(r, r.title, s);     // the title alone: the artist's name can be written differently
-  return hit ? {dur: hit.trackTimeMillis / 1000, ...await previewOf(await pull(hit.previewUrl, s))} : null;
+  return hit ? {clip: true, dur: hit.trackTimeMillis / 1000, wave: mono(await decode(await pull(hit.previewUrl, s)))} : null;
 }
 // An iPhone that asks for "media=music" is sent to the Music app instead of getting an answer, so that isn't asked for.
 // Apple also turns people away who ask a lot: then our own host asks, and after that the phone once more.
@@ -1848,48 +1934,16 @@ async function appleHit(r, term, s) {
   if (!Array.isArray(l)) throw new Error('no preview now');
   const by = [r.artist, ...(r.artists || [])].map(flat).filter(Boolean), name = x => flat(String(x).replace(/\s*[(\[](feat|ft|with|from)\b[^)\]]*[)\]]/gi, ''));
   l = l.filter(x => x.previewUrl && by.some(b => (' ' + flat(x.artistName) + ' ').includes(' ' + b + ' ')));
-  return l.find(x => name(x.trackName) === name(r.title)) || l.find(x => name(x.trackName).startsWith(name(r.title) + ' ') && !ALTERED.test(x.trackName)) || null;
+  // A remix with a guest or a short cut can have the same name: the one that's about as long as the song comes first.
+  const off = x => r.dur > 30 ? Math.abs(x.trackTimeMillis / 1000 - r.dur) : 0, best = f => l.filter(f).sort((x, y) => Math.max(8, off(x)) - Math.max(8, off(y)))[0];
+  return best(x => name(x.trackName) === name(r.title)) || best(x => name(x.trackName).startsWith(name(r.title) + ' ') && !ALTERED.test(x.trackName)) || null;
 }
 async function standIn(t, r, s) {
   const none = () => new Error('not on SoundCloud'); if (!r.tries?.length && !r.same?.length && !r.slow?.length) throw none();
-  let lost = null; r.artists = String(t.artist || '').split(/,| & | x /);          // several artists: the official one can be under any of them
+  let lost = null; r.artists = r.acts || String(t.artist || '').split(/,| & | x /);          // several artists: the official one can be under any of them
   const p = await preview(r, s).catch(e => { if (s.dead) throw e; lost = e; return null; });
   if (!p) { const x = await vote(t, r, s); if (x) return x; throw lost || none(); }        // no preview: do several people's uploads agree?
-  // Real copies that were squeezed or made louder come out between .2 and .3. Altered ones (other voice, other beat) near .4,
-  // other songs near .47. Those up to .27 are only taken when there's no exact one.
-  const NEAR = .27, close = []; let oops = null;
-  const test = async x => {
-    if (p.dur && x.dur < p.dur * .93) return null;
-    const c = {key: t.key, seg: [], stop: s.stop, get dead() { return s.dead; }, n: x.parts.length - 1, starts: [0]}; x.secs.forEach((d, i) => c.starts.push(c.starts[i] + d));
-    c.head = mp4Head(new Uint8Array(await pull(x.parts[0], c))); c.parts = x.parts.slice(1);
-    const part = async (a, b) => printOf(await mp4File(c.head, await pieces(c, a, Math.min(c.n, b))).arrayBuffer()), same = d => d.off < NEAR;            // an exact copy stays below .22
-    let at = 0, off = 0;
-    if (p.start) {                                       // the first 20 seconds, and if they fit, the next 10 too
-      const d = printDiff(p.print, await part(0, 2), 3, 10); if (!same(d)) { CHANGED.add('sc' + x.sc); markEq(); return null; }
-      const e = printDiff(p.print, await part(0, 4), 16, 10); if (!same(e) || Math.abs(d.at - e.at) > .15) return null;
-      at = Math.max(0, d.at); off = Math.max(d.off, e.off);
-    } else {                                             // every second piece from 0:30 on: one of them has to be in the preview, and the one beside it too
-      const l = [30, 50, 70, 90].map(t => pieceAt(c, t)).filter((i, n, l) => l.indexOf(i) === n && i + 1 < c.n), look = i => part(i, i + 1).then(q => ({i, ...printDiff(q, p.print, 1, 7)}));
-      const d = (await Promise.all(l.map(look))).sort((a, b) => a.off - b.off)[0]; if (!d || !same(d)) return null;
-      const e = await look(d.at + 18 < 29 ? d.i + 1 : d.i - 1); if (!same(e) || Math.abs(e.at - d.at - c.starts[e.i] + c.starts[d.i]) > .3) return null;
-      off = Math.max(d.off, e.off);
-    }
-    const end = at + p.dur;
-    const hit = {parts: x.parts, secs: x.secs, ext: 'mp4', sc: x.sc, seg: c.seg, cut: p.dur && x.dur > end + 4 ? Math.round((end + .4) * 10) / 10 : 0};
-    if (off < .22) return hit; close.push({off, hit}); return null;       // many go on with something else afterwards
-  };
-  for (let i = 0; i < r.tries.length; i += 2) {
-    const l = await Promise.all(r.tries.slice(i, i + 2).map(x => test(x).catch(e => { oops = e; return null; }))), hit = l.find(Boolean);
-    if (hit) return hit; if (s.dead) throw new Error('gone');
-  }
-  if (close.length) return close.sort((a, b) => a.off - b.off)[0].hit;
-  const since = Date.now(), odd = r.tries.filter(x => p.dur && x.dur >= p.dur * .73 && x.dur <= p.dur * 1.4 && Math.abs(x.dur / p.dur - 1) > .008);
-  const l = [...(r.slow || []), ...odd.filter(x => !r.slow?.some(y => y.sc === x.sc)).slice(0, 6)];       // or the same song at another speed: first a quick look at each, then closer
-  for (const wide of [false, true]) for (let i = 0; i < l.length; i += 2) {
-    if (Date.now() - since > 9000) break;               // nobody waits longer than that
-    const h = (await Promise.all(l.slice(i, i + 2).map(x => speedTest(t, x, p, s, wide, since + 9000).catch(() => null)))).find(Boolean); if (h) return h; if (s.dead) throw new Error('gone');
-  }
-  throw oops || none();                                  // couldn't be compared: that says nothing about the song
+  return clipStand(t, r, s, p);
 }
 // Fills s with where the song's sound is: saved here, an imported file, or at SoundCloud.
 async function findSong(t, s) {
@@ -2266,7 +2320,7 @@ function hpQuick() {
 const MINE = new Map((store.json('eqp-mine', []) || []).filter(x => Array.isArray(x) && x[1]?.sc)), TRY = new Map(), VERS = new Map(), LEN = new Map();
 const webEq = () => !NATIVE && FULL && !!OAC;
 for (const [k, v] of MINE) { noSound.delete(k); if (REAL.get(k)?.[0] !== v.sc) REAL.set(k, [v.sc, 0]); }
-const saveMine = () => { if (!store.set('eqp-mine', [...MINE])) toast('Couldn’t save: this browser’s storage is full or blocked'); store.set('eqp-nosound5', [...noSound].slice(-600)); };
+const saveMine = () => { if (!store.set('eqp-mine', [...MINE])) toast('Couldn’t save: this browser’s storage is full or blocked'); store.set('eqp-nosound6', [...noSound].slice(-600)); };
 const canPick = t => webEq() && !!t && !t.local && !!(t.yt || MINE.has(t.key) || TRY.has(t.key) || t.key === nowKey && mode === 'yt');
 
 /* -- what there is -- */
@@ -2596,11 +2650,10 @@ function openPage(kind, seed) {
     d = {kind, seed, id: seed.id || '', name: seed.name || '', art: seed.art || '', type: seed.type || '', by: seed.by || '', info: seed.info || '', about: '', byId: seed.byId || '', songs: seed.songs || [], rows: [], total: 0, next: ''};
     DATA.set(k, d); if (DATA.size > 60) DATA.delete(DATA.keys().next().value);
   }
-  keepScroll();
+  const go = moveFrom(); keepScroll();
   const s = PILE[view]; s.push({d, y: 0, shown: 60}); if (s.length > 40) s.shift();
   if (d.state !== 'ok' && d.state !== 'wait') loadPage(d);
-  pushed(); showTab();
-  $('pg').classList.remove('pgin'); void $('pg').offsetWidth; $('pg').classList.add('pgin');
+  pushed(); showTab(); go(1);
 }
 const goArtist = t => openPage('artist', {name: t.artist, yt: t.yt, sc: t.sc});
 // From the player back to what's playing: its playlist, album or artist.
@@ -2797,39 +2850,26 @@ function queueAll(d) {
 /* going back: the button, a swipe from the left edge, and Safari's own back */
 function pushed() { if (!NATIVE) try { history.pushState({eqp: 1}, ''); } catch {} }
 function stepBack() {
-  if (pageNow()) { PILE[view].pop(); showTab(); return true; }
-  if (view === 'lib' && openPl) { showPl(null); return true; }
+  if (pageNow()) { const go = moveFrom(); PILE[view].pop(); showTab(); go(-1); return true; }
+  if (view === 'lib' && openPl) { const to = plFrom; plFrom = ''; showPl(null); if (to) { view = to; showTab(); } return true; }
   return false;
 }
-const goBack = () => { if (!NATIVE && history.state?.eqp) history.back(); else stepBack(); };
+const goBack = () => { if (!NATIVE && history.state?.eqp) { goBack.own = (goBack.own || 0) + 1; history.back(); } else stepBack(); };
 if (!NATIVE) {
   try { if (history.state?.eqp) history.replaceState(null, ''); } catch {}
-  addEventListener('popstate', () => {
-    const top = sheets.filter(s => !s.hidden).pop();
+  addEventListener('popstate', e => {
+    const own = goBack.own > 0; if (own) goBack.own--;
+    if (own || !IOS && !e.hasUAVisualTransition) popped(); else still(popped);                                    // the phone's own swipe has already moved the picture
+  });
+  const popped = () => {
+    const top = topSheet();
     if (top || $('full').classList.contains('open')) { top ? close(top.id) : closeFull(); pushed(); return; }      // what lies on top closes first
     if (!stepBack() && history.state?.eqp) history.back();                                                        // left over from a page that's gone
-  });
+  };
 }
 $('pgBack').addEventListener('click', goBack);
 // In the app a thin strip along the left edge catches the swipe, so scrolling stays the phone's own business.
 const canBack = () => !!pageNow() || view === 'lib' && !!openPl;
-{
-  let g = null; const s = $('edge');
-  s.addEventListener('touchstart', e => { const t = e.touches[0]; g = e.touches.length === 1 && canBack() ? {x: t.clientX, y: t.clientY, t: Date.now(), dx: 0, el: pageNow() ? $('vPage') : $('plView')} : null; }, {passive: true});
-  s.addEventListener('touchmove', e => {
-    if (!g) return;
-    const t = e.touches[0], dx = t.clientX - g.x, dy = Math.abs(t.clientY - g.y);
-    if (!g.on) { if (dy > 12 && dy > dx) { g = null; return; } if (dx < 8) return; g.on = true; }
-    if (e.cancelable) e.preventDefault();          // it's ours: no scrolling, and the next tap counts right away
-    g.dx = Math.max(0, dx); g.el.style.transform = `translateX(${g.dx}px)`; g.el.style.opacity = 1 - g.dx / innerWidth * .5;
-  }, {passive: false});
-  const end = () => {
-    if (!g) return; const {on, dx, t, el} = g; g = null; if (!on) return;
-    el.style.transform = el.style.opacity = '';
-    if (dx > innerWidth * .33 || dx > 50 && dx / (Date.now() - t) > .4) goBack();
-  };
-  s.addEventListener('touchend', end, {passive: true}); s.addEventListener('touchcancel', end, {passive: true});
-}
 
 /* ---------- the same on the website, and in the app when YouTube turns it down: open servers that show what YouTube has ---------- */
 const brief = n => { const [d, u] = n >= 999.5e6 ? [1e9, 'B'] : n >= 999.5e3 ? [1e6, 'M'] : n >= 1e3 ? [1e3, 'K'] : [1, ''], x = n / d; return x.toFixed(d >= 1e6 && x < 9.95 ? 1 : 0).replace(/\.0$/, '') + u; };
@@ -2934,6 +2974,432 @@ function otherTab() {
 if (!NATIVE) {
   addEventListener('storage', e => { if (e.key === 'eqp-lib') otherTab(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { otherTab(); syncKeep(); } });
+}
+
+/* ---------- how the app moves and answers to a finger ---------- */
+// Only transform and opacity move, so the phone's graphics chip does it and nothing is laid out again on the way.
+const CALM = matchMedia('(prefers-reduced-motion:reduce)'), EASE = 'cubic-bezier(.32,.72,0,1)';
+const px = (x, y = 0) => ({transform: `translate3d(${x}px,${y}px,0)`}), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const still = f => { const was = still.on; still.on = true; try { return f(); } finally { still.on = was; } };      // the same change without the movement
+// Where something is on the screen at this moment, also halfway through a movement.
+const shown = el => { const m = new DOMMatrix(getComputedStyle(el).transform); return {x: m.m41, y: m.m42}; };
+// Moves el from one place to the other. A new movement of the same thing takes over from the one before; end only runs when it got there.
+function glide(el, from, to, ms, end) {
+  const old = el._g; el._g = null;
+  if (still.on || CALM.matches || document.hidden) { old?.cancel(); end?.(); return; }
+  const a = el._g = el.animate([from, to], {duration: ms, easing: EASE, fill: 'both'}); old?.cancel();
+  a.onfinish = () => { if (el._g !== a) return; el._g = null; end?.(); a.cancel(); };
+}
+const halt = el => { const a = el._g; el._g = null; a?.cancel(); };
+
+// One finger on el. o.start(g, e): false when this touch isn't meant for it. o.take(dx, dy, g, e): true = the gesture is ours from here on,
+// false = it never will be, nothing = can't tell yet. Then o.move(dx, dy, g) and o.end(dx, dy, vx, vy, g, cut), always one end per start.
+function pan(el, o) {
+  let g = null;
+  const mine = e => g && [...e.changedTouches].find(t => t.identifier === g.id);
+  const drop = () => { const x = g; g = null; if (x.on) pan.by = null; for (const n of ['touchmove', 'touchend', 'touchcancel']) x.on0.removeEventListener(n, stray); return x; };
+  const stray = e => { if (!el.contains(e.target)) (e.type === 'touchmove' ? move : end)(e); };      // what was touched has been redrawn meanwhile: its events no longer pass through el
+  const speed = (g, e) => { const l = g.l, a = l[0], b = l[l.length - 1]; return l.length > 1 && b[0] > a[0] && e.timeStamp - b[0] < 90 ? [(b[1] - a[1]) / (b[0] - a[0]), (b[2] - a[2]) / (b[0] - a[0])] : [0, 0]; };
+  const move = e => {
+    const t = mine(e); if (!t) return;
+    let dx = t.clientX - g.x, dy = t.clientY - g.y;
+    if (!g.on) {
+      const w = pan.by ? false : o.take(dx, dy, g, e); if (w === false) { drop(); return; } if (!w) return;
+      pan.by = el; g.on = true; g.ox = clamp(dx, -12, 12); g.oy = clamp(dy, -12, 12);
+    }
+    if (e.cancelable) e.preventDefault();
+    g.l.push([e.timeStamp, dx, dy]); while (g.l.length > 2 && e.timeStamp - g.l[0][0] > 90) g.l.shift();
+    g.dx = dx - g.ox; g.dy = dy - g.oy; o.move(g.dx, g.dy, g);
+  };
+  const end = e => {
+    if (!mine(e)) return;
+    const x = drop(); if (!x.on) return o.tap?.(x, e);
+    if (e.cancelable) e.preventDefault();
+    const [vx, vy] = speed(x, e); o.end(x.dx, x.dy, vx, vy, x, e.type === 'touchcancel');
+  };
+  el.addEventListener('touchstart', e => {
+    if (g && e.touches.length === 1) { const x = drop(); if (x.on) o.end(x.dx, x.dy, 0, 0, x, true); else o.tap?.(x, e); }      // its end never came
+    if (g || e.touches.length > 1) return;                      // a second finger changes nothing
+    const t = e.changedTouches[0]; g = {id: t.identifier, x: t.clientX, y: t.clientY, l: [[e.timeStamp, 0, 0]], on: false, on0: e.target, dx: 0, dy: 0};
+    if (o.start(g, e) === false) { g = null; return; }
+    for (const n of ['touchmove', 'touchend', 'touchcancel']) e.target.addEventListener(n, stray, {passive: false});
+  }, {passive: true});
+  el.addEventListener('touchmove', move, {passive: false});
+  el.addEventListener('touchend', end, {passive: false}); el.addEventListener('touchcancel', end, {passive: true});
+}
+
+document.addEventListener('touchstart', e => { if (e.touches.length === 1) pan.by = null; }, {capture: true, passive: true});
+
+/* panels: they come up, follow the finger down, and go the way they came. .hidden changes at once, the picture follows. */
+const isMid = s => s.classList.contains('mid');
+const topSheet = () => sheets.filter(s => !s.hidden).sort((a, b) => (+a.style.zIndex || 12) - (+b.style.zIndex || 12)).pop();
+for (const s of sheets) { s._dim = document.createElement('i'); s._dim.className = 'dim'; s.append(s._dim); }
+function sheetIn(s) {
+  const el = s.firstElementChild, going = s.classList.contains('out'), y = going ? shown(el).y : 0, k = going ? +getComputedStyle(s._dim).opacity : 0;
+  s.style.zIndex = 12 + sheets.filter(x => x !== s && !x.hidden).length; s.classList.remove('out'); s.inert = false;
+  el.style.transform = s._dim.style.opacity = '';
+  if (!isMid(s)) el.classList.toggle('fit', el.scrollHeight <= el.clientHeight + 1);      // nothing to scroll in it: every pull is the panel's
+  if (isMid(s)) glide(el, {opacity: k, transform: 'scale(.93)'}, {opacity: 1, transform: 'none'}, 240);
+  else glide(el, going ? px(0, y) : {transform: 'translate3d(0,100%,0)'}, px(0), 400);
+  glide(s._dim, {opacity: k}, {opacity: 1}, 260);
+}
+function sheetOut(s, v = 0) {
+  const el = s.firstElementChild, y = isMid(s) ? 0 : shown(el).y, k = +getComputedStyle(s._dim).opacity, left = Math.max(1, el.offsetHeight - y), ms = isMid(s) ? 170 : v > .3 ? clamp(left / v * 1.6, 160, 320) : 300;
+  const end = () => { s.classList.remove('out'); s.inert = false; el.style.transform = s._dim.style.opacity = ''; halt(s._dim); };
+  s.classList.add('out'); s.inert = true;
+  if (isMid(s)) glide(el, {opacity: 1, transform: 'none'}, {opacity: 0, transform: 'scale(.96)'}, ms, end);
+  else glide(el, px(0, y), {transform: 'translate3d(0,100%,0)'}, ms, end);
+  if (s.classList.contains('out')) glide(s._dim, {opacity: k}, {opacity: 0}, ms);
+}
+for (const s of sheets) {
+  const el = s.firstElementChild; let y0 = 0;
+  const put = y => { el.style.transform = `translate3d(0,${y}px,0)`; s._dim.style.opacity = clamp(1 - y / el.offsetHeight, 0, 1); };
+  pan(s, {
+    start(g, e) {
+      if (s.hidden || isMid(s) || !el.contains(e.target) || e.target.closest('[data-grip],input,textarea')) return false;
+      g.head = !!e.target.closest('h3') || g.y - el.getBoundingClientRect().top < 22;
+    },
+    take(dx, dy, g, e) {
+      if (s.hidden || !e.cancelable) return false;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 5) return;
+      if (Math.abs(dx) > Math.abs(dy)) return Math.abs(dx) > 12 ? false : undefined;
+      if (!g.head && (dy < 0 || el.scrollTop > 0)) return false;                    // that's scrolling
+      y0 = shown(el).y; halt(el); halt(s._dim); put(y0); return true;               // caught, also while it was still coming up
+    },
+    move(dx, dy, g) { if (!s.hidden) put(Math.max(0, y0 + dy)); },
+    end(dx, dy, vx, vy, g, cut) {
+      if (s.hidden) return;
+      const y = Math.max(0, y0 + dy);
+      if (!cut && (vy > .36 && y > 12 || y > el.offsetHeight * .33 && vy > -.25)) { close(s.id, vy); return; }
+      const k = +s._dim.style.opacity; el.style.transform = s._dim.style.opacity = '';
+      glide(el, px(0, y), px(0), 320); glide(s._dim, {opacity: k}, {opacity: 1}, 260);
+    }
+  });
+}
+
+/* the big player: up out of the small one, down with the finger from anywhere but the slider */
+const inFull = () => $('full').classList.contains('open');
+function fullMove(on, y, ms) {      // y: where it is on the screen now
+  const f = $('full'), o = +getComputedStyle(f).opacity; f.style.transform = f.style.opacity = '';
+  if (on) glide(f, {...px(0, Math.min(y, innerHeight)), opacity: o}, {...px(0), opacity: 1}, ms || 420);
+  else glide(f, {...px(0, y), opacity: o}, {...px(0, innerHeight * 1.02), opacity: 1}, ms || 340);
+}
+{
+  const f = $('full'); let y0 = 0;
+  const swipe = songSwipe($('fArtBox'), () => $('fArt'), t => { const c = document.createElement('span'); c.className = 'cv side'; setCv(c, t); return c; }, () => innerWidth);
+  pan(f, {
+    start(g, e) { if (e.target.closest('#pos,iframe') || !inFull()) return false; g.art = !!e.target.closest('#fArtBox') && !$('fArt').hidden; },
+    take(dx, dy, g) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+      if (g.art && Math.abs(dx) > Math.abs(dy)) return g.side = swipe.start(dx, g);
+      if (dy < Math.abs(dx)) return Math.abs(dx) > 14 || dy < -14 ? false : undefined;
+      y0 = shown(f).y; halt(f); return true;
+    },
+    move(dx, dy, g) { if (g.side) swipe.move(dx); else if (inFull()) f.style.transform = px(0, Math.max(0, y0 + dy)).transform; },
+    end(dx, dy, vx, vy, g, cut) {
+      if (g.side) return swipe.end(dx, vx, cut);
+      if (!inFull()) return;
+      const y = Math.max(0, y0 + dy);
+      if (!cut && (vy > .36 && y > 12 || y > innerHeight * .3 && vy > -.25)) closeFull(vy > .5 ? clamp((innerHeight - y) / vy * 1.6, 170, 340) : 0);
+      else { f.style.transform = ''; glide(f, px(0, y), px(0), 340); }
+    }
+  });
+}
+{
+  const f = $('full'), m = $('mini'); let top = 0;
+  const swipe = songSwipe($('miniTx'), () => $('miniIn'), t => { const c = plain($('miniIn').cloneNode(true)), [a, b] = c.children; b.className = 'a cut'; a.textContent = t.title; b.textContent = t.artist || srcName(t); return c; }, () => $('miniTx').offsetWidth + 16);
+  const put = up => { f.style.transform = px(0, Math.max(0, top - Math.max(0, up))).transform; f.style.opacity = clamp(up / 110, 0, 1); };
+  pan(m, {
+    start() { if (inFull() || f._g) return false; },
+    take(dx, dy, g) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+      if (Math.abs(dx) > Math.abs(dy)) return g.side = swipe.start(dx, g);
+      if (dy > 0) return dy > 14 ? false : undefined;
+      top = m.getBoundingClientRect().top; return true;
+    },
+    move(dx, dy, g) { if (g.side) swipe.move(dx); else if (!inFull()) put(-dy); },
+    end(dx, dy, vx, vy, g, cut) {
+      if (g.side) return swipe.end(dx, vx, cut);
+      if (inFull()) return;
+      const up = Math.max(0, -dy);
+      if (!cut && nowKey && (vy < -.35 && up > 12 || up > innerHeight * .24 && vy < .25)) { openFull(vy < -.5 ? clamp((top - up) / -vy * 1.8, 200, 420) : 0); return; }
+      const y = Math.max(0, top - up), o = clamp(up / 110, 0, 1); f.style.transform = f.style.opacity = '';
+      glide(f, {...px(0, y), opacity: o}, {...px(0, top), opacity: 0}, 260);
+    }
+  });
+  m.addEventListener('click', e => { if (!e.target.closest('button')) openFull(); });
+}
+
+/* sideways on the cover or the small player: the next or the previous song */
+// The song that a swipe brings in. find: there will be one, but which isn't known yet.
+function nearSong(dir) {
+  if (idx < 0 || !queue[idx]) return null;
+  if (dir < 0) return idx > 0 ? {t: queue[idx - 1], i: idx - 1} : null;
+  const n = nextIdx(true);
+  if (radioWeb() && !ownNext && (n < 0 || n > idx && !sure(queue[n]))) return {find: true};
+  return n >= 0 && n !== idx && queue[n] ? {t: queue[n], i: n} : null;
+}
+const plain = c => { for (const e of [c, ...c.querySelectorAll('[id]')]) e.removeAttribute('id'); c.classList.add('side'); c.setAttribute('aria-hidden', 'true'); return c; };      // a copy to look at only
+function songSwipe(box, cur, make, width) {
+  let W = 0, s = {};
+  const load = dir => { if (s.dir === dir) return; s.el?.remove(); const n = nearSong(dir); s = {dir, n, i: idx, el: n?.t ? make(n.t) : null}; if (s.el) { s.el.setAttribute('aria-hidden', 'true'); box.append(s.el); } };
+  const at = dx => s.n?.t ? clamp(dx, -W, W) : Math.sign(dx) * W * .28 * (1 - Math.exp(-Math.abs(dx) / (W * .5)));      // nothing there: it gives a little and holds back
+  const put = x => { cur().style.transform = px(x).transform; if (s.el) s.el.style.transform = px(x + s.dir * W).transform; };
+  const clean = () => { box.querySelectorAll('.side').forEach(e => e.remove()); box.classList.remove('swp'); s = {}; };
+  return {
+    start(dx, g) {
+      if (!nowKey || !NATIVE && g.x < 22) return false;                              // the left edge is the phone's own way back
+      halt(cur()); clean(); cur().style.transform = ''; W = width(); box.classList.add('swp'); load(dx < 0 ? 1 : -1); return true;
+    },
+    move(dx) { load(dx < 0 ? 1 : -1); put(at(dx)); },
+    end(dx, v, cut) {
+      const dir = s.dir, x = at(dx), n = s.n, el = cur(), key = nowKey, i0 = idx, go = !cut && n && s.i === idx && (n.find || queue[n.i] === n.t) && (Math.abs(dx) > W * .36 && v * dir < .15 || v * dir < -.35 && Math.abs(dx) > 14);
+      const old = go && n.t ? plain(el.cloneNode(true)) : null;
+      if (go) songTo(n);
+      el.style.transform = '';
+      if (old && (nowKey !== key || idx !== i0)) {                    // the song has changed: el shows the new one, a copy of the old one leaves
+        s.el?.remove(); box.append(old); const ms = clamp((W - Math.abs(x)) / Math.max(Math.abs(v), .9) * 1.5, 180, 340);
+        glide(old, px(x), px(-dir * W), ms, () => old.remove()); glide(el, px(x + dir * W), px(0), ms, clean);
+      } else { if (s.el) glide(s.el, px(x + dir * W), px(dir * W), 300); glide(el, px(x), px(0), 300, clean); }
+    }
+  };
+}
+// The buttons move the cover too.
+{
+  let was = null;
+  for (const [id, dir] of [['next', 1], ['prev', -1]]) {
+    $(id).addEventListener('click', e => { was = e.isTrusted && inFull() && !$('fArt').hidden && !$('fArtBox').classList.contains('cov') ? {k: nowKey, i: idx, el: plain($('fArt').cloneNode(true)), x: shown($('fArt')).x} : null; }, true);
+    $(id).addEventListener('click', () => {
+      const w = was, el = $('fArt'), W = innerWidth; was = null; if (!w || nowKey === w.k && idx === w.i || $('fArtBox').classList.contains('cov')) return;
+      $('fArtBox').querySelectorAll('.side').forEach(e => e.remove()); w.el.style.transform = ''; $('fArtBox').append(w.el);
+      glide(w.el, px(w.x), px(-dir * W), 380, () => w.el.remove()); glide(el, px(w.x + dir * W), px(0), 380);
+    });
+  }
+}
+function songTo(n) {
+  if (n.find) { $('next').click(); return; }
+  if (restored && !unlocked && !NATIVE) return showOnly(n.i);
+  if (n.i > idx) goNext(n.i); else playIdx(n.i);
+}
+// iOS doesn't let a swipe start the first sound after opening the app, only a tap does. So the song is only shown, ready to play.
+function showOnly(i) { idx = i; nowKey = queue[i].key; ownNext = 0; restored = {t: 0, dur: queue[i].dur || 0}; setNow(queue[i], true); showPos(0, restored.dur); saveLast(); }
+
+/* pages: in from the right, back out to the right, the page below moving along a little */
+let MOVE = null;
+// A copy of what's on the screen now. Of long lists only the part you can see.
+function pageShot() {
+  const sec = document.querySelector('.app>.view:not([hidden])'), y = window.scrollY, H = innerHeight, g = document.createElement('div'), bar = sec.querySelector('.plbar');
+  const long = [...sec.querySelectorAll('ul.list')].filter(u => u.children.length > 24);
+  const cut = u => {
+    const c = u.cloneNode(false), gap = h => { if (h > 0) { const li = document.createElement('li'); li.style.height = h + 'px'; c.append(li); } }, r = u.getBoundingClientRect(); let a = null, b = r.top;
+    for (const li of u.children) { const k = li.getBoundingClientRect(); if (k.bottom < -40) continue; if (k.top > H + 40) break; if (!a) { a = k; gap(k.top - r.top); } b = k.bottom; c.append(li.cloneNode(true)); }
+    gap(r.bottom - b); return c;
+  };
+  const copy = el => { if (long.includes(el)) return cut(el); if (!long.some(u => el.contains(u))) return el.cloneNode(true); const c = el.cloneNode(false); for (const n of el.childNodes) c.append(n.nodeType === 1 ? copy(n) : n.cloneNode()); return c; };
+  g.className = 'gone'; g.inert = true; g.setAttribute('aria-hidden', 'true');
+  g.innerHTML = '<div class="gsc"><div class="app"></div></div>'; const c = copy(sec); g.querySelector('.app').append(c);
+  if (bar) { const k = c.querySelector('.plbar'), css = (a, b) => { const s = getComputedStyle(a); b.style.background = s.backgroundColor; b.style.opacity = s.opacity; b.style.transition = 'none'; }; css(bar, k); bar.querySelectorAll('b,.ib').forEach((e, i) => css(e, k.querySelectorAll('b,.ib')[i])); }
+  if (document.body.classList.contains('scr')) { const s = document.createElement('div'); s.className = 'gbar'; g.append(s); }
+  const side = [...sec.querySelectorAll('.hsc,.chips2')].map(e => e.scrollLeft);
+  g.ready = () => { g.firstElementChild.scrollTop = y; c.querySelectorAll('.hsc,.chips2').forEach((e, i) => { if (side[i]) e.scrollLeft = side[i]; }); };
+  return g;
+}
+// Call it before the page changes, and what it returns after: 1 = a page further, -1 = back. Within one tap the first picture counts.
+function moveFrom() {
+  if (moveFrom.now) return moveFrom.now;
+  MOVE?.();
+  if (still.on || CALM.matches || document.hidden || inFull() || $('full')._g) return () => {};
+  const g = pageShot(), go = dir => { if (moveFrom.now !== go || !dir) return; moveFrom.now = null; slide(g, dir); };
+  moveFrom.now = go; queueMicrotask(() => { if (moveFrom.now === go) moveFrom.now = null; });
+  return go;
+}
+function slide(g, dir, held) {
+  const app = document.querySelector('.app'), dim = document.createElement('div'), W = innerWidth, fwd = dir > 0, ms = fwd ? 420 : 380;
+  dim.className = 'pdim'; document.body.append(g, dim); g.ready();
+  app.classList.add('mv'); app.classList.toggle('up', fwd); g.classList.toggle('up', !fwd);
+  MOVE = () => { MOVE = null; for (const e of [app, g, dim]) halt(e); app.style.transform = ''; g.remove(); dim.remove(); app.classList.remove('mv', 'up'); };
+  if (held) {                 // by the finger: put(x) follows it, go(on) lets go
+    let x = 0; const put = v => { x = v; g.style.transform = px(v).transform; app.style.transform = px((v / W - 1) * W * .3).transform; dim.style.opacity = .5 * (1 - v / W); }; put(0);
+    return {put, go(on, v, end) { const t = on ? clamp((W - x) / Math.max(v, .9) * 1.5, 160, 340) : 280; glide(dim, {opacity: .5 * (1 - x / W)}, {opacity: on ? 0 : .5}, t); glide(g, px(x), px(on ? W : 0), t); glide(app, px((x / W - 1) * W * .3), px(on ? 0 : -W * .3), t, () => { MOVE?.(); end?.(); }); }};
+  }
+  glide(g, px(0), px(fwd ? -W * .3 : W), ms); glide(dim, {opacity: fwd ? 0 : .5}, {opacity: fwd ? .5 : 0}, ms);
+  glide(app, px(fwd ? W : -W * .3), px(0), ms, () => MOVE?.());
+}
+
+// In the app a thin strip along the left edge catches the swipe back (Safari has its own). The page below is really there while the finger moves.
+{
+  let h = null, back = null;
+  pan($('edge'), {
+    start: () => canBack() && !MOVE,
+    take(dx, dy) { const a = Math.abs(dx), b = Math.abs(dy); if (Math.max(a, b) < 8) return; if (b > a || dx < 0) return false;
+      const p = pageNow(), at = [view, openPl, plFrom, window.scrollY], g = pageShot(); keepScroll(); still(stepBack); h = slide(g, -1, true);
+      back = () => still(() => { [view] = at; if (p) { PILE[view].push(p); showTab(); } else { showTab(); showPl(at[1]); plFrom = at[2]; } window.scrollTo(0, at[3]); });
+      return true; },
+    move(dx) { h.put(clamp(dx, 0, innerWidth)); },
+    end(dx, dy, vx, vy, g, cut) { const on = !cut && (dx > innerWidth * .35 && vx > -.2 || vx > .36 && dx > 14); h.go(on, vx, on ? null : back); }
+  });
+}
+
+/* a song row: hold it for its menu, swipe it right to queue it */
+// The song behind a row, asked from the row's own ⋮ button, so every list works the same way.
+function songOf(li) { let r = null; const b = li.querySelector('[data-more]'); if (b) { songMenu.take = (t, o) => { r = {t, o}; }; b.click(); songMenu.take = null; } return r; }
+function heldMenu(el) {
+  const q = el.closest('#queueList') && el.querySelector('[data-j]'), b = el.querySelector?.('[data-more]');
+  if (b) return () => b.click();
+  if (q) return () => songMenu(queue[+q.dataset.j]);
+  if (el.dataset.ri) return () => songMenu(RECENT[+el.dataset.ri]);
+  if (el.dataset.si) return () => songMenu(similar.items[+el.dataset.si]);
+  if (el.closest('#plList') && el.dataset.id && el.dataset.id !== 'liked') return () => plMenu(plById(el.dataset.id));
+  return null;
+}
+let rolled = 0; addEventListener('scroll', () => { rolled = performance.now(); }, {capture: true, passive: true});      // a touch that only stops a moving list is neither a tap nor a hold
+const rolling = () => performance.now() - rolled < 80;
+let quietTill = 0;                                                                   // the click that a hold or a swipe leaves behind isn't a tap
+document.addEventListener('click', e => { if (e.isTrusted && e.timeStamp < quietTill) { e.stopPropagation(); e.preventDefault(); } }, true);
+{
+  let h = null;
+  const off = () => { if (h) { clearTimeout(h.t); h = null; } };
+  document.addEventListener('touchstart', e => {
+    off(); if (e.touches.length > 1 || rolling() || e.target.closest('[data-grip]')) return;
+    const el = e.target.closest('.li,[data-ri],[data-si],#plList [data-id]'); if (!el || e.target.closest('.ib')) return;
+    const t = e.touches[0]; h = {x: t.clientX, y: t.clientY, el, t: setTimeout(() => {
+      const f = h && el.isConnected && !topOver(el) && heldMenu(el); if (!f) return; h.done = true; lit(null); f();
+    }, 430)};
+  }, {passive: true});
+  document.addEventListener('touchmove', e => { const t = e.touches[0]; if (h && !h.done && (Math.abs(t.clientX - h.x) > 8 || Math.abs(t.clientY - h.y) > 8)) off(); }, {passive: true});
+  document.addEventListener('touchend', e => { if (h?.done) { if (e.cancelable) e.preventDefault(); else quietTill = e.timeStamp + 350; } off(); }, {passive: false});
+  document.addEventListener('touchcancel', off, {passive: true});
+}
+// Something has opened over it meanwhile.
+const topOver = el => { const s = topSheet(); return s ? !s.contains(el) : inFull() && !$('full').contains(el); };
+for (const id of ['rLib', 'rList', 'plSongs', 'pg', 'queueList']) {
+  const box = $(id), queueing = id === 'queueList', ARM = 76; let li = null, cue = null;
+  const pull = x => Math.sign(x) * (Math.abs(x) <= 100 ? Math.abs(x) : 100 + (Math.abs(x) - 100) * .25);
+  pan(box, {
+    start(g, e) { g.li = e.target.closest('.li'); if (!g.li || e.target.closest('[data-grip]') || !queueing && (!NATIVE && g.x < 22 || !g.li.querySelector('[data-more]')) || g.li._g) return false; },
+    take(dx, dy, g, e) {
+      const a = Math.abs(dx), b = Math.abs(dy); if (Math.max(a, b) < 9) return;
+      if (b > a * .8 || !e.cancelable || (queueing ? dx > 0 : dx < 0)) return false;
+      li = g.li; li.classList.add('sw'); g.w = li.offsetWidth;
+      if (!queueing) { cue = document.createElement('span'); cue.className = 'cue'; cue.innerHTML = ic('list-end'); li.append(cue); }
+      return true;
+    },
+    move(dx, dy, g) { const x = queueing ? Math.min(0, dx) : pull(Math.max(0, dx)); li.style.transform = px(x).transform; cue?.classList.toggle('on', x >= ARM); },
+    end(dx, dy, vx, vy, g, cut) {
+      const row = li, c = cue, x = queueing ? Math.min(0, dx) : pull(Math.max(0, dx)); li = cue = null; row.style.transform = '';
+      const back = () => glide(row, px(x), px(0), 300, () => { c?.remove(); row.classList.remove('sw'); });
+      if (queueing && !cut && (x < -g.w * .38 && vx < .2 || vx < -.5 && x < -30)) { const j = +row.querySelector('[data-j]').dataset.j, t = queue[j]; glide(row, px(x), px(-g.w), 180, () => { if (queue[j] === t) queueDrop(j); else drawQueue(); }); return; }
+      if (!queueing && !cut && x >= ARM) { const s = songOf(row); c.classList.add('on'); if (s) queueOne(s.t); }
+      back();
+    }
+  });
+}
+function queueOne(t) {
+  if (idx < 0 && !unlocked && !NATIVE) { playCtx = {from: '', name: ''}; queue = [slim(t)]; queueOrig = queue.slice(); showOnly(0); toast('Ready to play'); return; }
+  enqueue(t, false);
+}
+
+/* the queue: another order by its handles, off it with a swipe to the left */
+function queueDrop(i) {
+  const own = i <= idx + ownNext, [x] = queue.splice(i, 1), o = queueOrig ? queueOrig.findIndex(q => q.key === x.key) : -1, li = $('queueList').querySelector(`[data-j="${i}"]`)?.closest('.li'), h = li?.offsetHeight || 0;
+  if (own) ownNext--; if (o >= 0) queueOrig.splice(o, 1);
+  const q = queue; queueChanged();
+  [...$('queueList').querySelectorAll('[data-j]')].filter(b => +b.dataset.j >= i).slice(0, 14).forEach(b => glide(b.closest('.li'), px(0, h), px(0), 260));
+  toast('Removed from queue', 'Undo', () => { if (queue !== q) return; queue.splice(clamp(i, idx + 1, queue.length), 0, x); if (own) ownNext++; if (o >= 0 && queueOrig) queueOrig.splice(o, 0, x); queueChanged(); });
+}
+let QDRAG = null;      // while a song is being moved the list isn't redrawn under the finger
+{
+  const box = $('queueList'), sheet = $('queueSheet').firstElementChild, d = () => QDRAG;
+  const place = () => {
+    const q = d(), dy = q.dy + sheet.scrollTop - q.s0, y = clamp(dy, -q.from * q.h, (q.n - 1 - q.from) * q.h), to = clamp(q.from + Math.round(y / q.h), 0, q.n - 1);
+    q.y = y; q.li.style.transform = px(0, y).transform + ' scale(1.02)';
+    if (to !== q.to) { q.to = to; q.lis.forEach((l, i) => { if (l !== q.li) l.style.transform = i > q.from && i <= to ? `translateY(${-q.h}px)` : i < q.from && i >= to ? `translateY(${q.h}px)` : ''; }); }
+  };
+  const roll = () => {        // near the top or the bottom the list moves along
+    const q = d(); if (!q || q.over) return;
+    const r = sheet.getBoundingClientRect(), y = q.y0 + q.dy, v = y < r.top + 110 ? (y - r.top - 110) / 9 : y > r.bottom - 90 ? (y - r.bottom + 90) / 9 : 0;
+    if (v) { const was = sheet.scrollTop; sheet.scrollTop += clamp(v, -11, 11); if (sheet.scrollTop !== was) place(); }
+    requestAnimationFrame(roll);
+  };
+  const done = () => {
+    const q = d(); QDRAG = null; const x = q.items[q.from], rest = q.items.filter((_, i) => i !== q.from), before = q.to > 0 ? rest[q.to - 1] : null, i = queue.indexOf(x);
+    if (q.to !== q.from && i > idx) {
+      queue.splice(i, 1); const k = before ? queue.indexOf(before) : idx, at = k >= idx ? k + 1 : idx + 1; queue.splice(at, 0, x);
+      ownNext = Math.max(Math.min(ownNext, queue.length - 1 - idx), at - idx);        // up to there it's the order someone chose: similar songs don't get in between
+      if (!PP.shuffle) queueOrig = queue.slice();
+      queueChanged();
+    } else drawQueue();
+  };
+  pan(box, {
+    start(g, e) {
+      const b = e.target.closest('[data-grip]'); if (!b || QDRAG) return false;
+      const li = b.closest('.li'), lis = [...box.querySelectorAll('.li')]; QDRAG = {li, lis, n: lis.length, from: lis.indexOf(li), to: lis.indexOf(li), items: queue.slice(idx + 1, idx + 51), h: li.offsetHeight, y0: g.y, dy: 0, y: 0, s0: sheet.scrollTop};
+      box.classList.add('moving'); li.classList.add('lift'); requestAnimationFrame(roll);
+    },
+    take: () => true, move(dx, dy, g) { d().dy = dy + g.oy; place(); },
+    tap() { box.classList.remove('moving'); d().over = true; done(); },
+    end() { const q = d(); q.over = true; glide(q.li, px(0, q.y), px(0, (q.to - q.from) * q.h), 180, () => { box.classList.remove('moving'); done(); }); if (QDRAG === q) q.li.style.transform = ''; }
+  });
+}
+
+/* the answer to a touch: at once for buttons, after a moment for what can also be the start of a scroll, gone as soon as it is one */
+let litEl = null, litAt = 0, litT = 0;
+function lit(el) { clearTimeout(litT); if (litEl && litEl !== el) litEl.classList.remove('pr'); litEl = el; if (el) { el.classList.add('pr'); litAt = performance.now(); } }
+{
+  let s = null; const HOT = '.press,.row,.pl,.act,.rq,.nav button,.pre,.ib,.btn,.chips2 button,.slots button,.sech button,.card,.tile,.link';
+  document.addEventListener('touchstart', e => {
+    if (e.touches.length > 1) { s = null; lit(null); return; }
+    const el = e.target.closest(HOT), loose = el && !el.closest('.dock,.full,.plbar,.hh,.eqh,.mid,h3'); lit(null); s = null; if (!el || loose && rolling()) return;
+    const t = e.touches[0]; s = {el, x: t.clientX, y: t.clientY}; if (!loose) lit(el); else litT = setTimeout(() => s && lit(el), 55);
+  }, {passive: true});
+  document.addEventListener('touchmove', e => { const t = e.touches[0]; if (s && (Math.abs(t.clientX - s.x) > 9 || Math.abs(t.clientY - s.y) > 9)) { s = null; lit(null); } }, {passive: true});
+  document.addEventListener('touchend', () => { if (!s) return; const el = s.el; s = null; if (litEl !== el) lit(el); clearTimeout(litT); litT = setTimeout(() => lit(null), Math.max(30, 110 - performance.now() + litAt)); }, {passive: true});
+  document.addEventListener('touchcancel', () => { s = null; lit(null); }, {passive: true});
+}
+// An app isn't pinched, and its pictures and links can't be pulled out.
+for (const n of ['gesturestart', 'dragstart']) document.addEventListener(n, e => { if (!(n === 'gesturestart' && e.target.closest('.yt'))) e.preventDefault(); }, {passive: false});
+
+/* the keyboard: it goes away when the results are scrolled, and the tab bar doesn't climb on top of it */
+{
+  const vv = window.visualViewport, typing = () => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && !/^(range|file|checkbox)$/.test(document.activeElement.type); let tall = innerHeight;
+  const look = () => { if (!typing()) tall = Math.max(innerHeight, vv?.height || 0); document.body.classList.toggle('kb', typing() && !!vv && vv.height * vv.scale < tall - 120); };
+  vv?.addEventListener('resize', look); document.addEventListener('focusout', () => { document.body.classList.remove('kb'); setTimeout(look, 80); }); document.addEventListener('focusin', look);
+  const q = $('q');
+  $('results').addEventListener('touchmove', () => { if (document.activeElement === q) q.blur(); }, {passive: true});
+  $('qCancel').addEventListener('click', () => { q.value = ''; q.blur(); $('qClear').hidden = true; if (PILE.search.length) { PILE.search = []; showTab(); } drawSearchHome(); window.scrollTo(0, 0); });
+}
+
+/* the slider: caught anywhere on it, with the time over the finger; after letting go it stays where it was put */
+let HOLD = null;
+const holdPos = c => { if (!HOLD) return c; if (HOLD.key !== nowKey || performance.now() > HOLD.till || Math.abs(c - HOLD.t) < 2) { HOLD = null; return c; } return HOLD.t; };
+{
+  const r = $('pos'), tip = document.createElement('b'); tip.className = 'stip'; tip.setAttribute('aria-hidden', 'true'); r.parentElement.append(tip); let g = null;
+  const mine = e => g && [...e.changedTouches].find(t => t.identifier === g.id);
+  const put = x => { const f = clamp((x + g.off - g.l) / g.w, 0, 1), v = Math.round(f * 1000); if (v !== +r.value || !seeking) { r.value = v; r.dispatchEvent(new Event('input')); } tip.textContent = $('cur').textContent; tip.style.transform = `translate(${g.l - g.p + f * g.w}px,${g.t}px) translate(-50%,-100%)`; };
+  r.addEventListener('touchstart', e => {
+    if (g && e.touches.length > 1) return; g = null; const t = e.changedTouches[0]; e.preventDefault(); if (!P.dur()) return;
+    const b = r.getBoundingClientRect(), p = r.parentElement.getBoundingClientRect(), w = b.width - 14, th = b.left + 7 + w * r.value / 1000;
+    g = {id: t.identifier, l: b.left + 7, w, p: p.left, t: b.top - p.top + 4, off: Math.abs(t.clientX - th) < 32 ? th - t.clientX : 0}; $('full').classList.add('seek'); put(t.clientX);
+  }, {passive: false});
+  r.addEventListener('touchmove', e => { const t = mine(e); if (t) put(t.clientX); }, {passive: true});
+  const end = e => {
+    if (!mine(e)) return; g = null; $('full').classList.remove('seek');
+    if (e.type === 'touchcancel') { seeking = false; tick(); return; }
+    const other = seeking && seeking !== nowKey; if (!other && P.dur()) HOLD = {key: nowKey, t: r.value / 1000 * P.dur(), till: performance.now() + 4000};
+    r.dispatchEvent(new Event('change'));
+  };
+  r.addEventListener('touchend', end, {passive: true}); r.addEventListener('touchcancel', end, {passive: true});
+}
+
+/* opened again after a while in the background: the tab and the list are still where they were */
+const saveSpot = () => store.set('eqp-spot', {v: view, pl: openPl || '', y: Math.round(window.scrollY), q: lastQ, page: !!pageNow(), at: Date.now()});
+function restoreSpot() {
+  const x = store.json('eqp-spot', null); if (!x || !(Date.now() - x.at < 36e5) || !VIEWS[x.v] || x.v === 'home') return;
+  still(() => {
+    if (x.v === 'search') { view = 'search'; showTab(); if (x.q && online()) doSearch(String(x.q)); return; }
+    if (x.v === 'eq') lastView = 'home'; view = x.v; showTab();
+    if (x.v === 'lib' && x.pl && plById(x.pl)) showPl(x.pl); if (!x.page) window.scrollTo(0, +x.y || 0);
+  });
 }
 
 /* ---------- EQ sliders ---------- */
@@ -3165,9 +3631,9 @@ function drawLib() {
     : `<div class="empty"><b>${p.id === 'liked' ? 'Nothing liked yet' : impHere(p) ? 'Songs show up here as they’re found' : 'This playlist is empty'}</b>${p.id === 'liked' ? 'Tap the heart next to any song to save it here.' : 'Find a song, tap ⋮, then Add to playlist.'}<br><button class="btn press" data-find>Find songs</button></div>`;
 }
 function showPl(id) {
-  if (id && !openPl) { scrolls.libHome = window.scrollY; pushed(); }
-  openPl = id; if (PILE.lib.length) { PILE.lib = []; showTab(); } else drawLib();
-  window.scrollTo(0, id ? 0 : scrolls.libHome || 0); onScroll();
+  const go = moveFrom(), was = openPl; if (id && !openPl) { scrolls.libHome = window.scrollY; pushed(); }
+  openPl = id; plFrom = ''; if (PILE.lib.length) { PILE.lib = []; showTab(); } else drawLib();
+  window.scrollTo(0, id ? 0 : scrolls.libHome || 0); onScroll(); go(id === was ? 0 : id ? 1 : -1);
 }
 function drawPlPlay() {
   const here = openPl && playCtx.pl === openPl && !document.body.classList.contains('paused');
@@ -3199,15 +3665,16 @@ $('plShuffle').addEventListener('click', () => {
   PP.shuffle = true; savePP(); drawModes(); toast('Shuffle on');
   startQueue(p.songs, Math.floor(Math.random() * p.songs.length), plCtx(p));
 });
-$('plMore').addEventListener('click', () => {
-  const p = plById(openPl); if (!p) return;
+$('plMore').addEventListener('click', () => plMenu(plById(openPl)));
+function plMenu(p) {
+  if (!p) return;
   const head = `<div class="song">${cover(p)}<span class="tx"><b class="cut">${esc(p.name)}</b><small>${plural(p.songs.length, 'song')}</small></span></div>`;
   menu(head, p.id === 'local' ? [{icon: 'folder-input', label: 'Import music files', fn: pickImport}] : [
     p.src && (FULL || p.src.id.startsWith('list:')) && !impHere(p) && {icon: 'refresh-cw', label: 'Update from ' + srcOf(p), sub: 'Adds songs that are new there', fn: () => impUpdate(p)},
     {icon: 'pencil', label: 'Rename playlist', fn: () => askName('Rename playlist', p.name, n => { p.name = n; saveLib(); })},
     {icon: 'trash-2', label: 'Delete playlist', bad: true, fn: () => ask('Delete this playlist?', `“${p.name}” and its list of ${plural(p.songs.length, 'song')} will be deleted.`, 'Delete', () => { if (impHere(p)) impStop(); LIB.pls = LIB.pls.filter(x => x !== p); openPl = null; saveLib(); window.scrollTo(0, 0); toast('Playlist deleted'); })}
   ]);
-});
+}
 $('libAdd').addEventListener('click', () => menu('', [
   {icon: 'link', label: 'Import a playlist', sub: 'From a Spotify or SoundCloud link', fn: openLink},
   {icon: 'plus', label: 'New playlist', fn: () => askName('New playlist', '', n => { const p = newPl(n); saveLib(); showPl(p.id); })},
@@ -3496,7 +3963,7 @@ async function loadSimilar() {
   if ($('simBox')) $('simBox').innerHTML = simHtml();
 }
 $('home').addEventListener('click', e => {
-  const pl = e.target.closest('[data-pl]'); if (pl) { showView('lib'); showPl(pl.dataset.pl); return; }
+  const pl = e.target.closest('[data-pl]'); if (pl) { moveFrom(); showView('lib'); showPl(pl.dataset.pl); plFrom = 'home'; return; }
   const ri = e.target.closest('[data-ri]'); if (ri) { pick(RECENT, +ri.dataset.ri, {from: 'Playing from', name: 'Recently played'}); return; }
   const si = e.target.closest('[data-si]'); if (si) { pick(similar.items, +si.dataset.si, {from: 'Playing similar songs', name: similar.title, radio: true}); return; }
   const ar = e.target.closest('[data-ar]'); if (ar) { openCard({...LIB.arts[+ar.dataset.ar], kind: 'artist'}); return; }
@@ -3509,14 +3976,13 @@ $('home').addEventListener('click', e => {
 
 addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  const top = sheets.filter(s => !s.hidden).pop(); if (top) close(top.id); else if ($('full').classList.contains('open')) closeFull(); else goBack();
+  const top = topSheet(); if (top) close(top.id); else if ($('full').classList.contains('open')) closeFull(); else goBack();
 });
 for (const ev of ['online', 'offline']) addEventListener(ev, () => { if (!NATIVE && ev === 'online') syncKeep(); drawKeep(); drawPlCount(); drawImp(); impRun(); if (view === 'home') loadSimilar(); const d = pageNow()?.d; if (d?.state === 'err' && online()) loadPage(d); });
 
 /* ---------- boot ---------- */
 if (NATIVE) {
   document.body.classList.add('native');
-  document.querySelector('meta[name=viewport]').content += ',maximum-scale=1';    // an app doesn't zoom when double-tapped
 }
 drawBands(); drawKnobs(); apply(); drawModes(); drawEqBits(); drawSearchHome();
 if (NATIVE) {
@@ -3528,9 +3994,9 @@ if (NATIVE) {
       const x = store.json('eqp-last'); if (x?.ctx) playCtx = x.ctx;
       setNow(queue[idx], true); window.eqpNative({...s, type: 'state'});
     } else restoreLast();
-    drawHome(); syncKeep(); impResume();
+    drawHome(); restoreSpot(); syncKeep(); impResume();
   });
-} else { restoreLast(); drawHome(); syncKeep(); impResume(); hostUp.then(() => { if (!FULL) probePiped(); }); }
+} else { restoreLast(); drawHome(); restoreSpot(); syncKeep(); impResume(); hostUp.then(() => { if (!FULL) probePiped(); }); }
 function hostChanged() { drawHome(); drawKeep(); syncKeep(); if (!$('setSheet').hidden) drawSettings(); impResume(); }
 
 /* ---------- a new version of the page ---------- */

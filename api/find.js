@@ -45,7 +45,7 @@ function ask(c, a) {
   if (c === 'warm') return {};
   if (c === 'apple') return a.q ? {q: text(a.q, 300)} : null;
   if (c === 'radio') return a.yt ? {yt: word(a.yt)} : {sc: num(a.sc)};
-  if (c === 'resolve') return {yt: word(a.yt) || undefined, sc: num(a.sc) || undefined, title: text(a.title, 300), artist: text(a.artist, 300), dur: num(a.dur), only: true};
+  if (c === 'resolve') return {yt: word(a.yt) || undefined, sc: num(a.sc) || undefined, sid: /^\w{22}$/.test(a.sid) ? a.sid : undefined, title: text(a.title, 300), artist: text(a.artist, 300), dur: num(a.dur), only: true};
   if (c === 'search' && /^(yt|sc|find|artist|list|cards|link|match)$/.test(a.src)) return {src: a.src, at: a.at === 'sc' ? 'sc' : 'yt', kind: /^(artist|album|playlist)$/.test(a.kind) ? a.kind : '', q: text(a.q, 500), id: word(a.id),
     name: text(a.name, 200), yt: word(a.yt), sc: num(a.sc) || '', next: mark(a.next), alt: word(a.alt), params: mark(a.params), title: text(a.title, 300), artist: text(a.artist, 300), dur: num(a.dur)};
   return null;
