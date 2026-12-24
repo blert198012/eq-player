@@ -20,8 +20,17 @@ final class WebTests: XCTestCase {
         let h = safari.frame.height
         return safari.buttons.matching(NSPredicate(format: "label ==[c] %@", label)).allElementsBoundByIndex.last { $0.frame.midY > h - 110 || $0.frame.midY < 70 }
     }
+    /// What can be tapped right now. Read from one description of the screen, because things may be moving.
     private func list(_ what: String) {
-        print("[look] " + what + ": " + safari.buttons.allElementsBoundByIndex.suffix(24).map { "\($0.label.prefix(30)) \(Int($0.frame.midX)),\(Int($0.frame.midY))" }.joined(separator: " | "))
+        let all = safari.debugDescription.split(separator: "\n").filter { $0.contains("label: '") && ($0.contains("Button,") || $0.contains("Cell,")) }
+        print("[look] " + what + ": " + all.suffix(30).map { ($0.components(separatedBy: "label: '").last ?? "").prefix(28) }.joined(separator: " | "))
+    }
+    /// Something to tap in Safari's own menus: never just words, the page has the same ones.
+    private func item(_ label: String) -> XCUIElement { safari.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@ AND elementType != 48", label)).firstMatch }
+    private func wait(_ labels: [String], _ secs: Double) -> XCUIElement? {
+        let end = Date().addingTimeInterval(secs)
+        while Date() < end { for l in labels { let e = item(l); if e.exists && e.isHittable { return e } }; usleep(400_000) }
+        return nil
     }
     private func open(_ url: String) {
         safari.launch()
@@ -66,19 +75,20 @@ final class WebTests: XCTestCase {
     /// Safari's Share > Add to Home Screen, then the same from its icon.
     func test3HomeScreen() {
         forget(); open("http://localhost:8099/")
-        list("Safari's buttons")
-        for l in ["Share", "More", "Page Menu", "Menu"] {
-            guard let b = bar(l) else { continue }
-            b.tap(); sleep(2); shot("add-" + l); list("after " + l)
-            if l != "Share" { let s = safari.buttons.matching(NSPredicate(format: "label ==[c] 'Share'")).firstMatch; if s.waitForExistence(timeout: 3) { s.tap(); sleep(2); shot("add-share2"); list("after Share") } }
-            break
+        guard let menu = bar("Share") ?? bar("More") ?? bar("Page Menu") else { list("no menu"); return XCTFail("no menu in Safari's bar") }
+        let direct = menu.label == "Share"; menu.tap()
+        if !direct { guard let s = wait(["Share"], 10) else { list("no Share"); return XCTFail("no Share") }; s.tap() }
+        guard var add = wait(["Add to Home Screen", "View More", "Edit Actions…"], 40) else { shot("add-none"); list("no share sheet"); return XCTFail("the share sheet didn't open") }
+        shot("add-sheet")
+        for _ in 0..<5 where add.label.lowercased() != "add to home screen" {
+            add.tap(); sleep(2)
+            if let a = wait(["Add to Home Screen"], 6) { add = a; break }
+            safari.swipeUp(); sleep(1)
+            if let a = wait(["Add to Home Screen", "View More", "Edit Actions…"], 4) { add = a }
         }
-        let add = any(safari, "Add to Home Screen")
-        for _ in 0..<4 where !(add.exists && add.isHittable) { safari.swipeUp(); sleep(1) }
-        for l in ["View More", "More"] where !add.exists && any(safari, l).exists { any(safari, l).tap(); sleep(1) }
-        shot("add-list"); if !add.exists { list("no Add to Home Screen") }
-        XCTAssertTrue(add.waitForExistence(timeout: 5), "no Add to Home Screen"); add.tap(); sleep(2); shot("add-sheet")
-        let ok = any(safari, "Add"); if ok.waitForExistence(timeout: 8) { ok.tap() } else { any(home, "Add").tap() }
+        shot("add-list"); list("the share sheet")
+        XCTAssertEqual(add.label.lowercased(), "add to home screen"); add.tap(); sleep(3); shot("add-name"); list("adding it")
+        guard let ok = wait(["Add"], 15) else { return XCTFail("no Add button") }; ok.tap()
         sleep(3); XCUIDevice.shared.press(.home); sleep(2)
         let icon = home.icons["EQ Player"].firstMatch
         for _ in 0..<3 where !(icon.exists && icon.isHittable) { home.swipeLeft(); sleep(1) }

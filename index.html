@@ -1621,18 +1621,23 @@ async function hpSettle() {
     await hpAhead(gone);
   } catch (e) { if (!gone() && (HP.wait || !HP.w)) hpFailed(t, e, HP.at); }
 }
-// Starts b silently and brings it in step with a, which goes on playing. shift: b's time when a is at 0.
-async function inStep(a, b, shift, stop, rounds = 7, near = .012) {
-  const sleep = ms => new Promise(r => setTimeout(r, ms)), off = () => b.currentTime - a.currentTime - shift;
-  b.muted = true; b.playbackRate = 1; b.currentTime = Math.max(0, a.currentTime + shift + .1); await b.play().catch(() => {});
-  for (let i = 0, t = b.currentTime; i < 60 && !stop() && b.currentTime === t; i++) await sleep(50);         // until it's really running
-  await sleep(120);
-  for (let i = 0; i < rounds && !stop() && Math.abs(off()) > near; i++) {
-    const d = off();
-    if (Math.abs(d) > .6) { b.currentTime -= d; await sleep(300); continue; }
-    b.playbackRate = d > 0 ? .5 : 2; await sleep(Math.abs(d) * (d > 0 ? 2000 : 1000)); b.playbackRate = 1; await sleep(80);
+// Starts b silently and brings it in step with a, which goes on playing. shift: b's time when a is at 0. A jump takes a
+// moment, always about the same on one phone: b jumps that far ahead, and LEAD keeps what was right the last time.
+// (Playing a little faster to catch up would be smoother, but iOS falls back again after it.)
+const LEAD = {};
+async function inStep(a, b, shift, stop, rounds = 6, near = .015) {
+  const sleep = ms => new Promise(r => setTimeout(r, ms)), off = () => b.currentTime - a.currentTime - shift, kind = b === fx ? 'live' : 'done';
+  let lead = LEAD[kind] ?? .1, d = 9;
+  b.muted = true; b.playbackRate = 1;
+  for (let i = 0; i < rounds && !stop(); i++) {
+    const t = b.currentTime = Math.max(0, a.currentTime + shift + lead); if (b.paused) await b.play().catch(() => {});
+    for (let n = 0; n < 80 && !stop() && b.currentTime < t + .08; n++) await sleep(20);         // until it's really running
+    d = off(); await sleep(40); d = (d + off()) / 2;
+    if (Math.abs(d) <= near) break;
+    if (Math.abs(d) > 3) return void (b.currentTime = a.currentTime + shift);                     // that clock can't be trusted
+    lead = LEAD[kind] = Math.min(1.5, Math.max(0, lead - d));
   }
-  if (!stop() && Math.abs(off()) > .3) b.currentTime = a.currentTime + shift;        // it didn't work out: a short gap, but the right place
+  if (!stop() && Math.abs(d) > .3) b.currentTime = a.currentTime + shift + lead;
 }
 // Changes from what's playing to w without a gap.
 async function hpSwap(w, gone) {
@@ -1706,7 +1711,7 @@ function hpEq() {
     for (let i = 0; i < 4; i++) { fx.src = HP.fx; if (await new Promise(r => { fx.addEventListener('loadedmetadata', () => r(1), {once: true}); fx.addEventListener('error', () => r(0), {once: true}); setTimeout(r, 1500); })) break; }
     if (HP.go !== my || HP.w !== w || !HP.live) return;
     const a = HP.cur, stop = () => HP.go !== my || HP.w !== w || !HP.live || !HP.on || HP.cur !== a || HP.over === w; if (a === fx) return;
-    live.mute.gain.value = 0; await inStep(a, fx, 0, stop, 3, .04);
+    live.mute.gain.value = 0; await inStep(a, fx, 0, stop, 3, .04);          // soon matters more here
     if (stop()) { fx.pause(); if (HP.go === my) HP.live = false; return; }
     HP.cur = fx; fx.muted = false; live.mute.gain.value = 1; a.pause();
   })().catch(() => { if (HP.go === my && HP.cur !== fx) HP.live = false; });
