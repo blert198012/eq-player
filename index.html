@@ -1624,21 +1624,30 @@ async function hpSettle() {
 // Starts b silently and brings it in step with a, which goes on playing. shift: b's time when a is at 0. A jump takes a
 // moment, always about the same on one phone: b jumps that far ahead, and LEAD keeps what was right the last time.
 // (Playing a little faster to catch up would be smoother, but iOS falls back again after it.)
+// On iOS the live player also stands still once, for about .3 s, soon after it started. That has to be over before it's heard.
 const LEAD = {};
 async function inStep(a, b, shift, stop, rounds = 6, near = .015) {
-  const sleep = ms => new Promise(r => setTimeout(r, ms)), off = () => b.currentTime - a.currentTime - shift, kind = b === fx ? 'live' : 'done';
-  let lead = LEAD[kind] ?? .1, d = 9;
+  const sleep = ms => new Promise(r => setTimeout(r, ms)), off = () => b.currentTime - a.currentTime - shift, isLive = b === fx, kind = isLive ? 'live' : 'done', less = d => Math.min(1.5, Math.max(0, lead - d));
+  let lead = LEAD[isLive ? 'start' : 'done'] ?? .1, d = 9;
   const jump = async play => {                         // and wait until it's really running there
     const t = b.currentTime = Math.max(0, a.currentTime + shift + lead); await play?.();
     for (let n = 0; n < 150 && !stop() && b.currentTime < t + .08; n++) await sleep(20);
+    if (!isLive || !IOS || LEAD.still === false) return;
+    const T = performance.now(), t0 = b.currentTime; let runs = T, last = t0, was = T, lost = 0;
+    while (!stop()) {
+      await sleep(50); const n = performance.now(), x = b.currentTime; if (x - last < (n - was) / 2000) runs = n; last = x; was = n; lost = (n - T) / 1000 - x + t0;
+      if (lost > .1 && n - runs > 150) { LEAD.still = true; return; }
+      if (n - T > 1100) { LEAD.still ??= false; return; }
+    }
   };
-  b.muted = b !== fx; b.playbackRate = 1;             // fx is silent through live.mute: on iOS a player loses its place when it's unmuted
+  b.muted = !isLive; b.playbackRate = 1;             // fx is silent through live.mute: on iOS a player loses its place when it's unmuted
   await jump(() => b.play().catch(() => { b.muted = true; return b.play().catch(() => {}); }));
   for (let i = 0; !stop(); i++) {
     d = off(); await sleep(40); d = (d + off()) / 2;
-    if (Math.abs(d) <= near || i >= rounds) break;
+    const ok = Math.abs(d) <= near; if (isLive && Math.abs(d) < 1.5) { if (!i) LEAD.start = less(d); else if (ok) LEAD.live = lead; }
+    if (ok || i >= rounds) break;
     if (i && Math.abs(d) > 3) return false;                                                          // that clock can't be trusted
-    if (i) lead = LEAD[kind] = Math.min(1.5, Math.max(0, lead - d));                                 // starting takes longer than jumping, so it says nothing about a jump
+    if (i) lead = LEAD[kind] = less(d); else if (isLive) lead = LEAD.live ?? less(d);               // for the others starting takes longer than jumping, so it says nothing about a jump
     await jump();
   }
   return Math.abs(d) < .5;
