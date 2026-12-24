@@ -163,6 +163,9 @@ final class EQPlayerUITests: XCTestCase {
         see(button("Pause"), 60, "the artist's songs play")
         sleep(4)
         shot("12-artist-playing")
+        // The big player opens by itself when YouTube only lets its own player have a song. It would cover the page.
+        let close = button("Close the player")
+        if close.exists { tap(close); sleep(1) }
         app.swipeUp()
         sleep(2)
         shot("13-artist-more")

@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 8 (raise eqp-ver when changing this file so the app picks it up) -->
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 9 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -1047,6 +1047,7 @@ function startAudio(t, url, at) {
 }
 function startYT(t, at = 0) {
   tell('stop');
+  startYT.own = !$('full').classList.contains('open');
   mode = 'yt'; ytSlow = false; setLoading(true); showVideo(true); openFull(); loadYT();
   if (ytEq !== 'on') ytEq = ytEq ? 'waiting' : '';
   ytEqMsg(); ytTaps();
@@ -1054,11 +1055,14 @@ function startYT(t, at = 0) {
   // In the app nothing needs a tap to start. So if YouTube's player hasn't by now, it won't (it may want a sign-in): go on.
   clearTimeout(startYT.n); if (NATIVE) startYT.n = setTimeout(() => {
     const s = yt?.getPlayerState?.();
-    if (mode === 'yt' && nowKey === t.key && !showVid && s !== 1 && s !== 2 && s !== 3) skipSoon('YouTube won’t play this one right now');
+    if (mode === 'yt' && nowKey === t.key && !showVid && s !== 1 && s !== 2 && s !== 3) ytRefused('YouTube won’t play this one right now');
   }, 9000);
   const v = {videoId: t.yt, startSeconds: at};
   if (ytReady) yt.loadVideoById(v); else ytPending = v;
 }
+
+// Goes on to the next song. If the big player only opened for this one, it closes again.
+function ytRefused(msg) { if (NATIVE && startYT.own && !showVid) closeFull(); startYT.own = false; skipSoon(msg); }
 
 /* ---------- queue ---------- */
 // Start a list at song i. From a search in the app, similar songs follow instead of the other results.
@@ -1243,7 +1247,7 @@ window.onYouTubeIframeAPIReady = () => {
         if (e.data === 2) setPlayIcon(false);
         if (e.data === 0) advance();
       },
-      onError: e => { if (mode === 'yt') skipSoon(e.data === 101 || e.data === 150 ? 'YouTube doesn’t allow this one here' : 'Couldn’t play that video'); }
+      onError: e => { if (mode === 'yt') ytRefused(e.data === 101 || e.data === 150 ? 'YouTube doesn’t allow this one here' : 'Couldn’t play that video'); }
     }
   });
 };
