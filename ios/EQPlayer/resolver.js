@@ -1,5 +1,5 @@
 /* eqp-api: 2 */
-/* eqp-ver: 7 */
+/* eqp-ver: 8 */
 // EQ Player network logic for the iPhone app. Runs inside the app's own JavaScript engine
 // (JavaScriptCore), not in the web page, so it is not limited by browser CORS rules and keeps
 // working while the phone is locked. It only finds songs and works out where their audio is;
@@ -14,7 +14,7 @@
 // eqp-ver above: the app picks the new copy up on its next launch, no reinstall needed.
 var EQR = (function () {
   'use strict';
-  var VERSION = 7;
+  var VERSION = 8;
   var log = function (s) { try { nativeLog(String(s)); } catch (e) {} };
 
   function http(o) {
@@ -342,6 +342,7 @@ var EQR = (function () {
     if (map) parts.push(joinUrl(url, map[1]));
     m3u.split(/\r?\n/).forEach(function (l) { l = l.trim(); if (l && l.charAt(0) !== '#') parts.push(joinUrl(url, l)); });
     if (!parts.length) throw new Error('empty playlist');
+    parts.secs = map ? (m3u.match(/#EXTINF:[\d.]+/g) || []).map(function (x) { return +x.slice(8); }) : null;    // how long each piece is, for the web page
     return parts;
   }
   async function resolveSoundCloud(id, want) {
@@ -367,7 +368,7 @@ var EQR = (function () {
         if (!s.url) throw new Error('no url');
         var mp3 = /mpeg/.test(x.format.mime_type);
         var parts = x.format.protocol === 'progressive' ? [s.url] : await hlsParts(s.url);
-        return {parts: parts, headers: {'User-Agent': SC_UA}, ext: mp3 ? 'mp3' : 'mp4', dur: (t.full_duration || t.duration || 0) / 1000, via: 'sc-' + x.preset};
+        return {parts: parts, secs: parts.secs || undefined, headers: {'User-Agent': SC_UA}, ext: mp3 ? 'mp3' : 'mp4', dur: (t.full_duration || t.duration || 0) / 1000, via: 'sc-' + x.preset};
       } catch (e) { errs.push(e.message); }
     }
     throw new Error('SoundCloud audio unavailable' + (errs.length ? ' (' + errs.join('; ') + ')' : ''));
@@ -719,6 +720,7 @@ var EQR = (function () {
   }
   // Where a track's audio is: {parts: [urls, downloaded in order and joined], headers, ext, dur}
   async function resolve(t) {
+    if (t.only) return t.sc ? resolveSoundCloud(t.sc) : onSoundCloud(t);     // for the web page (api/find.js), which can't get YouTube's audio
     if (t.fresh) { visitor = null; goodClient = 0; }  // all clients refused: come back as a new visitor
     if (t.yt && t.away) try { return await onSoundCloud(t); } catch (e) { log(e.message); }      // YouTube's audio servers refused every way of asking
     if (t.yt) return resolveYouTube(t.yt, t.skip, t);    // skip: clients whose audio the app couldn't download

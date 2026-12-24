@@ -1,0 +1,38 @@
+# Uses the website (with api/find.js) on an iPhone simulator: Safari, and opened from the Home Screen.
+name: Test the website on an iPhone
+
+on:
+  push:
+    paths: ['web-test/**', 'api/**', 'sw.js', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: web-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iphone:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true          # GitHub often has no free Mac of one kind; the log says what worked
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare
+        run: |
+          curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp && cd web-test && /tmp/xcodegen/bin/xcodegen generate
+          node --version
+      - name: Use the website
+        run: bash web-test/run.sh
+      - name: Pictures (as text, so they can be read from the log)
+        if: ${{ !cancelled() }}
+        run: |
+          for f in /tmp/webt/*.png; do
+            sips -s format jpeg -s formatOptions 65 --resampleWidth 603 "$f" --out /tmp/s.jpg > /dev/null
+            echo "@@IMG $(basename "$f" .png)"; base64 -b 900 -i /tmp/s.jpg; echo; echo "@@END"
+          done
+          echo "all pictures printed"; sleep 3
