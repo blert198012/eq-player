@@ -274,7 +274,7 @@ var EQR = (function () {
   // For the web page, which can't get YouTube's audio: the song itself if SoundCloud gives it out, or else
   //   {tries: uploads that may be the same song, ref: address of the official 30 second preview or '', dur, title, artist}
   // Names and lengths prove nothing there, so the page compares the sound of the uploads with the preview before it plays one.
-  var CHANGED = /\b(remix|rmx|remake|re ?work|refix|bootleg|mashup|flip|slowed|slow|sped|speed|reverb|nightcore|cover|covers|instrumental|karaoke|acapella|8 ?d|3 ?d|type beat|bass ?boost(ed)?|live|freestyle|parody|parodia|acoustic|piano|guitar|hardstyle|chipmunk|snippet|tribute|reaction|tutorial|mix|medley|vs|vapor ?wave|daycore|chopped|screwed)\b/;
+  var CHANGED = /\b(remix|rmx|remake|re ?work|refix|bootleg|mashup|flip|slowed|slow|sped|speed|reverb|nightcore|cover|covers|instrumental|karaoke|acapella|8 ?d|3 ?d|type beat|bass ?boost(ed)?|live|freestyle|parody|parodia|acoustic|piano|guitar|hardstyle|chipmunk|snippet|tribute|reaction|tutorial|mix|medley|vs|vapor ?wave|daycore|chopped|screwed|c (and )?s|re ?touch(ed)?|play ?along|backing track|re ?arrange(d|ment)?|re ?drum(med)?|reverbed|re ?imagined|version by|remodel|reprod|extended|club|afro ?house|house|techno|drill|jersey|amapiano|dnb|drum and bass|lofi|lo fi|phonk|breakbeat|orchestral|violin|sax|drums?|bass)\b/;
   function scLocked(t) { return scSnipped(t) || t.policy === 'BLOCK' || !scPlain(t).length; }
   async function forPage(t) {
     var self = null;
@@ -295,6 +295,9 @@ var EQR = (function () {
     var all = (await scGet(SC + '/search/tracks?' + qs({q: by + ' ' + title, limit: 50, offset: 0, linked_partitioning: 1}))).collection || [];
     // The title alone too: the artist from YouTube can be a channel name ("EminemMusic") or spelled differently on SoundCloud.
     var alone = await scGet(SC + '/search/tracks?' + qs({q: title, limit: 50, offset: 0, linked_partitioning: 1})).then(function (j) { return j.collection || []; }, function () { return []; });
+    // Labels lock their own. Copies are often named after what was done to them, or are the song over and over.
+    var more = await Promise.all((self ? [] : ['slowed', 'sped up', '1 hour loop']).map(function (w) { return scGet(SC + '/search/tracks?' + qs({q: by + ' ' + title + ' ' + w, limit: 50, offset: 0, linked_partitioning: 1})).then(function (j) { return j.collection || []; }, function () { return []; }); }));
+    alone = alone.concat.apply(alone, more).filter(function (r, i, l) { return l.findIndex(function (x) { return x.id === r.id; }) === i; });
     all = all.concat(alone.filter(function (r) { return !all.some(function (x) { return x.id === r.id; }); }));
     var fits = function (r) {
       var w = words(r.title + ' ' + (r.user || {}).username + ' ' + ((r.publisher_metadata || {}).artist || '')), joined = w.join('');
@@ -321,12 +324,12 @@ var EQR = (function () {
     var near = function (r) { return dur && Math.abs(secs(r) - dur) <= 3 ? 0 : 1; };
     var ranked = all.filter(function (r) { return !scLocked(r) && r !== release && secs(r) >= (dur ? dur * .93 : 60) && secs(r) < 3700; })
       .sort(function (x, y) { return (near(x) - near(y)) || (y.playback_count || 0) / (1 + extra(y)) - (x.playback_count || 0) / (1 + extra(x)); });
-    var picks = ranked.slice(0, 7).concat(ranked.slice(7).filter(function (r) { return dur && secs(r) > dur * 1.5; }).slice(0, 3));
+    var picks = ranked.slice(0, 10).concat(ranked.slice(10).filter(function (r) { return dur && secs(r) > dur * 1.5; }).slice(0, 5));
     // The same song slowed down or sped up, and nothing else done to it: the page plays it back at its real speed if it's the same recording.
     var PACE = /\b(slowed|slow|slower|sped|speed|nightcore)( down| up)?\b/g, paced = !dur ? [] : asIs.filter(function (r) {
       var n = plain(r.title), k = dur / secs(r); PACE.lastIndex = 0;
       return r.kind === 'track' && !scLocked(r) && k > .72 && k < 1.37 && Math.abs(k - 1) > .015 && PACE.test(n) && fits(r) && !changed({title: n.replace(PACE, ' ')});
-    }).sort(function (x, y) { return (y.playback_count || 0) - (x.playback_count || 0); }).slice(0, 3);
+    }).sort(function (x, y) { return (y.playback_count || 0) - (x.playback_count || 0); }).slice(0, 8);
     var usable = async function (l) { return (await Promise.all(l.map(function (r) {
       return resolveSoundCloud(r.id, null, r).then(function (o) { return o.secs && o.ext === 'mp4' ? {sc: r.id, dur: o.dur, parts: o.parts, secs: o.secs} : null; }, function (e) { log('sc ' + r.id + ': ' + e.message); return null; });
     }))).filter(Boolean); };

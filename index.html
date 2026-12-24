@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="97f24997bd6c">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 12 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="87f4ecb41edc">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 13 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -1618,7 +1618,7 @@ function printDiff(a, b, from = 0, secs = 10) {
 // Some uploads are the real song a little or a lot faster or slower (its notes higher or lower by the same share, so it isn't
 // found). standIn compares them at normal speed only. Here: one speed k for the whole upload, found near the length ratio, by playing the official
 // preview k times as fast and matching it at two places in the upload. Then finish() plays it back at the original speed.
-const SPEED_LIMIT = .2;                                                              // how different each of the two places may be
+const SPEED_LIMIT = .27;                                                              // how different each of the two places may be
 const breathe = () => document.hidden ? null : new Promise(r => setTimeout(r));
 // A wave (44.1 kHz, one channel) played k times as fast: sample i of the result is sample i * k of the wave.
 function faster(x, k) { const n = Math.max(0, Math.floor((x.length - 1) / k)), o = new Float32Array(n); for (let i = 0; i < n; i++) { const p = i * k, j = p | 0; o[i] = x[j] + ((x[j + 1] ?? x[j]) - x[j]) * (p - j); } return o; }
@@ -1626,10 +1626,12 @@ const speedPrint = (wave, k) => soundPrint([faster(wave, k)]);
 // Which speed fits. guess: the speed the lengths say (official length / upload length): a copy that is only sped up or slowed
 // down is exactly that long. spots: [{i, t, print}], the pieces of the upload (t: where it starts, in seconds). more(y): the piece beside y.
 // Gives {k, at, t, y} for the best one, or null. at and t: see printDiff and standIn.
-async function speedFit(wave, spots, more, guess) {
+async function speedFit(wave, spots, more, guess, wide, until = Infinity) {
   let best = {off: 1};
-  for (let j = -2; j <= 2; j++) {                                                     // about 1% either side, in steps of .5%
-    const k = guess * (1 + j * .005), b = speedPrint(wave, k);
+  guess = Math.round(guess * 200) / 200;
+  for (const j of wide ? [3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8] : [0, 1, -1, 2, -2]) {        // about 1% either side, in steps of .5%. wide: up to 4%, as some are cut a little shorter, too
+    if (best.off < .3 || Date.now() > until) break;
+    const k = guess + j * .005, b = (wave.prints ||= new Map()).get(k.toFixed(3)) || speedPrint(wave, k); wave.prints.set(k.toFixed(3), b);
     for (const y of spots) { const d = printDiff(y.print, b, 1, 7); if (d.off < best.off) best = {...d, k, y}; }
     await breathe();
   }
@@ -1647,12 +1649,12 @@ async function speedFit(wave, spots, more, guess) {
   return {k: best.k, at: best.at, t: best.y.t, off: best.off, off2: f.off};
 }
 // The upload at another speed (standIn falls back to this). Gives what standIn gives, plus speed; null if it isn't the song.
-async function speedTest(t, x, p, s) {
-  const c = {key: t.key, seg: [], stop: s.stop, get dead() { return s.dead; }, n: x.parts.length - 1, starts: [0]}; x.secs.forEach((d, i) => c.starts.push(c.starts[i] + d));
-  c.head = mp4Head(new Uint8Array(await pull(x.parts[0], c))); c.parts = x.parts.slice(1);
+async function speedTest(t, x, p, s, wide, until) {
+  const c = x.c ||= {key: t.key, seg: [], stop: s.stop, get dead() { return s.dead; }, n: x.parts.length - 1, starts: [0]}; if (c.starts.length < 2) x.secs.forEach((d, i) => c.starts.push(c.starts[i] + d));
+  if (!c.head) c.head = mp4Head(new Uint8Array(await pull(x.parts[0], c))); c.parts = x.parts.slice(1);
   const look = async i => ({i, t: c.starts[i], print: await printOf(await mp4File(c.head, await pieces(c, i, i + 1)).arrayBuffer())});
   const l = [...new Set((p.start ? [0] : [30, 45, 60, 75, 90]).map(t => pieceAt(c, t)))].filter(i => i < c.n);
-  const hit = await speedFit(p.wave, await Promise.all(l.map(look)), y => { const i = y.i + 1 < c.n ? y.i + 1 : y.i - 1; return i >= 0 ? look(i) : null; }, p.dur / x.dur);
+  const hit = await speedFit(p.wave, await (x.looks ||= Promise.all(l.map(look))), y => { const i = y.i + 1 < c.n ? y.i + 1 : y.i - 1; return i >= 0 ? look(i) : null; }, p.dur / x.dur, wide, until);
   if (s.dead) throw new Error('gone');
   if (!hit || p.start && Math.abs(hit.at - hit.t) > .3) return null;                 // a song from the start: the preview starts at 0:00
   if (x.dur * hit.k < p.dur * .97) return null;                                       // at that speed the upload is the whole song
@@ -1715,8 +1717,8 @@ const HP = {s: null, w: null, cur: raw, base: 0, on: false, live: false, wait: f
 let READY = null;                                          // what comes next, finished: {key, s, w}, or the rest of a long mix
 const SONGS = new Map(), PRE = new Map();                  // PRE: addresses of songs that were looked up before the tap
 // Songs only YouTube's own player has. Remembered for a week, so a long playlist isn't looked up again every time.
-const noSound = new Map(jsonArr('eqp-nosound3').filter(x => Array.isArray(x) && Date.now() - x[1] < 6048e5));
-const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; if (MINE.has(t.key) || TRY.has(t.key)) return true; if (SAVED.has(t.key)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound3', [...noSound].slice(-600)); markEq(); return true; };
+const noSound = new Map(jsonArr('eqp-nosound4').filter(x => Array.isArray(x) && Date.now() - x[1] < 6048e5));
+const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; if (MINE.has(t.key) || TRY.has(t.key)) return true; if (SAVED.has(t.key)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound4', [...noSound].slice(-600)); markEq(); return true; };
 // Songs an upload on SoundCloud stands in for, because it was found to sound the same: key -> [the upload, where the song ends in it]
 const REAL = new Map(jsonArr('eqp-real').filter(x => Array.isArray(x) && Array.isArray(x[1])));
 const setReal = (t, x) => { if (MINE.has(t.key) && x?.[0] !== MINE.get(t.key).sc) return; if (x) REAL.set(t.key, x); else REAL.delete(t.key); store.set('eqp-real', [...REAL].slice(-900)); markEq(); };
@@ -1849,34 +1851,39 @@ async function appleHit(r, term, s) {
 async function standIn(t, r, s) {
   const none = () => new Error('not on SoundCloud'); if (!r.tries?.length && !r.same?.length && !r.slow?.length) throw none();
   const p = await preview(r, s); if (!p) { const x = await vote(t, r, s); if (x) return x; throw none(); }
-  let oops = null;
+  // Real copies that were squeezed or made louder come out between .2 and .3. Altered ones (other voice, other beat) near .4,
+  // other songs near .47. Those up to .27 are only taken when there's no exact one.
+  const NEAR = .27, close = []; let oops = null;
   const test = async x => {
     if (p.dur && x.dur < p.dur * .93) return null;
     const c = {key: t.key, seg: [], stop: s.stop, get dead() { return s.dead; }, n: x.parts.length - 1, starts: [0]}; x.secs.forEach((d, i) => c.starts.push(c.starts[i] + d));
     c.head = mp4Head(new Uint8Array(await pull(x.parts[0], c))); c.parts = x.parts.slice(1);
-    const part = async (a, b) => printOf(await mp4File(c.head, await pieces(c, a, Math.min(c.n, b))).arrayBuffer()), same = d => d.off < .22;
-    let at = 0;
+    const part = async (a, b) => printOf(await mp4File(c.head, await pieces(c, a, Math.min(c.n, b))).arrayBuffer()), same = d => d.off < NEAR;            // an exact copy stays below .22
+    let at = 0, off = 0;
     if (p.start) {                                       // the first 20 seconds, and if they fit, the next 10 too
       const d = printDiff(p.print, await part(0, 2), 3, 10); if (!same(d)) { CHANGED.add('sc' + x.sc); markEq(); return null; }
       const e = printDiff(p.print, await part(0, 4), 16, 10); if (!same(e) || Math.abs(d.at - e.at) > .15) return null;
-      at = Math.max(0, d.at);
+      at = Math.max(0, d.at); off = Math.max(d.off, e.off);
     } else {                                             // every second piece from 0:30 on: one of them has to be in the preview, and the one beside it too
       const l = [30, 50, 70, 90].map(t => pieceAt(c, t)).filter((i, n, l) => l.indexOf(i) === n && i + 1 < c.n), look = i => part(i, i + 1).then(q => ({i, ...printDiff(q, p.print, 1, 7)}));
       const d = (await Promise.all(l.map(look))).sort((a, b) => a.off - b.off)[0]; if (!d || !same(d)) return null;
-      const e = await look(d.at + 18 < 29 ? d.i + 1 : d.i - 1); if (!same(e) || Math.abs(e.at - d.at - c.starts[e.i] + c.starts[d.i]) > .15) return null;
+      const e = await look(d.at + 18 < 29 ? d.i + 1 : d.i - 1); if (!same(e) || Math.abs(e.at - d.at - c.starts[e.i] + c.starts[d.i]) > .3) return null;
+      off = Math.max(d.off, e.off);
     }
     const end = at + p.dur;
-    return {parts: x.parts, secs: x.secs, ext: 'mp4', sc: x.sc, seg: c.seg, cut: p.dur && x.dur > end + 4 ? Math.round((end + .4) * 10) / 10 : 0};       // many go on with something else afterwards
+    const hit = {parts: x.parts, secs: x.secs, ext: 'mp4', sc: x.sc, seg: c.seg, cut: p.dur && x.dur > end + 4 ? Math.round((end + .4) * 10) / 10 : 0};
+    if (off < .22) return hit; close.push({off, hit}); return null;       // many go on with something else afterwards
   };
   for (let i = 0; i < r.tries.length; i += 2) {
     const l = await Promise.all(r.tries.slice(i, i + 2).map(x => test(x).catch(e => { oops = e; return null; }))), hit = l.find(Boolean);
     if (hit) return hit; if (s.dead) throw new Error('gone');
   }
+  if (close.length) return close.sort((a, b) => a.off - b.off)[0].hit;
   const since = Date.now(), odd = r.tries.filter(x => p.dur && x.dur >= p.dur * .73 && x.dur <= p.dur * 1.4 && Math.abs(x.dur / p.dur - 1) > .008);
-  for (const x of [...(r.slow || []), ...odd.slice(0, 2)]) {
+  const l = [...(r.slow || []), ...odd.filter(x => !r.slow?.some(y => y.sc === x.sc)).slice(0, 6)];       // or the same song at another speed: first a quick look at each, then closer
+  for (const wide of [false, true]) for (let i = 0; i < l.length; i += 2) {
     if (Date.now() - since > 9000) break;               // nobody waits longer than that
-        // or the same song at another speed
-    const h = await speedTest(t, x, p, s).catch(e => { if (s.dead) throw e; return null; }); if (h) return h; if (s.dead) throw new Error('gone');
+    const h = (await Promise.all(l.slice(i, i + 2).map(x => speedTest(t, x, p, s, wide, since + 9000).catch(() => null)))).find(Boolean); if (h) return h; if (s.dead) throw new Error('gone');
   }
   throw oops || none();                                  // couldn't be compared: that says nothing about the song
 }
