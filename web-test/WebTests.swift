@@ -15,6 +15,14 @@ final class WebTests: XCTestCase {
         return false
     }
     private func any(_ app: XCUIApplication, _ label: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch }
+    /// A button of Safari's own bar. The page has buttons and words with the same names.
+    private func bar(_ label: String) -> XCUIElement? {
+        let h = safari.frame.height
+        return safari.buttons.matching(NSPredicate(format: "label ==[c] %@", label)).allElementsBoundByIndex.last { $0.frame.midY > h - 110 || $0.frame.midY < 70 }
+    }
+    private func list(_ what: String) {
+        print("[look] " + what + ": " + safari.buttons.allElementsBoundByIndex.suffix(24).map { "\($0.label.prefix(30)) \(Int($0.frame.midX)),\(Int($0.frame.midY))" }.joined(separator: " | "))
+    }
     private func open(_ url: String) {
         safari.launch()
         for l in ["Continue", "Not Now", "Close"] where any(safari, l).waitForExistence(timeout: 2) { any(safari, l).tap() }
@@ -58,16 +66,17 @@ final class WebTests: XCTestCase {
     /// Safari's Share > Add to Home Screen, then the same from its icon.
     func test3HomeScreen() {
         forget(); open("http://localhost:8099/")
-        for l in ["Share", "More", "Page Menu"] {
-            let b = any(safari, l); guard b.waitForExistence(timeout: 4) else { continue }
-            b.tap(); sleep(2); shot("add-" + l)
-            if l != "Share", any(safari, "Share").waitForExistence(timeout: 3) { any(safari, "Share").tap(); sleep(2); shot("add-share2") }
+        list("Safari's buttons")
+        for l in ["Share", "More", "Page Menu", "Menu"] {
+            guard let b = bar(l) else { continue }
+            b.tap(); sleep(2); shot("add-" + l); list("after " + l)
+            if l != "Share" { let s = safari.buttons.matching(NSPredicate(format: "label ==[c] 'Share'")).firstMatch; if s.waitForExistence(timeout: 3) { s.tap(); sleep(2); shot("add-share2"); list("after Share") } }
             break
         }
         let add = any(safari, "Add to Home Screen")
         for _ in 0..<4 where !(add.exists && add.isHittable) { safari.swipeUp(); sleep(1) }
         for l in ["View More", "More"] where !add.exists && any(safari, l).exists { any(safari, l).tap(); sleep(1) }
-        shot("add-list")
+        shot("add-list"); if !add.exists { list("no Add to Home Screen") }
         XCTAssertTrue(add.waitForExistence(timeout: 5), "no Add to Home Screen"); add.tap(); sleep(2); shot("add-sheet")
         let ok = any(safari, "Add"); if ok.waitForExistence(timeout: 8) { ok.tap() } else { any(home, "Add").tap() }
         sleep(3); XCUIDevice.shared.press(.home); sleep(2)

@@ -729,7 +729,7 @@ function ensureCtx(force) {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
   ctx = new AC();
   live = chain(ctx, ctx.createMediaElementSource(fx), eqValues());
-  live.out.connect(ctx.destination);
+  live.mute = ctx.createGain(); live.out.connect(live.mute); live.mute.connect(ctx.destination);
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
 
@@ -1001,7 +1001,7 @@ const P = {
   dur() { if (restored) return restored.dur; if (mode === 'native') return NS.dur; if (mode === 'host') return HP.s?.total || queue[idx]?.dur || 0; return mode === 'yt' ? (yt?.getDuration?.() || 0) : el.duration; },
   seek(t) { if (restored) restored.t = t; else if (mode === 'native') { NS.time = t; tell('seek', {t}); } else if (mode === 'host') hpP.seek(t); else if (mode === 'yt') yt?.seekTo?.(t, true); else el.currentTime = t; }
 };
-function stopAll() { if (mode === 'host') { HP.on = false; HP.job++; HP.go = null; } mode = NATIVE ? 'native' : 'audio'; fx.pause(); raw.pause(); raw2.pause(); try { yt?.pauseVideo?.(); } catch {} }
+function stopAll() { if (mode === 'host') { HP.on = false; HP.job++; HP.go = null; } mode = NATIVE ? 'native' : 'audio'; for (const a of [fx, raw, raw2]) if (a !== HP.hush) a.pause(); try { yt?.pauseVideo?.(); } catch {} }
 function setEqNote(html) { $('eqNote').hidden = !html; $('eqNote').innerHTML = html || ''; $('vEq').classList.toggle('yton', !!html); }
 
 // YouTube songs in Safari: the "EQ Player – YouTube EQ" userscript (Userscripts app) runs inside YouTube's
@@ -1063,7 +1063,7 @@ function ytTaps() {
 }
 $('fNote').addEventListener('click', e => { if (e.target.closest('[data-vid]')) { showVid = !showVid; showVideo(mode === 'yt'); ytEqMsg(); } });
 function startAudio(t, url, at) {
-  mode = 'audio'; el = fx;
+  mode = 'audio'; el = fx; fx.muted = false; if (live) live.mute.gain.value = 1;
   showVideo(false); setEqNote(''); note('');
   fx.src = url; fx.dataset.key = t.key; fx.dataset.url = url;
   if (at > 1) fx.addEventListener('loadedmetadata', () => { fx.currentTime = at; }, {once: true});
@@ -1406,9 +1406,11 @@ $('back').addEventListener('click', () => showView(lastView));
 // An iPhone silences live effects (Web Audio) when the screen locks or another app opens, but a plain <audio> element
 // plays on. So a song is downloaded, the EQ is worked into its sound, and the finished sound plays in a plain element.
 // While the EQ is being changed the song runs through the live one (fx) instead, until the new sound is ready.
+// iOS puts a page in the background to sleep as soon as it's silent. So every finished sound goes on in silence for PAD
+// seconds after its end, and the next one starts during that.
 // SoundCloud gives a song in pieces of about 10 seconds. A few of them are finished first, so the song starts soon.
-const RATE = 44100, WIN = 36, QUICK = 4, LONG = 720;       // a mix longer than 12 minutes is finished 36 pieces at a time
-const HP = {s: null, w: null, cur: raw, base: 0, on: false, live: false, wait: false, at: 0, job: 0, t: 0};
+const RATE = 44100, WIN = 36, QUICK = 4, PAD = 10, LONG = 720;       // a mix longer than 12 minutes is finished 36 pieces at a time
+const HP = {s: null, w: null, cur: raw, base: 0, on: false, live: false, wait: false, at: 0, job: 0, t: 0, end: 0, over: null, hush: null};
 let READY = null;                                          // what comes next, finished: {key, s, w}, or the rest of a long mix
 const SONGS = new Map(), PRE = new Map();                  // PRE: addresses of songs that were looked up before the tap
 // Songs only YouTube's own player has. Remembered for a week, so a long playlist isn't looked up again every time.
@@ -1416,16 +1418,16 @@ const noSound = new Map((store.json('eqp-nosound', []) || []).filter(x => Array.
 const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound', [...noSound].slice(-600)); return true; };
 const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 const eqSig = () => JSON.stringify(eqValues());
-const hpTime = () => HP.wait || !HP.w ? HP.at : HP.cur.currentTime + HP.base;
+const hpTime = () => HP.wait || !HP.w ? HP.at : (HP.cur === fx ? fx.currentTime : Math.min(HP.cur.currentTime, HP.w.len)) + HP.base;
 const spare = () => HP.cur === raw ? raw2 : raw;
 
 // On the web a YouTube song has the EQ only when SoundCloud has it too. Knowing that before the tap lets YouTube's player
-// start inside the tap; iOS wants that. Looks at the first few results.
+// start inside the tap; iOS wants that. And a song starts sooner. Looks at the first few results.
 async function lookAhead(items, my) {
   if (NATIVE || !FULL || !OAC) return;
-  for (const t of items.slice(0, 10).filter(t => t.yt && !noSound.has(t.key) && !PRE.has(t.key)).slice(0, 4)) {
+  for (const t of items.slice(0, 10).filter(t => (t.sc || t.yt) && t.full !== false && !noSound.has(t.key) && !PRE.has(t.key)).slice(0, 6)) {
     await new Promise(r => setTimeout(r, 250)); if (my !== searchId || document.hidden) return;
-    try { PRE.set(t.key, {...await svc('resolve', {yt: t.yt, title: t.title, artist: t.artist, dur: t.dur}), on: Date.now()}); if (PRE.size > 40) PRE.delete(PRE.keys().next().value); } catch (e) { isNo(t, e); }
+    try { PRE.set(t.key, {...await svc('resolve', {yt: t.yt, sc: t.sc, title: t.title, artist: t.artist, dur: t.dur}), on: Date.now()}); if (PRE.size > 40) PRE.delete(PRE.keys().next().value); } catch (e) { if (t.yt) isNo(t, e); }
   }
 }
 
@@ -1521,21 +1523,23 @@ const winOf = (s, i) => s.total <= LONG || !s.parts ? [0, s.n] : [i - i % WIN, M
 const decode = b => new Promise((ok, no) => { const p = new OAC(2, 1, RATE).decodeAudioData(b, ok, no); p?.catch?.(no); });
 async function finish(s, from, to, gone) {
   const v = eqValues(), sig = eqSig(), pre = from > 0 ? 1 : 0;           // a piece decodes cleanly only after the one before it
-  let pcm, skip = 0;
-  if (s.parts) { const fr = await pieces(s, from - pre, to); if (gone()) throw new Error('gone'); pcm = await decode(await mp4File(s.head, fr).arrayBuffer()); if (pre) skip = Math.round(fr[0].len * RATE / s.head.rate); }
+  let pcm, skip = 0, lost = 0;
+  if (s.parts) { const fr = await pieces(s, from - pre, to); if (gone()) throw new Error('gone'); const at = x => Math.round(x * RATE / s.head.rate);
+    pcm = await decode(await mp4File(s.head, fr).arrayBuffer()); lost = Math.max(0, at(fr.reduce((a, x) => a + x.len, 0)) - pcm.length);      // Apple's decoder leaves out the first 2112 samples
+    if (lost > 8192) lost = 0; if (pre) skip = at(fr[0].len) - lost; }
   else { pcm = await decode(await s.file()); s.total = pcm.duration; s.starts = [0, s.total]; }
-  const n = pcm.length - skip, out = new Int16Array(22 + n * 2), L = pcm.getChannelData(0), R = pcm.numberOfChannels > 1 ? pcm.getChannelData(1) : L;
+  const zero = pre ? 0 : lost, n = pcm.length - skip, all = zero + n + PAD * RATE, out = new Int16Array(22 + all * 2), L = pcm.getChannelData(0), R = pcm.numberOfChannels > 1 ? pcm.getChannelData(1) : L;
   const h = new DataView(out.buffer), tx = (o, x) => [...x].forEach((c, i) => h.setUint8(o + i, c.charCodeAt(0)));
-  tx(0, 'RIFF'); h.setUint32(4, 36 + n * 4, true); tx(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 2, true); h.setUint32(24, RATE, true); h.setUint32(28, RATE * 4, true); h.setUint16(32, 4, true); h.setUint16(34, 16, true); tx(36, 'data'); h.setUint32(40, n * 4, true);
+  tx(0, 'RIFF'); h.setUint32(4, 36 + all * 4, true); tx(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 2, true); h.setUint32(24, RATE, true); h.setUint32(28, RATE * 4, true); h.setUint16(32, 4, true); h.setUint16(34, 16, true); tx(36, 'data'); h.setUint32(40, all * 4, true);
   for (let o = 0, STEP = RATE * 30; o < n; o += STEP) {                  // half a minute at a time, each with a second of run-up, so a phone's memory is enough
     if (gone()) throw new Error('gone');
     const a = Math.max(0, skip + o - RATE), lead = skip + o - a, len = Math.min(STEP, n - o), c = new OAC(2, lead + len, RATE), b = c.createBuffer(2, lead + len, RATE), src = c.createBufferSource();
     b.copyToChannel(L.subarray(a, a + lead + len), 0); b.copyToChannel(R.subarray(a, a + lead + len), 1); src.buffer = b;
     chain(c, src, v).out.connect(c.destination); src.start();
     const r = await new Promise((ok, no) => { c.oncomplete = e => ok(e.renderedBuffer); const p = c.startRendering(); p?.then?.(ok, no); }), x = r.getChannelData(0), y = r.getChannelData(1);
-    for (let i = 0, k = 22 + o * 2; i < len; i++) { const p = x[lead + i], q = y[lead + i]; out[k++] = p >= 1 ? 32767 : p <= -1 ? -32768 : p * 32767; out[k++] = q >= 1 ? 32767 : q <= -1 ? -32768 : q * 32767; }
+    for (let i = 0, k = 22 + (zero + o) * 2; i < len; i++) { const p = x[lead + i], q = y[lead + i]; out[k++] = p >= 1 ? 32767 : p <= -1 ? -32768 : p * 32767; out[k++] = q >= 1 ? 32767 : q <= -1 ? -32768 : q * 32767; }
   }
-  return {key: s.key, from, to, at: s.starts[from], len: n / RATE, sig, url: URL.createObjectURL(new Blob([out], {type: 'audio/wav'}))};
+  return {key: s.key, from, to, at: s.starts[from], len: (zero + n) / RATE, sig, url: URL.createObjectURL(new Blob([out], {type: 'audio/wav'}))};
 }
 const drop = w => { if (w && w !== HP.w && w !== READY?.w) URL.revokeObjectURL(w.url); };
 
@@ -1576,11 +1580,13 @@ function hpFailed(t, e, at) {
 const put = (d, url) => { d.dataset.url = url; d.tries = 0; d.src = url; };
 // Plays the finished sound w from the time at (in the song).
 function hpUse(w, at) {
-  const d = [raw, raw2].find(a => a.dataset.url === w.url) || (HP.cur === fx ? raw : HP.cur), old = HP.w, pos = Math.max(0, Math.min(at - w.at, w.len - .05));
-  if (d !== HP.cur) HP.cur.pause();
+  const q = HP.hush, d = [raw, raw2].find(a => a.dataset.url === w.url) || (HP.cur === fx ? raw : q === HP.cur ? spare() : HP.cur), old = HP.w, pos = Math.max(0, Math.min(at - w.at, w.len - .05));
+  if (q && q !== d) d.addEventListener('playing', () => { if (HP.hush === q) { HP.hush = null; q.pause(); } }, {once: true}); else HP.hush = null;
+  if (d !== HP.cur && q !== HP.cur) HP.cur.pause();
   HP.cur = d; HP.w = w; HP.base = w.at; HP.wait = false; HP.live = false; d.muted = false; d.playbackRate = 1;
   if (d.dataset.url !== w.url || d.error || d.ended) put(d, w.url);
   if (pos > .05) { HP.wait = true; HP.at = at; const go = () => { if (HP.w !== w) return; d.currentTime = pos; HP.wait = false; }; d.readyState ? go() : d.addEventListener('loadedmetadata', go, {once: true}); } else if (d.currentTime) d.currentTime = 0;
+  HP.over = null; clearTimeout(HP.end);
   if (HP.on) hpPlay(); else { setLoading(false); tick(); }
   if (old !== w) drop(old);
 }
@@ -1588,12 +1594,12 @@ function hpPlay() { HP.on = true; HP.cur.play().catch(e => { if (e.name === 'Not
 const hpP = {
   play() {
     if (HP.live) ensureCtx();
-    if (HP.cur.ended && HP.w) { HP.on = true; return HP.w.from > 0 ? hpP.seek(0) : hpUse(HP.w, 0); }      // it was over: from the front
+    if ((HP.cur.ended || HP.over) && HP.w && HP.over === HP.w) { HP.on = true; return HP.w.from > 0 ? hpP.seek(0) : hpUse(HP.w, 0); }      // it was over: from the front
     if (HP.w && !HP.wait) hpPlay(); else { HP.on = true; setLoading(true); } },
-  pause() { HP.on = false; HP.cur.pause(); setLoading(false); setPlayIcon(false); },
+  pause() { HP.on = false; HP.hush?.pause(); HP.cur.pause(); setLoading(false); setPlayIcon(false); },
   seek(t) {
     const w = HP.w; HP.at = t;
-    if (w && !HP.wait && t >= w.at && t < w.at + w.len) { HP.cur.currentTime = t - w.at; hpPos(); return; }
+    if (w && !HP.wait && t >= w.at && t < w.at + w.len) { HP.over = HP.hush = null; HP.cur.currentTime = t - w.at; hpPos(); return; }
     if (!HP.s) return;
     const job = ++HP.job, gone = () => job !== HP.job, song = queue[idx]; clearTimeout(HP.t);
     HP.cur.pause(); HP.wait = true; HP.live = false; setLoading(HP.on);
@@ -1615,20 +1621,28 @@ async function hpSettle() {
     await hpAhead(gone);
   } catch (e) { if (!gone() && (HP.wait || !HP.w)) hpFailed(t, e, HP.at); }
 }
-// Changes from what's playing to w without a gap: both run for a moment, the new one silent until it's in step.
+// Starts b silently and brings it in step with a, which goes on playing. shift: b's time when a is at 0.
+async function inStep(a, b, shift, stop, rounds = 7, near = .012) {
+  const sleep = ms => new Promise(r => setTimeout(r, ms)), off = () => b.currentTime - a.currentTime - shift;
+  b.muted = true; b.playbackRate = 1; b.currentTime = Math.max(0, a.currentTime + shift + .1); await b.play().catch(() => {});
+  for (let i = 0, t = b.currentTime; i < 60 && !stop() && b.currentTime === t; i++) await sleep(50);         // until it's really running
+  await sleep(120);
+  for (let i = 0; i < rounds && !stop() && Math.abs(off()) > near; i++) {
+    const d = off();
+    if (Math.abs(d) > .6) { b.currentTime -= d; await sleep(300); continue; }
+    b.playbackRate = d > 0 ? .5 : 2; await sleep(Math.abs(d) * (d > 0 ? 2000 : 1000)); b.playbackRate = 1; await sleep(80);
+  }
+  if (!stop() && Math.abs(off()) > .3) b.currentTime = a.currentTime + shift;        // it didn't work out: a short gap, but the right place
+}
+// Changes from what's playing to w without a gap.
 async function hpSwap(w, gone) {
-  const a = HP.cur, b = a === raw ? raw2 : raw, sleep = ms => new Promise(r => setTimeout(r, ms));
-  if (HP.wait || !HP.on || a.paused || a.ended || document.hidden) return hpUse(w, hpTime());
-  const off = () => b.currentTime + w.at - a.currentTime - HP.base, stop = () => gone() || HP.cur !== a || a.paused || document.hidden;
-  b.muted = true; b.playbackRate = 1; put(b, w.url);
+  const a = HP.cur, b = a === raw ? raw2 : raw;
+  if (HP.wait || !HP.on || a.paused || a.ended || HP.over === HP.w || document.hidden) return hpUse(w, hpTime());
+  const stop = () => gone() || HP.cur !== a || a.paused || document.hidden || HP.over === HP.w;
+  b.muted = true; put(b, w.url);
   await new Promise(r => { b.addEventListener('loadedmetadata', r, {once: true}); setTimeout(r, 2500); });
   if (stop() || !b.readyState) return gone() ? drop(w) : hpUse(w, hpTime());
-  b.currentTime = Math.max(0, hpTime() - w.at + .1); await b.play().catch(() => {}); await sleep(120);
-  for (let i = 0; i < 5 && !stop() && Math.abs(off()) > .012; i++) {
-    const d = off();
-    if (Math.abs(d) > .6) { b.currentTime -= d; await sleep(150); continue; }
-    b.playbackRate = d > 0 ? .5 : 2; await sleep(Math.abs(d) * (d > 0 ? 2000 : 1000)); b.playbackRate = 1; await sleep(60);
-  }
+  await inStep(a, b, HP.base - w.at, stop);
   if (gone()) { b.pause(); b.muted = false; return drop(w); }
   if (HP.cur !== a || a.paused || b.paused) { const t = hpTime(); b.pause(); return hpUse(w, t); }
   const old = HP.w; HP.cur = b; HP.base = w.at; HP.w = w; HP.live = false; b.muted = false; a.pause(); drop(old); hpPos();
@@ -1656,7 +1670,8 @@ async function hpAhead(gone) {
 }
 const hpNext = () => PP.repeat === 'one' ? [] : [...queue.slice(idx + 1), ...(PP.repeat === 'all' ? queue.slice(0, idx) : [])].slice(0, 6);
 function hpEnded() {
-  const s = HP.s, w = HP.w; if (!s || !w) return;
+  const s = HP.s, w = HP.w; if (!s || !w || HP.over === w) return;
+  HP.over = w; clearTimeout(HP.end); HP.hush = HP.cur === fx ? null : HP.cur;      // plays its silence until the next one is heard
   if (s.parts && w.to < s.n) {                             // the end of this part, not of the song
     const at = w.at + w.len, r = READY;
     if (r?.s === s && r.w.from === w.to && r.w.sig === eqSig()) { READY = null; hpUse(r.w, at); HP.t = setTimeout(hpSettle, 400); return; }
@@ -1666,8 +1681,14 @@ function hpEnded() {
   }
   // Locked, only songs that are ready can follow. YouTube's own player wouldn't start there.
   if (document.hidden && READY?.key && PP.repeat !== 'one') { const i = queue.findIndex((t, i) => i !== idx && t.key === READY.key); if (i >= 0) return playIdx(i); }
-  if (nextIdx(false) < 0) { HP.on = false; hpPos(); }
+  if (nextIdx(false) < 0) { HP.on = false; HP.cur.pause(); hpPos(); }
   advance();
+}
+// Is the sound over? Only silence comes after that.
+function hpEdge() {
+  const w = HP.w, a = HP.cur; if (mode !== 'host' || !w || HP.wait || a === fx || a.paused || HP.over === w) return;
+  clearTimeout(HP.end); const left = w.len - a.currentTime;
+  if (left <= .02) hpEnded(); else if (left < 2) HP.end = setTimeout(hpEdge, left * 1000);
 }
 // The EQ was changed: hear it live right away, and finish the song again when it stays as it is.
 function hpEq() {
@@ -1684,9 +1705,10 @@ function hpEq() {
     fx.dataset.key = ''; HP.fx = URL.createObjectURL(src);
     for (let i = 0; i < 4; i++) { fx.src = HP.fx; if (await new Promise(r => { fx.addEventListener('loadedmetadata', () => r(1), {once: true}); fx.addEventListener('error', () => r(0), {once: true}); setTimeout(r, 1500); })) break; }
     if (HP.go !== my || HP.w !== w || !HP.live) return;
-    fx.currentTime = HP.cur.currentTime + .05; await fx.play();
-    if (HP.go !== my || HP.w !== w || !HP.live || !HP.on) return fx.pause();
-    const a = HP.cur; if (a !== fx) { HP.cur = fx; a.pause(); }
+    const a = HP.cur, stop = () => HP.go !== my || HP.w !== w || !HP.live || !HP.on || HP.cur !== a || HP.over === w; if (a === fx) return;
+    live.mute.gain.value = 0; await inStep(a, fx, 0, stop, 3, .04);
+    if (stop()) { fx.pause(); if (HP.go === my) HP.live = false; return; }
+    HP.cur = fx; fx.muted = false; live.mute.gain.value = 1; a.pause();
   })().catch(() => { if (HP.go === my && HP.cur !== fx) HP.live = false; });
 }
 
@@ -1731,7 +1753,7 @@ for (const a of [fx, raw, raw2]) {
   a.addEventListener('playing', () => { if (mine()) { setPlayIcon(true); hpPos(); } });
   a.addEventListener('waiting', () => { if (mine() && !a.paused) setLoading(true); });
   a.addEventListener('pause', () => { if (mine() && !a.ended && !HP.wait) { HP.on = false; setPlayIcon(false); hpPos(); } });
-  a.addEventListener('timeupdate', () => { if (mine() && !HP.wait) tick(); });
+  a.addEventListener('timeupdate', () => { if (mine() && !HP.wait) { hpEdge(); if (HP.over !== HP.w) tick(); } });
   a.addEventListener('ended', () => { if (mine()) hpEnded(); });
   a.addEventListener('error', () => { 
     if (mode !== 'host' || a === fx || !/^blob:/.test(a.dataset.url || '')) return;

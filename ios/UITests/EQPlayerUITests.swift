@@ -143,7 +143,8 @@ final class EQPlayerUITests: XCTestCase {
 
     /// YouTube can refuse one song after the other. The app then tries its other ways, goes on to the next song, and
     /// stops after a few. It has to stay usable all along, and play again as soon as songs are to be had.
-    func testRefusedSongs() {
+    /// Tests run in the order of their names, and the first one needs an app that's new. So this one comes last.
+    func testWhenSongsAreRefused() {
         let refuse = "/tmp/eqp-refuse"
         FileManager.default.createFile(atPath: refuse, contents: nil)
         defer { try? FileManager.default.removeItem(atPath: refuse) }

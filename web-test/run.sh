@@ -8,7 +8,7 @@ xcrun simctl bootstatus "$UDID" -b > /dev/null
 part() {      # part NAME [AUTO]: one test, with the page's own report
   echo "=== $1"; : > /tmp/webt/log.txt
   perl -e 'alarm shift; exec @ARGV' "$2" xcodebuild test-without-building -project web-test/WebTest.xcodeproj -scheme WebTest -destination "id=$UDID" -derivedDataPath build-web -parallel-testing-enabled NO "-only-testing:WebTests/WebTests/$1" > "$1.log" 2>&1
-  grep -E "error:|Test Case .*(passed|failed)" "$1.log" | cut -c1-300; echo "--- the page says:"; cut -c1-300 /tmp/webt/log.txt
+  grep -E "error:|\[look\]|Test Case .*(passed|failed)" "$1.log" | cut -c1-900; echo "--- the page says:"; cut -c1-300 /tmp/webt/log.txt
 }
 xcodebuild build-for-testing -project web-test/WebTest.xcodeproj -scheme WebTest -destination "id=$UDID" -derivedDataPath build-web CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > build.log 2>&1 \
   || { grep -E "error:" build.log | sort -u | head -20; tail -n 20 build.log; exit 1; }
