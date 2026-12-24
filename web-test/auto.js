@@ -21,11 +21,12 @@
   b.onclick = async () => {
     if (b.textContent !== 'START') return; step('RUNNING');
     window.__say = say;           // how long the first few steps take
-    E(`(() => { const on = {}, timed = (n, f) => (...a) => { const s = performance.now(), i = on[n] = (on[n] || 0) + 1, r = f(...a); r.then(() => { if (i < 4) __say('     ' + n + ' ' + i + ' took ' + (performance.now() - s).toFixed(0) + ' ms'); }, () => {}); return r; }; openSong = timed('openSong', openSong); finish = timed('finish', finish); })()`);
+    E(`(() => { const on = {}, timed = (n, f) => (...a) => { const s = performance.now(), i = on[n] = (on[n] || 0) + 1, r = f(...a); r.then(() => { if (i < 4) __say('     ' + n + ' ' + i + ' took ' + (performance.now() - s).toFixed(0) + ' ms'); }, () => {}); return r; }; openSong = timed('openSong', openSong); finish = timed('finish', finish);
+      const bad = hpFailed; hpFailed = (t, e, at) => { __say('     no sound for “' + t.title.slice(0, 20) + '”: ' + (e?.message || e)); return bad(t, e, at); }; })()`);
     E(`startQueue(__s, 0, {from: 'Test', name: 'Test'})`);
     setInterval(() => { if (++ticks % 3 === 0) say('     ' + state()); }, 1000);
     try {
-      const a = await until('mode === "host" && HP.w && !HP.cur.paused && HP.cur.currentTime > .1', 30000); ok(a >= 0, `sound after ${a} ms`);
+      const a = await until('mode === "host" && HP.w && !HP.cur.paused && HP.cur.currentTime > .1', 30000); if (!ok(a >= 0, `sound after ${a} ms`) && await until('mode === "host" && HP.w', 30000) < 0) throw new Error('no song starts');
       const w = await until('HP.w && HP.w.to === HP.s.n && !HP.wait', 40000); ok(w >= 0, `the whole song is finished ${w} ms later (${E('HP.w.len.toFixed(3) + " of " + HP.s.total.toFixed(3)')} s)`);
       const r = await until('READY && READY.key', 60000); ok(r >= 0, `the next song is ready ${r} ms later`);
       const j = await run(`const s = HP.s, rd = async w => new Int16Array(await (await fetch(w.url)).arrayBuffer()).subarray(22, 22 + Math.round(w.len * RATE) * 2), no = () => false, W = await finish(s, 0, 8, no), B = await finish(s, 4, 8, no), A = await finish(s, 0, 4, no), w = await rd(W), n = await rd(B), a = await rd(A);
