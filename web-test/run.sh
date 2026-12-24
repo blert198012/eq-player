@@ -28,6 +28,7 @@ part() {      # part NAME [AUTO]: one test, with the page's own report
   grep -qE "Test Case .* passed" "$1.log" || bad="$bad $1"; grep -q "FAIL" /tmp/webt/log.txt && bad="$bad $1(page)"
   crashes
   grep -E "error:|\[look\]|Test Case .*(passed|failed)" "$1.log" | cut -c1-900; echo "--- the page says:"; cut -c1-300 /tmp/webt/log.txt
+  { echo "=== $1"; grep -E "ok  |FAIL|STEP|took|answered|no sound|the page is" /tmp/webt/log.txt | cut -c1-200; } >> /tmp/webt/report.txt     # said again by the next step: GitHub drops the end of a failed one's log
 }
 xcodebuild build-for-testing -project web-test/WebTest.xcodeproj -scheme WebTest -destination "id=$UDID" -derivedDataPath build-web CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > build.log 2>&1 \
   || { grep -E "error:" build.log | sort -u | head -20; tail -n 20 build.log; exit 1; }
@@ -36,4 +37,4 @@ part test2Safari 900
 kill $S; AUTO=1 node web-test/serve.js 8099 > /tmp/webt-server.log 2>&1 & S=$!      # a Home Screen app always opens the plain address
 sleep 2; part test3HomeScreen 800
 kill $S 2>/dev/null
-sleep 2; [ -z "$bad" ] && echo "RESULT: everything passed" || { echo "RESULT: failed:$bad"; sleep 2; exit 1; }
+sleep 2; [ -z "$bad" ] && echo "RESULT: everything passed" | tee -a /tmp/webt/report.txt || { echo "RESULT: failed:$bad" | tee -a /tmp/webt/report.txt; sleep 2; exit 1; }
