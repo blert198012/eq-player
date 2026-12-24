@@ -311,9 +311,17 @@ final class Songs {
         return final
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    /// A test leaves this file to see what the app does when every song is refused. Never part of the real app.
+    private var refuseAll: Bool { FileManager.default.fileExists(atPath: "/tmp/eqp-refuse") }
+    #else
+    private let refuseAll = false
+    #endif
+
     /// One piece of a song, tried up to three times. A 403 means the server wants a token from that client.
     private func piece(_ p: String, headers: [String: Any], via: String) async throws -> (Data, String) {
         guard let url = URL(string: p) else { throw ResolverError(message: "bad audio address") }
+        if refuseAll { throw RefusedError(via: via) }
         var req = URLRequest(url: url)
         for (k, v) in headers { req.setValue("\(v)", forHTTPHeaderField: k) }
         var lastError: Error = ResolverError(message: "download failed")

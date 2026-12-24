@@ -141,6 +141,41 @@ final class EQPlayerUITests: XCTestCase {
         see(button("Pause"), 10, "the last song plays again from the phone")
     }
 
+    /// YouTube can refuse one song after the other. The app then tries its other ways, goes on to the next song, and
+    /// stops after a few. It has to stay usable all along, and play again as soon as songs are to be had.
+    func testRefusedSongs() {
+        let refuse = "/tmp/eqp-refuse"
+        FileManager.default.createFile(atPath: refuse, contents: nil)
+        defer { try? FileManager.default.removeItem(atPath: refuse) }
+        app.launch()
+        tap(button("Search"), 60)
+        let q = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Search songs'")).firstMatch
+        tap(q)
+        sleep(1)
+        q.typeText("daft punk\n")
+        see(button("Save to Liked Songs"), 40, "a heart")
+        sleep(3)
+        tap(inView(app.webViews.buttons.matching(NSPredicate(format: "label MATCHES %@", "(?s).* · [2-4]:[0-5][0-9]"))))
+        for n in 1...9 {
+            sleep(10)
+            XCTAssertEqual(app.state, .runningForeground, "the app is still there after \(n * 10) s")
+            if n == 1 || n == 4 { shot("17-refused-\(n)") }
+            let close = button("Close the player"), song = text("Open the player")
+            print("[screen] refused, \(n * 10) s: big player \(close.exists && close.isHittable), playing \(song.exists ? song.label : "-")")
+        }
+        if button("Close the player").exists, button("Close the player").isHittable { tap(button("Close the player")); sleep(1) }
+        tap(button("Library"))
+        tap(button("Equalizer"))
+        see(button("Presets"), 10, "the EQ screen opens")
+        shot("18-after-refused")
+        try? FileManager.default.removeItem(atPath: refuse)
+        tap(button("Search"))
+        sleep(1)
+        tap(inView(app.webViews.buttons.matching(NSPredicate(format: "label MATCHES %@", "(?s).* · [2-4]:[0-5][0-9]"))))
+        see(button("Pause"), 90, "songs play again")
+        shot("19-plays-again")
+    }
+
     /// Opens an artist and a playlist from the search, plays from them, and swipes back.
     func testVisitArtistAndPlaylist() {
         app.launch()
