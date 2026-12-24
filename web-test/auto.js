@@ -22,6 +22,8 @@
     if (b.textContent !== 'START') return; step('RUNNING');
     window.__say = say;           // how long the first few steps take
     E(`(() => { const on = {}, timed = (n, f) => (...a) => { const s = performance.now(), i = on[n] = (on[n] || 0) + 1, r = f(...a); r.then(() => { if (i < 4) __say('     ' + n + ' ' + i + ' took ' + (performance.now() - s).toFixed(0) + ' ms'); }, () => {}); return r; }; openSong = timed('openSong', openSong); finish = timed('finish', finish);
+      const net = (n, f, name) => (...a) => { const s = performance.now(), r = f(...a), t = x => () => { if (mode !== 'host' || !HP.w) __say('     ' + n + ' ' + name(a) + x + (performance.now() - s).toFixed(0) + ' ms'); }; r.then(t(' took '), t(' failed after ')); return r; };
+      svc = net('asking for', svc, a => a[0] + ' ' + (a[1]?.src || '')); pull = net('a piece from', pull, a => new URL(a[0]).hostname.slice(0, 20));
       const bad = hpFailed; hpFailed = (t, e, at) => { __say('     no sound for “' + t.title.slice(0, 20) + '”: ' + (e?.message || e)); return bad(t, e, at); }; })()`);
     E(`startQueue(__s, 0, {from: 'Test', name: 'Test'})`);
     setInterval(() => { if (++ticks % 3 === 0) say('     ' + state()); }, 1000);

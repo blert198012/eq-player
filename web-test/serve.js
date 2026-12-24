@@ -5,7 +5,10 @@ fs.mkdirSync(OUT, {recursive: true});
 const TYPE = {html: 'text/html; charset=utf-8', js: 'text/javascript', png: 'image/png', webmanifest: 'application/manifest+json'};
 http.createServer((q, s) => {
   const u = new URL(q.url, 'http://x'), name = u.pathname === '/' ? 'index.html' : u.pathname.slice(1);
-  if (u.pathname === '/api/find') return find(q, s);
+  if (u.pathname === '/api/find') {
+    const t = Date.now(); s.on('finish', () => fs.appendFileSync(OUT + 'log.txt', `     (the server answered ${u.searchParams.get('c')} with ${s.statusCode} in ${Date.now() - t} ms)\n`));
+    return find(q, s);
+  }
   if (u.pathname === '/log') { let b = ''; q.on('data', x => b += x); q.on('end', () => { fs.appendFileSync(OUT + 'log.txt', b + '\n'); console.log(b); const m = b.match(/STEP (\w+)/); if (m) fs.writeFileSync(OUT + 'step', m[1]); s.end(); }); return; }
   if (!/^[\w.-]+$/.test(name) || !fs.existsSync(R + name)) { s.statusCode = 404; return s.end(); }
   let b = fs.readFileSync(R + name);
