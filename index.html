@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 10 (raise eqp-ver when changing this file so the app picks it up) -->
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 11 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -109,6 +109,10 @@ body.scr .statusbar{opacity:1}
 .row .a,.pl .a{display:flex;align-items:center;gap:5px;color:var(--dim);font-size:13.5px;margin-top:1px}
 .a .i{width:14px;height:14px;stroke-width:2.5}
 .a .ds:empty{display:none}
+.badge{white-space:nowrap}
+.a .ds{flex:none}
+.badge.eq{background:var(--or);color:#141414}
+.sech small{font-size:13px;font-weight:500;color:var(--dim)}
 .a .dl{color:var(--or)}
 .a .dl.busy{animation:pulse .8s ease-in-out infinite alternate}
 @keyframes pulse{from{opacity:.3}}
@@ -714,11 +718,19 @@ let ctx, live = null;
 function chain(c, src, v) {
   const make = (type, f, q) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; return b; };
   const pre = c.createGain(), nodes = FREQS.map((f, i) => make(i === 0 ? 'lowshelf' : i === 7 ? 'highshelf' : 'peaking', f, 1.2));
-  const bass = make('lowshelf', 90), treb = make('highshelf', 7000), comp = c.createDynamicsCompressor();
+  const bass = make('lowshelf', 200), treb = make('highshelf', 7000), sum = c.createGain(), comp = c.createDynamicsCompressor();
+  const shape = (n, f) => { const w = c.createWaveShaper(), y = new Float32Array(n); for (let i = 0; i < n; i++) y[i] = f(i / (n - 1) * 2 - 1); w.curve = y; return w; };
   comp.threshold.value = -2; comp.knee.value = 2; comp.ratio.value = 20; comp.attack.value = 0.002; comp.release.value = 0.2;
   pre.gain.value = Math.pow(10, v.pre / 20); nodes.forEach((b, i) => { b.gain.value = v.g[i]; }); bass.gain.value = v.bass; treb.gain.value = v.treble;
-  let n = src; for (const x of [pre, ...nodes, bass, treb, comp]) { n.connect(x); n = x; }
-  return {out: n, pre, nodes, bass, treb};
+  // A phone's speaker can't play deep bass. What it can play are the overtones, and the ear hears the deep note in them. So
+  // when the bass is turned up, overtones of what's below 110 Hz are added.
+  const over = c.createGain(); over.gain.value = v.over;
+  // And the very top is rounded off softly, so a hard kick doesn't crackle. It takes in twice full level: first half, then back.
+  const half = c.createGain(), top = shape(2049, x => { const a = Math.abs(x *= 2); return a < .88 ? x : Math.sign(x) * (.88 + .12 * Math.tanh((a - .88) / .12)); }); half.gain.value = .5;
+  const row = (...l) => l.reduce((a, b) => (a.connect(b), b));
+  row(src, pre, ...nodes, bass, treb, sum, comp, half, top);
+  if (v.over || c === ctx) row(pre, make('lowpass', 110, .7), make('lowpass', 110, .7), shape(1025, x => Math.tanh(3 * x + .6) - Math.tanh(.6)), make('highpass', 130, .7), make('lowpass', 420, .7), over, sum);
+  return {out: top, pre, nodes, bass, treb, over};
 }
 function ensureCtx(force) {
   if (NATIVE && !force) return;   // the app's own player has the EQ; the page's audio is only for the web
@@ -735,9 +747,9 @@ function ensureCtx(force) {
 
 function eqValues() {
   const g = S.eqOn ? gains().slice() : [0, 0, 0, 0, 0, 0, 0, 0];
-  const bass = S.bassOn ? S.bass * 15 : 0, treble = S.bassOn ? S.treble * 12 : 0;
+  const bass = S.bassOn ? S.bass * 13 : 0, treble = S.bassOn ? S.treble * 12 : 0;
   const peak = Math.max(0, ...g) + Math.max(bass, treble) * 0.6;
-  return {g, bass, treble, pre: S.hr ? -peak * 0.55 : 0};
+  return {g, bass, treble, pre: S.hr ? -peak * 0.4 : 0, over: Math.max(0, bass / 6.5, g[0] / 12, g[1] / 12)};
 }
 function apply() {
   drawEqBits();
@@ -748,6 +760,7 @@ function apply() {
     live.nodes.forEach((b, i) => b.gain.setTargetAtTime(v.g[i], t, 0.03));
     live.bass.gain.setTargetAtTime(v.bass, t, 0.03);
     live.treb.gain.setTargetAtTime(v.treble, t, 0.03);
+    live.over.gain.setTargetAtTime(v.over, t, 0.03);
     live.pre.gain.setTargetAtTime(Math.pow(10, v.pre / 20), t, 0.05);
   }
   hpEq();
@@ -780,6 +793,7 @@ async function probePiped() {
 
 async function searchYouTube(q) {
   if (NATIVE) return nat('search', {src: 'yt', q});
+  if (FULL) try { return await svc('search', {src: 'yt', q}); } catch {}
   const j = await pipedSearchJson('/search?filter=videos&q=' + encodeURIComponent(q));
   return (j.items || []).filter(x => x.type === 'stream' && x.url && x.duration > 0).map(x => {
     const id = (x.url.match(/v=([\w-]{6,})/) || [])[1];
@@ -803,11 +817,44 @@ const hostUp = NATIVE ? Promise.resolve() : (async () => {
 async function searchAll(q) {
   if (!FULL) await hostUp;
   if (!FULL) return {items: (await searchYouTube(q)).map(tidy), all: true};         // SoundCloud answers only its own site and apps, not web pages
-  const got = {}, one = (k, p) => p.then(r => { got[k] = r.map(tidy); });
+  const got = {}, one = (k, p) => p.then(r => { got[k] = r.map(t => tidy(t)); });
   const yt = one('yt', searchYouTube(q)), sc = one('sc', searchSoundCloud(q));
   await Promise.any([yt, sc]);
   await Promise.race([Promise.allSettled([yt, sc]), new Promise(r => setTimeout(r, 3000))]);
-  return {items: mix(got.yt || [], got.sc || [], q), all: !!(got.yt && got.sc)};
+  return {items: (NATIVE ? mix : webMix)(got.yt || [], got.sc || [], q), all: !!(got.yt && got.sc)};
+}
+// Words that say a song isn't the original.
+const ALTERED = /\b(remix|rmx|remake|re ?work|refix|bootleg|mashup|flip|edit|slowed|slow|sped|speed|reverb|nightcore|cover|instrumental|karaoke|acapella|8 ?d|3 ?d|type beat|bass ?boost(ed)?|live|loop|1 hour|freestyle|parod(y|ia)|acoustic|piano|guitar|phonk|hardstyle|techno|drill|blend|grave|tribute|x)\b/i;
+// On the web only SoundCloud's sound can have the EQ, so its songs come first, originals before remixes, and YouTube's last.
+// On top goes the song that was asked for, as its artist put it out. When SoundCloud keeps that for its own app, an upload
+// that sounds the same stands in for it (standIn in host.js).
+function webMix(yt, sc, q) {
+  const fq = flat(q), ws = fq.split(' '), bare = t => flat(t.title.replace(/\s*[(\[](feat|ft|with|from|prod)\b[^)\]]*[)\]]/gi, '')), near = (a, b) => Math.abs(a.dur - b.dur) <= 3;
+  const fits = t => { const h = ' ' + flat(t.title + ' ' + t.artist + ' ' + (t.by || '')); return ws.filter(w => h.includes(' ' + w)).length / ws.length; };
+  const other = t => (flat(t.title).match(new RegExp(ALTERED, 'gi')) || []).some(w => !(' ' + fq + ' ').includes(' ' + w + ' '));
+  // "Song - Artist" was read the wrong way round when a known artist is in the title's place.
+  const count = (k, n) => yt.filter(t => flat(k === 'artist' ? t.artist : bare(t)) === n).length, names = [...new Set(yt.filter(t => !t.by).map(t => t.artist)), ...new Set(yt.filter(t => t.by && !yt.some(o => !o.by) && count('artist', flat(t.artist)) > Math.max(1, count('title', flat(t.artist)))).map(t => t.artist))].filter(n => flat(n).length > 2);
+  const turn = t => {
+    const n = names.find(n => flat(t.artist) !== flat(n) && (flat(t.title) + ' ').startsWith(flat(n) + ' '));
+    return n && t.by ? {...t, title: t.artist + t.title.slice(n.length).replace(/^\s*[-–—|]?\s*/, ' ').trimEnd(), artist: n} : t;
+  };
+  yt = yt.map(turn); const own = yt.filter(t => !t.by);
+  sc = sc.filter(t => t.full !== false).map(t => {
+    t = turn(t);
+    const real = own.filter(y => flat(y.artist) === flat(t.artist) && bare(y) === bare(t));
+    return !t.by && !t.known && real.length && !real.some(y => near(y, t)) ? {...t, by: 'another “' + t.artist + '”'} : t;            // somebody who took the artist's name
+  });
+  // The song that was asked for: the artist's own video. Where that isn't among them, two others of the same length will do.
+  const alike = (a, b) => bare(a) === bare(b) && flat(a.artist) === flat(b.artist), fine = t => fits(t) === 1 && !other(t) && t.dur > 60, whole = t => fine(t) && bare(t).split(' ').every(w => ws.includes(w));
+  const first = own.find(whole) || yt.find(t => whole(t) && yt.some(o => o !== t && alike(t, o) && near(t, o)));
+  const all = !first ? [] : (first.by ? yt : own).filter(t => alike(t, first) && t.dur > 60), song = all.length && !yt.some(t => alike(t, first) && noSound.has(t.key)) && (all.find(t => REAL.has(t.key)) || [...all].sort((x, y) => x.dur - y.dur)[0]);      // a music video is often longer than the song
+  const tops = song ? [song] : first ? [] : own.filter(t => fine(t) && REAL.has(t.key) && ws.every(w => flat(t.artist).split(' ').includes(w))).slice(0, 5), used = new Set(tops);
+  const top = tops.map(t => { const s = sc.find(s => !s.by && s.known && bare(s) === bare(t) && near(s, t)); if (s) used.add(s); return s || t; });
+  sc = sc.filter(t => !used.has(t));
+  const good = sc.filter(t => fits(t) >= .5), out = [...top, ...good.filter(t => !other(t)), ...good.filter(other)], at = out.length;
+  out.push(...yt.filter(t => !used.has(t)), ...sc.filter(t => fits(t) < .5));
+  if (yt.length) { out.ytAt = at; out.ytTo = at + yt.filter(t => !used.has(t)).length; }
+  return out;
 }
 // Two from YouTube, one from SoundCloud, and so on. A song that both have is listed once.
 function mix(yt, sc, q) {
@@ -831,9 +878,11 @@ const longDur = s => { const h = Math.floor(s / 3600), m = Math.round((s % 3600)
 const mb = b => b < 1e6 ? '0 MB' : b < 1e9 ? Math.round(b / 1e6) + ' MB' : (b / 1e9).toFixed(1) + ' GB';
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const cu = u => String(u).replace(/["'()\\\s]/g, c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'));   // safe inside url("...")
-const slim = t => ({key: t.key, title: t.title, artist: t.artist, art: t.art, artBig: t.artBig, url: t.url, yt: t.yt, sc: t.sc, local: t.local, full: t.full, dur: t.dur, file: t.file, size: t.size, sid: t.sid});   // sid: its place in the playlist it was imported from
+const slim = t => ({key: t.key, title: t.title, artist: t.artist, art: t.art, artBig: t.artBig, url: t.url, yt: t.yt, sc: t.sc, local: t.local, by: t.by || undefined, full: t.full, dur: t.dur, file: t.file, size: t.size, sid: t.sid});   // sid: its place in the playlist it was imported from
 const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+// Is this uploader the artist? "Official Arctic Monkeys" is, and "Drake" is for "Drake, Don Toliver".
+const theirs = (up, artist) => { const a = flat(up).replace(/\b(official|music|channel|tv|band)\b/g, ' ').replace(/ /g, ''), b = flat(artist).replace(/ /g, ''); return !b || a === b || a.length > 2 && b.startsWith(a); };
 // "Artist - Song (Official Video)" by "ArtistVEVO"  ->  Song, Artist
 const VERSION = /^(\d{4}\s+)?([\p{L}\d'’]+\s+)?(mix|remix|edit|version|live|remaster(ed)?|acoustic|instrumental|demo|slowed|sped up|reverb)(\s+(version|mix|edit|session))?(\s+\d{4})?$/iu;
 function tidy(t) {
@@ -841,14 +890,14 @@ function tidy(t) {
   let title = t.title.replace(/\s*[(\[]([^()\[\]]*)[)\]]/g, (all, x) =>
     /official|lyric|\baudio\b|\bvideo\b|visuali[sz]er|\bm\/?v\b|^\s*(hd|hq|4k|explicit)\s*$|4k remaster/i.test(x) && !/remix|live|slowed|sped|reverb|acoustic|cover|\bedit\b|\bmix\b|version|feat|ft\.|instrumental|karaoke/i.test(x) ? '' : all)
     .replace(/\s+official\s+(music\s+)?(video|audio)\s*$/i, '').replace(/\s{2,}/g, ' ').trim() || t.title;
-  let artist = (t.artist || '').replace(/\s+-\s+Topic$/, '').replace(/VEVO$/, '').trim();
+  let artist = (t.artist || '').replace(/\s+-\s+Topic$/, '').replace(/VEVO$/, '').trim(); const up = artist;
   const norm = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   const m = title.match(/^(.{1,60}?)\s+[-–—]\s+(.+)$/);
   if (m && !(t.dur > 1200) && !VERSION.test(m[2])) {         // "Song - 2025 Mix" is one title
     const a = norm(m[1]), b = norm(m[2]), c = norm(artist);
     if (b && b === c) title = m[1]; else if (a) { title = m[2]; if (a !== c) artist = m[1]; }
   }
-  return {...t, title, artist, raw: false};
+  return {...t, title, artist, by: theirs(up, artist) ? '' : up, raw: false};          // by: whoever put it up, if that's not the artist
 }
 
 // Covers. YouTube: a small clean frame everywhere, and the big one on the player if it exists.
@@ -899,7 +948,7 @@ const rowHtml = (t, i) => songRow(t, i);
 function songRow(t, i, o = {}) {
   const liked = isLiked(t.key), bars = '<span class="bars"><i></i><i></i><i></i></span>';
   return `<li class="li"><button class="row${t.key === nowKey ? ' on' : ''}" data-i="${i}" data-key="${esc(t.key)}">${o.no ? `<span class="num">${o.no}${bars}</span>` : tcv(t, '', bars)}
-    <span class="tx"><span class="t cut">${esc(t.title)}</span><span class="a"><span class="ds" data-dk="${esc(t.key)}">${dlMark(t.key)}</span>${t.full === false ? '<span class="badge">30-sec preview</span>' : ''}<span class="cut">${o.sub != null ? esc(o.sub) : esc(t.artist || srcName(t)) + (t.full !== false && t.dur ? ' · ' + fmt(t.dur) : '')}</span></span></span>
+    <span class="tx"><span class="t cut">${esc(t.title)}</span><span class="a"><span class="ds" data-dk="${esc(t.key)}">${dlMark(t.key)}</span>${NATIVE || !t.yt && !t.sc ? '' : `<span class="ds" data-ek="${esc(t.key)}">${eqMark(t)}</span>`}${t.full === false ? '<span class="badge">30-sec preview</span>' : ''}<span class="cut">${o.sub != null ? esc(o.sub) : esc(t.artist || srcName(t)) + (t.full !== false && t.dur ? ' · ' + fmt(t.dur) : '') + (t.sc && t.by ? ' · upload by ' + esc(t.by) : '')}</span></span></span>
   </button><button class="ib like press" data-like="${i}" data-lk="${esc(t.key)}" aria-pressed="${liked}" aria-label="${liked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}">${ic('heart')}</button><button class="ib press" data-more="${i}" aria-label="More options">${ic('ellipsis-vertical')}</button></li>`;
 }
 const dlMark = k => SAVED.has(k) ? ic('circle-arrow-down', 'dl') : SAVING.has(k) ? ic('circle-arrow-down', 'dl busy') : '';
@@ -949,7 +998,8 @@ function renderResults(items) {
   const words = lastQ.toLowerCase().split(/\s+/), seen = new Set();
   libHits = [...LIB.pls, LOCALPL].flatMap(p => p.songs).filter(s => !seen.has(s.key) && seen.add(s.key) && words.every(w => (s.title + ' ' + s.artist).toLowerCase().includes(w))).slice(0, 3);
   $('rLib').innerHTML = libHits.length ? `<div class="sech">In your library</div><ul class="list">${libHits.map(rowHtml).join('')}</ul>` : '';
-  $('rList').innerHTML = (!items ? '' : items.length ? `<div class="sech">Songs</div><ul class="list">${items.map(rowHtml).join('')}</ul>` : `<div class="empty"><b>No songs found</b>Check the spelling, or try fewer words.</div>`);
+  const rows = (a, b) => `<ul class="list">${items.slice(a, b).map((t, i) => rowHtml(t, a + i)).join('')}</ul>`, at = items?.ytAt ?? items?.length, to = items?.ytTo ?? at;
+  $('rList').innerHTML = (!items ? '' : items.length ? (at ? '<div class="sech">Songs</div>' + rows(0, at) : '') + (to > at ? '<div class="sech">On YouTube<small>no EQ, stops when you leave</small></div>' + rows(at, to) : '') + (items.length > to ? '<div class="sech">More from SoundCloud</div>' + rows(to) : '') : `<div class="empty"><b>No songs found</b>Check the spelling, or try fewer words.</div>`);
 }
 async function doSearch(q) {
   q = q.trim(); if (!q) return;
@@ -1029,8 +1079,8 @@ function ytEqMsg() {
     needtap: `Tap the ${it} once to switch the EQ on.`,
     unsupported: 'The EQ can’t reach this song on this device.',
     waiting: 'Connecting the EQ…'
-  }[ytEq] || (FULL ? 'This one only plays from YouTube here, so it’s without your EQ and stops when you leave.' : 'In Safari, YouTube songs play without your EQ and stop when you leave. The iPhone app fixes both.')) + ' ' + vid);
-  setEqNote(ytEq === 'on' ? '' : FULL ? 'This song only plays from YouTube here, in YouTube’s own player, which the EQ can’t reach. Songs from SoundCloud use your EQ.' : 'In Safari, YouTube songs play in YouTube’s own player, which the EQ can’t reach. The installed iPhone app plays them with your EQ. <button class="link" data-dl>Other ways</button>');
+  }[ytEq] || (FULL ? 'SoundCloud has no free copy that matches the original, so this plays from YouTube, without your EQ.' : 'In Safari, YouTube songs play without your EQ and stop when you leave. The iPhone app fixes both.')) + ' ' + vid);
+  setEqNote(ytEq === 'on' ? '' : FULL ? 'SoundCloud has no free copy of this song that matches the original, so it plays in YouTube’s own player, which the EQ can’t reach. Songs marked EQ and songs from SoundCloud use your EQ.' : 'In Safari, YouTube songs play in YouTube’s own player, which the EQ can’t reach. The installed iPhone app plays them with your EQ. <button class="link" data-dl>Other ways</button>');
 }
 addEventListener('message', e => {
   if (NATIVE || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
@@ -1119,9 +1169,11 @@ async function extendRadio(seed, spare) {
   if (seed.yt || seed.sc) more = await svc('radio', {yt: seed.yt, sc: seed.sc}).catch(() => []);
   c.busy = false;
   if (c !== playCtx) return;
-  more = (more || []).map(tidy);
+  more = (more || []).map(t => tidy(t));
   if (!more.length) more = spare || [];
-  const have = new Set(queue.map(x => x.key)); more = more.filter(x => !have.has(x.key));
+  // The same song often comes again from another video.
+  const name = x => flat(x.artist).split(' ')[0] + ' ' + flat(x.title.replace(/\s*[(\[][^)\]]*[)\]]|\s+(ft|feat)\b.*$/gi, '') || x.title), have = new Set(queue.flatMap(x => [x.key, name(x)]));
+  more = more.filter(x => !have.has(x.key) && !have.has(name(x)) && have.add(name(x)));
   queue.push(...more); queueOrig = queue.slice(); queueChanged();
 }
 function queueChanged() {
@@ -1150,6 +1202,7 @@ $('fQueue').addEventListener('click', () => { drawQueue(); open('queueSheet'); }
 
 function nextIdx(manual) {
   if (!manual && PP.repeat === 'one') return idx;
+  if (playCtx.radio && !NATIVE && FULL) for (let i = idx + 1; i < queue.length; i++) if (!noSound.has(queue[i].key)) return i;      // similar songs: only ones the EQ works on
   if (idx + 1 < queue.length) return idx + 1;
   return PP.repeat === 'all' && queue.length ? 0 : -1;
 }
@@ -1407,6 +1460,40 @@ $('navEq').addEventListener('click', () => showView('eq'));
 $('eqChip').addEventListener('click', () => showView('eq'));
 $('back').addEventListener('click', () => showView(lastView));
 
+/* ---------- is it the same recording? ---------- */
+// Anybody can put a remix, a cover or a changed copy on SoundCloud under the plain name of a song, with the same length.
+// So a stand-in for a locked song is compared with the official 30 second preview before it's played. Each moment of sound
+// becomes 32 yes/no answers (is this band rising against the next one?). The same recording gives nearly the same answers,
+// also as an MP3 or with more bass; another one agrees on about half of them, like tossing a coin.
+const FP = {n: 2048, hop: 128, rate: 44100 / 8};
+function soundPrint(chans, rate = 44100) {
+  const step = Math.round(rate / FP.rate), len = Math.floor(chans[0].length / step), x = new Float32Array(len), N = FP.n, H = N / 2;
+  for (const c of chans) for (let i = 0, k = 0; i < len; i++) { let s = 0; for (let j = 0; j < step; j++) s += c[k++]; x[i] += s; }
+  const win = new Float32Array(N), cos = new Float32Array(H), sin = new Float32Array(H), rev = new Uint16Array(N), edge = [];
+  for (let i = 0; i < N; i++) { win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / N); rev[i] = rev[i >> 1] >> 1 | (i & 1 ? H : 0); }
+  for (let i = 0; i < H; i++) { cos[i] = Math.cos(2 * Math.PI * i / N); sin[i] = -Math.sin(2 * Math.PI * i / N); }
+  for (let b = 0; b <= 33; b++) edge.push(Math.round(300 * Math.pow(2000 / 300, b / 33) * N / FP.rate));
+  const count = Math.max(0, Math.floor((len - N) / FP.hop) + 1), re = new Float32Array(N), im = new Float32Array(N), E = [], out = new Uint32Array(Math.max(0, count - 2));
+  let loud = 0;
+  for (let f = 0; f < count; f++) {
+    for (let i = 0, at = f * FP.hop; i < N; i++) { re[rev[i]] = x[at + i] * win[i]; im[i] = 0; }
+    for (let size = 2; size <= N; size *= 2) for (let half = size / 2, st = N / size, a = 0; a < N; a += size) for (let j = 0, k = 0; j < half; j++, k += st) {
+      const p = a + j, q = p + half, r = re[q] * cos[k] - im[q] * sin[k], m = re[q] * sin[k] + im[q] * cos[k]; re[q] = re[p] - r; im[q] = im[p] - m; re[p] += r; im[p] += m;
+    }
+    const e = new Float32Array(33); for (let b = 0; b < 33; b++) for (let i = edge[b]; i < edge[b + 1]; i++) e[b] += re[i] * re[i] + im[i] * im[i];
+    E.push(e);
+    if (f > 1) { const o = E[f - 2]; let w = 0; for (let b = 0; b < 32; b++) if (e[b] - e[b + 1] > o[b] - o[b + 1]) w |= 1 << b; out[f - 2] = w >>> 0; E[f - 2] = null; }
+  }
+  return out;
+}
+const ones = v => { v -= v >>> 1 & 0x55555555; v = (v & 0x33333333) + (v >>> 2 & 0x33333333); return Math.imul(v + (v >>> 4) & 0x0f0f0f0f, 0x01010101) >>> 24; };
+// How different two prints are at the place where they fit best: {off: share of different answers, at: seconds that b is later}
+function printDiff(a, b, from = 0, secs = 10) {
+  const T = FP.rate / FP.hop, A = Math.round(from * T), n = Math.min(Math.round(secs * T), a.length - A), best = {off: 1, at: 0}; if (n < T * 5) return best;
+  for (let o = -A; o + A + n <= b.length; o++) { if (o + A < 0) continue; let d = 0; for (let i = 0; i < n; i++) d += ones(a[A + i] ^ b[A + o + i]); d /= n * 32; if (d < best.off) { best.off = d; best.at = o / T; } }
+  return best;
+}
+
 /* ---------- songs with the EQ on the web ---------- */
 // An iPhone silences live effects (Web Audio) when the screen locks or another app opens, but a plain <audio> element
 // plays on. So a song is downloaded, the EQ is worked into its sound, and the finished sound plays in a plain element.
@@ -1419,8 +1506,16 @@ const HP = {s: null, w: null, cur: raw, base: 0, on: false, live: false, wait: f
 let READY = null;                                          // what comes next, finished: {key, s, w}, or the rest of a long mix
 const SONGS = new Map(), PRE = new Map();                  // PRE: addresses of songs that were looked up before the tap
 // Songs only YouTube's own player has. Remembered for a week, so a long playlist isn't looked up again every time.
-const noSound = new Map((store.json('eqp-nosound', []) || []).filter(x => Array.isArray(x) && Date.now() - x[1] < 6048e5));
-const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound', [...noSound].slice(-600)); return true; };
+const noSound = new Map((store.json('eqp-nosound2', []) || []).filter(x => Array.isArray(x) && Date.now() - x[1] < 6048e5));
+const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound2', [...noSound].slice(-600)); markEq(); return true; };
+// Songs an upload on SoundCloud stands in for, because it was found to sound the same: key -> [the upload, where the song ends in it]
+const REAL = new Map((store.json('eqp-real', []) || []).filter(x => Array.isArray(x) && Array.isArray(x[1])));
+const setReal = (t, x) => { if (x) REAL.set(t.key, x); else REAL.delete(t.key); store.set('eqp-real', [...REAL].slice(-900)); markEq(); };
+// On the web, whether a song from YouTube can have the EQ. Shown on its row.
+const CHECKING = new Set();
+const CHANGED = new Set();                                 // uploads that were compared and don't sound like the original
+const eqMark = t => NATIVE || !FULL || !t.yt && !t.sc ? '' : CHANGED.has(t.key) ? '<span class="badge">Changed copy</span>' : !t.yt ? '' : REAL.has(t.key) ? '<span class="badge eq">EQ</span>' : noSound.has(t.key) ? '<span class="badge">No EQ</span>' : CHECKING.has(t.key) ? '<span class="badge">Checking…</span>' : '';
+const markEq = () => document.querySelectorAll('[data-ek]').forEach(e => { e.innerHTML = eqMark({key: e.dataset.ek, yt: /^y/.test(e.dataset.ek), sc: 1}); });
 const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 const eqSig = () => JSON.stringify(eqValues());
 const hpTime = () => HP.wait || !HP.w ? HP.at : (HP.cur === fx ? fx.currentTime : Math.min(HP.cur.currentTime, HP.w.len)) + HP.base;
@@ -1430,10 +1525,17 @@ const spare = () => HP.cur === raw ? raw2 : raw;
 // start inside the tap; iOS wants that. And a song starts sooner. Looks at the first few results.
 async function lookAhead(items, my) {
   if (NATIVE || !FULL || !OAC) return;
-  for (const t of items.slice(0, 10).filter(t => (t.sc || t.yt) && t.full !== false && !noSound.has(t.key) && !PRE.has(t.key)).slice(0, 6)) {
-    await new Promise(r => setTimeout(r, 250)); if (my !== searchId || document.hidden) return;
-    try { PRE.set(t.key, {...await svc('resolve', {yt: t.yt, sc: t.sc, title: t.title, artist: t.artist, dur: t.dur}), on: Date.now()}); if (PRE.size > 40) PRE.delete(PRE.keys().next().value); } catch (e) { if (t.yt) isNo(t, e); }
-  }
+  const look = [...items.slice(0, 8), ...items.slice(items.ytAt ?? 8).filter(t => t.yt && !t.by).slice(0, 2)].filter(t => (t.sc || t.yt) && t.full !== false && !noSound.has(t.key) && !PRE.has(t.key));
+  const tapped = () => mode === 'host' && HP.on && (!HP.w || HP.wait || HP.w.to - HP.w.from <= QUICK && HP.w.to < HP.s?.n);      // that song goes first
+  const run = async l => { for (const t of l) {
+    while (tapped() && my === searchId) await new Promise(r => setTimeout(r, 300));
+    if (my !== searchId || document.hidden) return;
+    if (t.yt) { CHECKING.add(t.key); markEq(); }
+    try { PRE.set(t.key, {...await lookUp(t, newSong(t)), on: Date.now()}); if (PRE.size > 30) PRE.delete(PRE.keys().next().value); } catch (e) { if (t.yt) isNo(t, e); }
+    CHECKING.delete(t.key); markEq();
+    await new Promise(r => setTimeout(r, 250));
+  } };
+  await Promise.all([run(look.filter(t => t.yt)), run(look.filter(t => !t.yt).slice(0, 4))]);
 }
 
 /* -- the file: SoundCloud's pieces are fragments of an MP4. They're put together as a normal one that can be decoded -- */
@@ -1496,15 +1598,75 @@ function pullMore() {
       .then(p.ok, e => { if (p.s.dead || ++p.n > 2) p.no(e); else setTimeout(() => { pulls.unshift(p); pullMore(); }, 500 * p.n); }).finally(() => { pulling--; pullMore(); });
   }
 }
+// Where a song's sound is at SoundCloud. An upload that was tapped is played as it is. For a song from YouTube, or one that
+// SoundCloud keeps for its own app, an upload stands in, but only one that sounds just like the official preview.
+const BUSY = new Map();
+function lookUp(t, s) {
+  if (!BUSY.has(t.key)) BUSY.set(t.key, lookUpNow(t, newSong(t)).finally(() => BUSY.delete(t.key)));
+  return BUSY.get(t.key).then(r => { if (s.dead) throw new Error('gone'); return r; });
+}
+async function lookUpNow(t, s) {
+  const was = REAL.get(t.key);
+  if (was) try { const r = await svc('resolve', {sc: was[0]}); if (r.parts) return {...r, cut: was[1]}; } catch (e) { if (!online() || s.dead) throw e; }
+  const r = await svc('resolve', {yt: t.yt, sc: t.sc, title: t.title, artist: t.artist, dur: t.dur});
+  if (r.parts) { if (t.yt && r.from) setReal(t, [r.from, 0]); return r; }          // the artist's own upload
+  const x = await standIn(t, r, s);
+  setReal(t, [x.sc, x.cut]); return x;
+}
+const printOf = async b => { const p = await decode(b); return soundPrint([p.getChannelData(0), ...(p.numberOfChannels > 1 ? [p.getChannelData(1)] : [])]); };
+// The official preview: SoundCloud's own (how the song starts), or else Apple's (from somewhere in the song).
+async function preview(r, s) {
+  if (r.ref) try { return {start: true, dur: r.dur, print: await printOf(await pull(r.ref, s))}; } catch (e) { if (s.dead) throw e; }
+  let a = null;
+  for (let i = 0; !a?.ok; i++) {
+    if (i) await new Promise(r => setTimeout(r, 900)); if (i > 2 || s.dead) throw new Error('no preview now');
+    a = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=15&term=' + encodeURIComponent(r.artist + ' ' + r.title), {signal: s.stop.signal}).catch(() => null);
+  }
+  const by = flat(r.artist), name = x => flat(String(x).replace(/\s*[(\[](feat|ft|with|from)\b[^)\]]*[)\]]/gi, '')), l = ((await a.json()).results || []).filter(x => x.previewUrl && (' ' + flat(x.artistName) + ' ').includes(' ' + by + ' '));
+  const hit = l.find(x => name(x.trackName) === name(r.title)) || l.find(x => name(x.trackName).startsWith(name(r.title) + ' ') && !ALTERED.test(x.trackName));
+  return hit ? {dur: hit.trackTimeMillis / 1000, print: await printOf(await pull(hit.previewUrl, s))} : null;
+}
+async function standIn(t, r, s) {
+  const none = () => new Error('not on SoundCloud'); if (!r.tries?.length) throw none();
+  const p = await preview(r, s); if (!p) throw none();
+  let oops = null;
+  const test = async x => {
+    if (p.dur && x.dur < p.dur * .93) return null;
+    const c = {key: t.key, seg: [], stop: s.stop, get dead() { return s.dead; }, n: x.parts.length - 1, starts: [0]}; x.secs.forEach((d, i) => c.starts.push(c.starts[i] + d));
+    c.head = mp4Head(new Uint8Array(await pull(x.parts[0], c))); c.parts = x.parts.slice(1);
+    const part = async (a, b) => printOf(await mp4File(c.head, await pieces(c, a, Math.min(c.n, b))).arrayBuffer()), same = d => d.off < .22;
+    let at = 0;
+    if (p.start) {                                       // the first 20 seconds, and if they fit, the next 10 too
+      const d = printDiff(p.print, await part(0, 2), 3, 10); if (!same(d)) { CHANGED.add('sc' + x.sc); markEq(); return null; }
+      const e = printDiff(p.print, await part(0, 4), 16, 10); if (!same(e) || Math.abs(d.at - e.at) > .15) return null;
+      at = Math.max(0, d.at);
+    } else {                                             // every second piece from 0:30 on: one of them has to be in the preview, and the one beside it too
+      const l = [30, 50, 70, 90].map(t => pieceAt(c, t)).filter((i, n, l) => l.indexOf(i) === n && i + 1 < c.n), look = i => part(i, i + 1).then(q => ({i, ...printDiff(q, p.print, 1, 7)}));
+      const d = (await Promise.all(l.map(look))).sort((a, b) => a.off - b.off)[0]; if (!d || !same(d)) return null;
+      const e = await look(d.at + 18 < 29 ? d.i + 1 : d.i - 1); if (!same(e) || Math.abs(e.at - d.at - c.starts[e.i] + c.starts[d.i]) > .15) return null;
+    }
+    const end = at + p.dur;
+    return {parts: x.parts, secs: x.secs, ext: 'mp4', sc: x.sc, seg: c.seg, cut: p.dur && x.dur > end + 4 ? Math.round((end + .4) * 10) / 10 : 0};       // many go on with something else afterwards
+  };
+  for (let i = 0; i < r.tries.length; i += 2) {
+    const l = await Promise.all(r.tries.slice(i, i + 2).map(x => test(x).catch(e => { oops = e; return null; }))), hit = l.find(Boolean);
+    if (hit) return hit; if (s.dead) throw new Error('gone');
+  }
+  throw oops && !online() ? oops : none();
+}
 // Fills s with where the song's sound is: saved here, an imported file, or at SoundCloud.
 async function findSong(t, s) {
-  const mp4 = (init, parts, secs) => { s.init = init; s.head = mp4Head(new Uint8Array(init)); s.parts = parts; s.starts = [0]; secs.forEach((x, i) => s.starts.push(s.starts[i] + x)); s.n = parts.length; s.total = s.starts[s.n]; s.secs = secs; return s; };
+  const mp4 = (init, parts, secs, cut) => {
+    s.init = init; s.head = mp4Head(new Uint8Array(init)); s.starts = [0]; secs.forEach((x, i) => s.starts.push(s.starts[i] + x));
+    s.n = parts.length; if (cut && cut < s.starts[s.n]) { s.n = pieceAt(s, cut) + 1; s.starts = [...s.starts.slice(0, s.n), cut]; s.cut = cut; }       // the song is over before the upload is
+    s.parts = parts.slice(0, s.n); s.secs = secs.slice(0, s.n); s.total = s.starts[s.n]; return s;
+  };
   const kept = t.local ? null : SAVED.has(t.key) && await getBlob('s:' + t.key).catch(() => null);
-  if (kept?.parts) return mp4(kept.init, kept.parts, kept.secs);
+  if (kept?.parts) return mp4(kept.init, kept.parts, kept.secs, kept.cut);
   if (t.local || kept?.file) { const b = kept?.file || await getBlob(t.key).catch(() => null); if (!b) throw new Error('no file'); s.file = async () => b.slice(0).arrayBuffer?.() ?? b.slice(0); }
   else {
-    const pre = PRE.get(t.key), r = pre && Date.now() - pre.on < 36e5 ? pre : await svc('resolve', {yt: t.yt, sc: t.sc, title: t.title, artist: t.artist, dur: t.dur});
-    if (r.secs && r.ext === 'mp4') return mp4(await pull(r.parts[0], s), r.parts.slice(1), r.secs);
+    const pre = PRE.get(t.key), r = pre && Date.now() - pre.on < 36e5 ? pre : await lookUp(t, s);
+    if (r.secs && r.ext === 'mp4') { if (r.seg) s.seg = r.seg; return mp4(await pull(r.parts[0], s), r.parts.slice(1), r.secs, r.cut); }
     s.file = async () => new Blob(await Promise.all(r.parts.map(u => pull(u, s)))).arrayBuffer(); s.url = r.parts.length === 1 ? r.parts[0] : '';
   }
   s.n = 1; s.starts = [0, t.dur || 0]; s.total = t.dur || 0;
@@ -1533,7 +1695,7 @@ async function finish(s, from, to, gone) {
     pcm = await decode(await mp4File(s.head, fr).arrayBuffer()); lost = Math.max(0, at(fr.reduce((a, x) => a + x.len, 0)) - pcm.length);      // Apple's decoder leaves out the first 2112 samples
     if (lost > 8192) lost = 0; if (pre) skip = at(fr[0].len) - lost; }
   else { pcm = await decode(await s.file()); s.total = pcm.duration; s.starts = [0, s.total]; }
-  const zero = pre ? 0 : lost, n = pcm.length - skip, all = zero + n + PAD * RATE, out = new Int16Array(22 + all * 2), L = pcm.getChannelData(0), R = pcm.numberOfChannels > 1 ? pcm.getChannelData(1) : L;
+  const zero = pre ? 0 : lost, n = Math.min(pcm.length - skip, s.cut ? Math.round((s.cut - s.starts[from]) * RATE) - zero : Infinity), all = zero + n + PAD * RATE, out = new Int16Array(22 + all * 2), L = pcm.getChannelData(0), R = pcm.numberOfChannels > 1 ? pcm.getChannelData(1) : L;
   const h = new DataView(out.buffer), tx = (o, x) => [...x].forEach((c, i) => h.setUint8(o + i, c.charCodeAt(0)));
   tx(0, 'RIFF'); h.setUint32(4, 36 + all * 4, true); tx(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 2, true); h.setUint32(24, RATE, true); h.setUint32(28, RATE * 4, true); h.setUint16(32, 4, true); h.setUint16(34, 16, true); tx(36, 'data'); h.setUint32(40, all * 4, true);
   for (let o = 0, STEP = RATE * 30; o < n; o += STEP) {                  // half a minute at a time, each with a second of run-up, so a phone's memory is enough
@@ -1578,6 +1740,10 @@ async function hpGo(gone) {
 function hpFailed(t, e, at) {
   const m = String(e?.message || e);
   if (t.yt) { isNo(t, m); HP.on = false; if (document.hidden) return advance(); return startYT(t, at); }
+  if (t.sc && /not on SoundCloud/.test(m) && online()) {                                          // a song SoundCloud keeps for its own app: YouTube has it
+    const job = HP.job; setLoading(true);
+    return svc('search', {src: 'match', title: t.title, artist: t.artist, dur: t.dur}).then(l => { if (job !== HP.job || !HP.on) return; const y = [].concat(l || [])[0]; if (!y?.yt) throw 0; HP.on = false; if (document.hidden) return advance(); startYT({...t, yt: y.yt}, at); }).catch(() => { if (job === HP.job) skipSoon('Couldn’t play “' + t.title + '”'); });
+  }
   if (!online()) { setLoading(false); setPlayIcon(false); setMsg('You’re offline'); return; }
   if (t.local && m !== 'no file') return localUrlFor(t).then(u => startAudio(t, u, at));          // sound that can't be decoded ahead may still play
   skipSoon(t.local ? 'That song isn’t in this browser anymore' : 'Couldn’t play “' + t.title + '”');
@@ -1693,7 +1859,7 @@ async function hpAhead(gone) {
     } catch (e) { if (gone()) return; if (t.yt) isNo(t, e); }
   }
 }
-const hpNext = () => PP.repeat === 'one' ? [] : [...queue.slice(idx + 1), ...(PP.repeat === 'all' ? queue.slice(0, idx) : [])].slice(0, 6);
+const hpNext = () => PP.repeat === 'one' ? [] : [...queue.slice(idx + 1), ...(PP.repeat === 'all' ? queue.slice(0, idx) : [])].slice(0, playCtx.radio ? 10 : 6);
 function hpEnded() {
   const s = HP.s, w = HP.w; if (!s || !w || HP.over === w) return;
   HP.over = w; clearTimeout(HP.end); HP.hush = HP.cur === fx ? null : HP.cur;      // plays its silence until the next one is heard
@@ -1739,7 +1905,7 @@ function hpEq() {
 
 /* -- keeping library songs in this browser, so they play offline -- */
 const KEEPS = () => NATIVE || FULL;
-let keepJob = 0, keepRun = NATIVE ? null : Promise.resolve().then(() => dbDo('readonly', st => st.getAllKeys())).then(l => { for (const k of l || []) if (/^s:/.test(k)) SAVED.add(k.slice(2)); markSaved(); }).catch(() => {});
+let keepJob = 0, keepRun = NATIVE ? null : Promise.resolve().then(() => dbDo('readonly', st => st.getAllKeys())).then(l => { for (const k of l || []) if (/^s:/.test(k)) { if (!/^s:y/.test(k) || REAL.has(k.slice(2))) SAVED.add(k.slice(2)); else dbDo('readwrite', st => st.delete(k)).catch(() => {}); } markSaved(); }).catch(() => {});
 function webKeep(retry) {
   const my = ++keepJob; if (retry) FAILED.clear();
   keepRun = keepRun.then(async () => {
@@ -1760,7 +1926,7 @@ function webKeep(retry) {
 async function keepOne(t) {
   const s = await findSong(t, newSong(t)), parts = [];
   if (s.parts) for (let i = 0; i < s.n; i += 3) parts.push(...await Promise.all(s.parts.slice(i, i + 3).map(u => typeof u === 'string' ? pull(u, s) : u)));      // three at a time: what's playing goes first
-  const x = s.parts ? {init: s.init, secs: s.secs, parts} : {file: await s.file()};              // plain bytes: Safari's private tabs can't store files
+  const x = s.parts ? {init: s.init, secs: s.secs, cut: s.cut || 0, parts} : {file: await s.file()};              // plain bytes: Safari's private tabs can't store files
   await dbDo('readwrite', st => st.put(x, 's:' + t.key));
   if (!keepOne.asked) { keepOne.asked = true; navigator.storage?.persist?.().catch(() => {}); }
 }

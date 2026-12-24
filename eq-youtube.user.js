@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         EQ Player – YouTube EQ
 // @description  Lets the EQ Player app apply its equalizer and bass booster to songs that play in YouTube's embedded player.
-// @version      1.0
+// @version      1.1
 // @match        *://www.youtube.com/embed/*
 // @match        *://www.youtube-nocookie.com/embed/*
 // @run-at       document-start
@@ -33,7 +33,7 @@
       b.type = i === 0 ? 'lowshelf' : i === 7 ? 'highshelf' : 'peaking';
       b.frequency.value = f; b.Q.value = 1.2; return b;
     });
-    const bass = ctx.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 90;
+    const bass = ctx.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 200;
     const treble = ctx.createBiquadFilter(); treble.type = 'highshelf'; treble.frequency.value = 7000;
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -2; comp.knee.value = 2; comp.ratio.value = 20; comp.attack.value = 0.002; comp.release.value = 0.2;

@@ -56,7 +56,7 @@ final class Player {
             b.gain = 0
             b.bypass = false
         }
-        eq.bands[8].filterType = .lowShelf; eq.bands[8].frequency = 90; eq.bands[8].bypass = false     // bass knob
+        eq.bands[8].filterType = .lowShelf; eq.bands[8].frequency = 200; eq.bands[8].bypass = false     // bass knob
         eq.bands[9].filterType = .highShelf; eq.bands[9].frequency = 7000; eq.bands[9].bypass = false  // treble knob
         if let saved = UserDefaults.standard.dictionary(forKey: "eqp-eq") { setEQ(saved, save: false) }
         Songs.shared.onProgress = { [weak self] key, p in

@@ -1,5 +1,5 @@
 /* eqp-api: 2 */
-/* eqp-ver: 8 */
+/* eqp-ver: 9 */
 // EQ Player network logic for the iPhone app. Runs inside the app's own JavaScript engine
 // (JavaScriptCore), not in the web page, so it is not limited by browser CORS rules and keeps
 // working while the phone is locked. It only finds songs and works out where their audio is;
@@ -254,8 +254,9 @@ var EQR = (function () {
         return own(r) || same.some(function (o) { return o !== r && Math.abs(o.dur - r.dur) <= 1; });
       }).map(function (r) { return r.dur; }));
       var off = function (r) { return Math.min.apply(null, lengths.map(function (d) { return Math.abs(d - r.dur); })); };
-      ids = found[0].filter(function (r) { return sameSong(t, r) && off(r) <= 3; })
-        .map(function (r, i) { return {id: r.sc, n: (own(r) ? 0 : 100) + off(r) * 10 + i}; })
+      // Only the artist's own: many others have the right name and length and still sound different.
+      ids = found[0].filter(function (r) { return own(r) && sameSong(t, r) && off(r) <= 3; })
+        .map(function (r, i) { return {id: r.sc, n: off(r) * 10 + i}; })
         .sort(function (a, b) { return a.n - b.n; }).slice(0, 3).map(function (r) { return r.id; });
       others[k] = ids;
     }
@@ -264,6 +265,52 @@ var EQR = (function () {
       catch (e) { log('sc ' + ids[i] + ' instead of ' + k + ': ' + e.message); }
     }
     throw new Error('not on SoundCloud');
+  }
+
+  // For the web page, which can't get YouTube's audio: the song itself if SoundCloud gives it out, or else
+  //   {tries: uploads that may be the same song, ref: address of the official 30 second preview or '', dur, title, artist}
+  // Names and lengths prove nothing there, so the page compares the sound of the uploads with the preview before it plays one.
+  var CHANGED = /\b(remix|rmx|remake|re ?work|refix|bootleg|mashup|flip|slowed|slow|sped|speed|reverb|nightcore|cover|covers|instrumental|karaoke|acapella|8 ?d|3 ?d|type beat|bass ?boost(ed)?|live|freestyle|parody|parodia|acoustic|piano|guitar|hardstyle|chipmunk|snippet|tribute|reaction|tutorial|mix|medley|vs)\b/;
+  function scLocked(t) { return scSnipped(t) || t.policy === 'BLOCK' || !scPlain(t).length; }
+  async function forPage(t) {
+    var self = null;
+    if (t.sc) {
+      self = await scGet(SC + '/tracks/' + t.sc);
+      if (!scLocked(self)) return resolveSoundCloud(t.sc, null, self);
+      t = {title: self.title, artist: (self.publisher_metadata || {}).artist || (self.user || {}).username || '', dur: self.full_duration / 1000};
+    }
+    var channel = function (a) { return plain(String(a || '').replace(/ - Topic$|\s*VEVO$/i, '')); };
+    var split = String(t.title).match(/^(.+?)\s[-\u2013\u2014]\s(.+)$/), by = String(t.artist || '').replace(/ - Topic$|\s*VEVO$/i, '').split(/,| & | x /)[0], title = t.title;
+    if (split && !self) { by = split[1].split(/,| & | x /)[0]; title = split[2]; }           // "Artist - Song", put up by anyone
+    title = noGuests(title).replace(/\s*[\(\[][^\)\]]*\b(official|lyrics?|audio|video|visuali[sz]er|explicit|hd|hq|4k)\b[^\)\]]*[\)\]]/gi, '').trim() || t.title;
+    var need = telling(title), who = telling(by), asked = plain(title); if (!need.length) throw new Error('not on SoundCloud');
+    var all = (await scGet(SC + '/search/tracks?' + qs({q: by + ' ' + title, limit: 50, offset: 0, linked_partitioning: 1}))).collection || [];
+    var fits = function (r) {
+      var w = words(r.title + ' ' + (r.user || {}).username + ' ' + ((r.publisher_metadata || {}).artist || '')), joined = w.join('');
+      return need.every(function (x) { return w.indexOf(x) >= 0; }) && (who.every(function (x) { return w.indexOf(x) >= 0; }) || joined.indexOf(who.join('')) >= 0);
+    };
+    // Words that say it's another version, unless the song itself is called that.
+    var changed = function (r) { var m, n = plain(r.title), re = new RegExp(CHANGED.source, 'g'); while (m = re.exec(n)) if ((' ' + asked + ' ').indexOf(' ' + m[0] + ' ') < 0) return true; return /\bedit\b/.test(n.replace(/\bradio edit\b/g, '')) && !/\bedit\b/.test(asked); };
+    var secs = function (r) { return (r.full_duration || r.duration || 0) / 1000; };
+    all = all.filter(function (r) { return r.kind === 'track' && fits(r) && !changed(r); });
+    // The release itself: by the artist or the label, with nothing else in its name.
+    var extra = function (r) { return telling(r.title).filter(function (x) { return need.indexOf(x) < 0 && who.indexOf(x) < 0; }).length; };
+    var named = function (r) { return channel((r.publisher_metadata || {}).artist) === channel(by) || channel((r.user || {}).username) === channel(by); };
+    var release = self || all.filter(function (r) { return !extra(r) && (scLocked(r) ? named(r) || (r.user || {}).verified : named(r) && (r.user || {}).verified); })
+      .sort(function (x, y) { return (scLocked(x) && !scSnipped(x) ? 1 : 0) - (scLocked(y) && !scSnipped(y) ? 1 : 0) || Math.abs(secs(x) - t.dur) - Math.abs(secs(y) - t.dur); })[0];
+    if (release && !scLocked(release)) { var r = await resolveSoundCloud(release.id, null, release); r.from = release.id; return r; }
+    var dur = release ? secs(release) : 0, ref = '';
+    if (release && scSnipped(release)) {
+      var x = scPlain(release).sort(function (a, b) { return ((b.format || {}).protocol === 'progressive' ? 1 : 0) - ((a.format || {}).protocol === 'progressive' ? 1 : 0); })[0];
+      if (x && (x.format || {}).protocol === 'progressive') try { ref = (await scGet(x.url + (x.url.indexOf('?') < 0 ? '?' : '&') + qs({track_authorization: release.track_authorization || ''}))).url || ''; } catch (e) { log('preview: ' + e.message); }
+    }
+    // The most played first: a real one is found by many.
+    var picks = all.filter(function (r) { return !scLocked(r) && r !== release && secs(r) >= (dur ? dur * .93 : 60) && secs(r) < 3700; })
+      .sort(function (x, y) { return (y.playback_count || 0) / (1 + extra(y)) - (x.playback_count || 0) / (1 + extra(x)); }).slice(0, 6);
+    var tries = (await Promise.all(picks.map(function (r) {
+      return resolveSoundCloud(r.id, null, r).then(function (o) { return o.secs && o.ext === 'mp4' ? {sc: r.id, dur: o.dur, parts: o.parts, secs: o.secs} : null; }, function (e) { log('sc ' + r.id + ': ' + e.message); return null; });
+    }))).filter(Boolean);
+    return {tries: tries, ref: ref, dur: Math.round(dur * 10) / 10, title: title, artist: by};
   }
 
   /* ----------------------------- SoundCloud ---------------------------- */
@@ -323,7 +370,8 @@ var EQR = (function () {
     var preview = scSnipped(t);
     return {key: 'sc' + t.id, sc: t.id, title: t.title || '', artist: (t.user || {}).username || '',
       art: art.replace('-large.', '-t300x300.'), artBig: art.replace('-large.', '-t500x500.'),
-      dur: preview ? 30 : Math.round((t.full_duration || t.duration || 0) / 1000), full: !preview};
+      dur: preview ? 30 : Math.round((t.full_duration || t.duration || 0) / 1000), full: !preview,
+      heard: t.playback_count || 0, known: !!(t.user || {}).verified};
   }
   async function searchSoundCloud(q) { return scList(await scGet(SC + '/search/tracks?' + qs({q: q, limit: 40, offset: 0, linked_partitioning: 1}))); }
   async function radioSoundCloud(id) {
@@ -345,8 +393,8 @@ var EQR = (function () {
     parts.secs = map ? (m3u.match(/#EXTINF:[\d.]+/g) || []).map(function (x) { return +x.slice(8); }) : null;    // how long each piece is, for the web page
     return parts;
   }
-  async function resolveSoundCloud(id, want) {
-    var t = await scGet(SC + '/tracks/' + id);
+  async function resolveSoundCloud(id, want, t) {
+    t = t && t.media && t.track_authorization ? t : await scGet(SC + '/tracks/' + id);
     var tc = scPlain(t);
     // Label releases: SoundCloud gives other apps only a preview, or nothing. The whole song may be on YouTube.
     if (want && want.full !== false && (scSnipped(t) || !tc.length)) { var alt = await elsewhere(want, '', want.skip); if (alt) return alt; }
@@ -720,7 +768,7 @@ var EQR = (function () {
   }
   // Where a track's audio is: {parts: [urls, downloaded in order and joined], headers, ext, dur}
   async function resolve(t) {
-    if (t.only) return t.sc ? resolveSoundCloud(t.sc) : onSoundCloud(t);     // for the web page (api/find.js), which can't get YouTube's audio
+    if (t.only) return forPage(t);     // for the web page (api/find.js), which can't get YouTube's audio
     if (t.fresh) { visitor = null; goodClient = 0; }  // all clients refused: come back as a new visitor
     if (t.yt && t.away) try { return await onSoundCloud(t); } catch (e) { log(e.message); }      // YouTube's audio servers refused every way of asking
     if (t.yt) return resolveYouTube(t.yt, t.skip, t);    // skip: clients whose audio the app couldn't download
