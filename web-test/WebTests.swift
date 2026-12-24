@@ -38,6 +38,14 @@ final class WebTests: XCTestCase {
         XCUIDevice.shared.system.open(URL(string: url)!)
         sleep(4)
     }
+    /// Goes to the Home Screen page with this icon. Right after leaving an app the icons can't be tapped yet.
+    private func find(_ icon: XCUIElement) -> Bool {
+        for n in 0..<6 {
+            if n == 1 || n == 2 { home.swipeLeft() } else if n > 2 { home.swipeRight() }
+            for _ in 0..<8 { if icon.exists && icon.isHittable { return true }; usleep(500_000) }
+        }
+        return false
+    }
     private func lock() {
         let s = NSSelectorFromString("pressLockButton")
         if XCUIDevice.shared.responds(to: s) { XCUIDevice.shared.perform(s) } else { XCUIDevice.shared.press(.home) }
@@ -72,7 +80,8 @@ final class WebTests: XCTestCase {
         shot("look-home")
     }
     func test2Safari() {
-        forget(); open("http://localhost:8099/?auto")
+        forget()
+        for _ in 0..<3 { open("http://localhost:8099/?auto"); if reach("START", 60) { break } }          // a slow Mac can lose the address
         follow(safari, "safari") { safari.activate() }
     }
     /// Safari's Share > Add to Home Screen, then the same from its icon.
@@ -94,12 +103,11 @@ final class WebTests: XCTestCase {
         guard let ok = wait(["Add"], 15) else { return XCTFail("no Add button") }; ok.tap()
         sleep(3); XCUIDevice.shared.press(.home); sleep(2)
         let icon = home.icons["EQ Player"].firstMatch
-        for _ in 0..<3 where !(icon.exists && icon.isHittable) { home.swipeLeft(); sleep(1) }
-        shot("add-icon"); XCTAssertTrue(icon.exists, "no icon"); forget(); icon.tap()          // Safari's page has left its own START
+        let there = find(icon)
+        shot("add-icon"); XCTAssertTrue(there, "no icon"); forget(); icon.tap()          // Safari's page has left its own START
         follow(nil, "app") {
             XCUIDevice.shared.press(.home); sleep(1)
-            for _ in 0..<3 where !(icon.exists && icon.isHittable) { home.swipeLeft(); sleep(1) }
-            icon.tap()
+            XCTAssertTrue(find(icon), "the icon is gone"); icon.tap()
         }
     }
 }

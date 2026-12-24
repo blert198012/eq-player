@@ -10,15 +10,16 @@ crashes() {      # what crashed since the last time, and where
 import glob, json, os
 seen = '/tmp/webt/crashes'; old = open(seen).read().split('\n') if os.path.exists(seen) else []
 fs = [f for f in sorted(glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/*.ips')), key=os.path.getmtime) if f not in old]
-open(seen, 'w').write('\n'.join(old + fs))
+open(seen, 'w').write('\n'.join(old + fs)); other = {}
 for f in fs:
     try:
         j = json.loads(open(f).read().split('\n', 1)[1]); name = j.get('procName', '?')
-        if not any(x in name for x in ('WebKit', 'Safari', 'Web', 'mediaserver', 'audio')): print('[crash]', name); continue
+        if not any(x in name for x in ('WebKit', 'Safari', 'Web', 'mediaserver', 'audio')): other[name] = other.get(name, 0) + 1; continue
         fr = j.get('lastExceptionBacktrace') or j['threads'][j['faultingThread']]['frames']
         print('[crash]', name, j.get('captureTime', '')[11:19], 'started', j.get('procLaunch', '')[11:19], j.get('exception', {}).get('type'), j.get('termination', {}).get('indicator'), str(j.get('asi', ''))[:300])
         print('        ' + ' < '.join(x.get('symbol', '?')[:60] for x in fr[:18]))
     except Exception as e: print('[crash]', os.path.basename(f), e)
+if other: print('[crash] of the Mac itself:', ', '.join(f'{k} {v}x' for k, v in other.items()))
 END
 }
 part() {      # part NAME [AUTO]: one test, with the page's own report
@@ -31,7 +32,7 @@ part() {      # part NAME [AUTO]: one test, with the page's own report
 xcodebuild build-for-testing -project web-test/WebTest.xcodeproj -scheme WebTest -destination "id=$UDID" -derivedDataPath build-web CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > build.log 2>&1 \
   || { grep -E "error:" build.log | sort -u | head -20; tail -n 20 build.log; exit 1; }
 part test1Look 700          # the first test also waits for the simulator to wake up
-part test2Safari 700
+part test2Safari 900
 kill $S; AUTO=1 node web-test/serve.js 8099 > /tmp/webt-server.log 2>&1 & S=$!      # a Home Screen app always opens the plain address
 sleep 2; part test3HomeScreen 800
 kill $S 2>/dev/null
