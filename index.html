@@ -789,7 +789,12 @@ async function searchYouTube(q) {
 
 const searchSoundCloud = q => svc('search', {src: 'sc', q});
 const hostUp = NATIVE ? Promise.resolve() : (async () => {
-  let up = false; try { const r = await tfetch('api/find?c=up', 6000); up = r.ok && await r.json() === true; } catch { if (!online()) return; }
+  let up = null;                                       // null: no answer that says anything (a hiccup), so ask again
+  for (let i = 0; i < 4 && up === null; i++) {
+    if (i) await new Promise(r => setTimeout(r, 400 * i));
+    try { const r = await tfetch('api/find?c=up', 6000); if (r.ok) up = await r.json().catch(() => 0) === true; else if (r.status < 500 && r.status !== 429 && r.status !== 408) up = false; } catch { if (!online()) return; }
+  }
+  if (up === null) return;                             // stays as it was the last time
   const was = FULL; FULL = up; store.set('eqp-host', up ? '1' : '0');
   if (up) { svc('warm').catch(() => {}); navigator.serviceWorker?.register('sw.js').catch(() => {}); }        // sw.js: opens without a connection too
   if (up !== was) hostChanged();
