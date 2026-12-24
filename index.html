@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="53451e805d95">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 15 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="347c04df78a7">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 16 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -64,7 +64,7 @@ body.scr .statusbar{opacity:1}
 .link{color:var(--or);text-decoration:underline;text-underline-offset:2px}
 
 /* covers */
-.cv{display:grid;place-items:center;background:#2a2a2a center/cover no-repeat;color:#7d7d7d;overflow:hidden;flex:none;border-radius:4px}
+.cv{display:grid;place-items:center;background:#2a2a2a center/cover no-repeat;color:#7d7d7d;overflow:hidden;flex:none;border-radius:4px;position:relative}
 .cv .i{width:42%;height:42%;stroke-width:1.75}
 .cv.liked{background:linear-gradient(135deg,#ffb36b 0%,#f08233 40%,#8a3411 100%);color:#fff}
 .cv.local{background:linear-gradient(135deg,#5ee0b5 0%,#178a6a 50%,#0b3b2e 100%);color:#fff}
@@ -135,7 +135,7 @@ body.scr .statusbar{opacity:1}
 .badge{flex:none;height:16px;line-height:16px;padding:0 5px;border-radius:3px;background:#3a3a3a;color:#ddd;font-size:10.5px;font-weight:700}
 .row.on .cv{position:relative}
 .bars{display:none}
-.row.on .bars{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;gap:3px;background:rgba(0,0,0,.6)}
+.row.on .bars{z-index:1;display:flex;position:absolute;inset:0;align-items:center;justify-content:center;gap:3px;background:rgba(0,0,0,.6)}
 .bars i{width:3px;height:16px;background:var(--or);border-radius:1px;animation:eqb .8s ease-in-out infinite alternate;transform-origin:center}
 .bars i:nth-child(2){animation-delay:-.35s}.bars i:nth-child(3){animation-delay:-.6s}
 @keyframes eqb{from{transform:scaleY(.25)}}
@@ -484,6 +484,12 @@ body.kb .dock{visibility:hidden}
 .seek .rng::-webkit-slider-runnable-track{height:8px;border-radius:4px}
 .seek .rng::-webkit-slider-thumb{width:22px;height:22px;margin-top:-7px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:0s!important}}
+/* covers: a picture fades in over the music icon once it has arrived (covers.js) */
+.cv i{position:relative}
+.cv.pic::after,.cv i.pic::after{content:"";position:absolute;inset:0;background:var(--pic) center/cover no-repeat;border-radius:inherit}
+.cv.fade::after,.cv i.fade::after,img.pic.fade{animation:picIn .15s ease-out}
+@keyframes picIn{from{opacity:0}}
+img[data-src]:not(.pic){visibility:hidden}
 </style>
 </head>
 <body class="paused">
@@ -751,6 +757,148 @@ body.kb .dock{visibility:hidden}
 <div class="toast" id="toast" role="status"><span id="toastTx"></span><button id="toastBtn" hidden></button></div>
 <script>
 {
+/* Covers. A picture goes on a box only once it has really arrived: until then the music icon shows.
+   It fades in softly. A picture that fails or hangs is tried again (1 s, 4 s, 15 s, and at once when the connection
+   comes back or the app is looked at again). Pictures are kept on the phone (cache 'eqp-pics'), so they show at once
+   and offline. Elements are picked up centrally: any [data-src] that is drawn, with at most 8 downloads at once,
+   the ones on screen first. */
+const PIC_CACHE = 'eqp-pics', PIC_MAX = 400, PIC_WAIT = 8000, PIC_LATER = [1000, 4000, 15000];
+const PIC = {jobs: new Map(), hot: [], cold: [], rq: [], rf: new Set(), vis: new Set(), busy: 0, io: null};
+const picMem = new Map(), picLock = new Map(), LK = {t: null};   // address -> picture on the phone; address -> the one that worked
+const withT = (p, ms, v) => Promise.race([p, new Promise(r => setTimeout(() => r(v), ms))]);
+let picDBP = null;
+const picDB = () => picDBP ||= (self.caches ? caches.open(PIC_CACHE).catch(() => null) : Promise.resolve(null));
+
+// The addresses to try for one picture, the best first: SoundCloud's and YouTube's other sizes.
+function picCands(a) {
+  const sc = a.match(/^(https:\/\/i\d?\.sndcdn\.com\/.*?)-(?:large|t\d+x\d+)(\.\w+)$/);
+  if (sc) return [...new Set([a, sc[1] + '-t500x500' + sc[2], sc[1] + '-t300x300' + sc[2], sc[1] + '-large' + sc[2]])];
+  const yt = a.match(/^https:\/\/i\.ytimg\.com\/vi\/([\w-]{11})\/\w+\.jpg$/);
+  if (yt) return [...new Set([a, ...['mqdefault', 'hqdefault', 'default'].map(s => `https://i.ytimg.com/vi/${yt[1]}/${s}.jpg`)])];
+  return [a];
+}
+const picSizes = s => /t500x500/.test(s) ? '500x500' : /t300x300/.test(s) ? '300x300' : /-large\./.test(s) ? '100x100' : /mqdefault/.test(s) ? '320x180' : /hqdefault/.test(s) ? '480x360' : /hq720/.test(s) ? '1280x720' : /\/default\.jpg/.test(s) ? '120x90' : '';
+
+// One download with a time limit. Only a real picture counts: an error page, an empty answer or YouTube's grey 120-pixel stand-in does not.
+async function picFetch(url, last, again) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), PIC_WAIT);
+  try {
+    const r = await fetch(url, {mode: 'cors', cache: again ? 'reload' : 'default', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl.signal});
+    if (!r.ok) return null;
+    const b = await r.blob();
+    if (!/^image\//.test(b.type) || b.size < 100) return null;
+    if (/ytimg\.com/.test(url) && !last && (await withT(createImageBitmap(b).then(x => { const w = x.width; x.close(); return w; }, () => 0), 2000, 0)) === 120) return null;
+    return b;
+  } catch (e) { return null; } finally { clearTimeout(t); }
+}
+// The phone's copy, or nothing after 1.5 s (then the network is used).
+async function picHit(a) {
+  const c = await picDB(), r = c && await c.match(a).catch(() => null), b = r && await r.blob().catch(() => null);
+  return b && b.size ? b : null;
+}
+// Keeps a picture on the phone; the oldest go when there are more than PIC_MAX. Not waited for.
+async function picPut(a, b) {
+  const c = await picDB(); if (!c) return;
+  await c.delete(a); await c.put(a, new Response(b, {headers: {'content-type': b.type}}));
+  const k = await c.keys(); for (const r of k.slice(0, Math.max(0, k.length - PIC_MAX))) c.delete(r);
+}
+// Shows a picture on an element: a box gets it as a layer over the icon, an img gets its source.
+function picPaint(el, u, fade) {
+  PIC.io?.unobserve(el); PIC.vis.delete(el);
+  if (el.tagName === 'IMG') el.src = u;
+  else { el.style.setProperty('--pic', bg(u)); el.querySelector(':scope > .ci')?.remove(); }
+  el.classList.add('pic'); if (fade) el.classList.add('fade');
+}
+function picDone(j, u, src, fade) {
+  clearTimeout(j.timer); j.state = 'done'; PIC.jobs.delete(j.a);
+  picMem.set(j.a, u); if (src !== j.a) picLock.set(j.a, src);
+  for (const el of j.els) if (el.isConnected) picPaint(el, u, fade);
+  j.els.clear();
+  if (src !== j.a && LK.t && art(LK.t) === j.a) lockMeta(LK.t);
+}
+// A failed try: the next one after 1 s, 4 s or 15 s. After that the icon stays (it's tried again when the connection comes back or the app is looked at).
+function picMissed(j) {
+  clearTimeout(j.timer); j.n++;
+  if (j.n > PIC_LATER.length) { j.state = 'gaveup'; for (const el of j.els) if (el.tagName === 'IMG') el.closest('.ahero')?.classList.add('no'); return; }
+  j.state = 'waiting';
+  j.timer = setTimeout(() => { j.timer = 0; if (j.state === 'waiting') picQueue(j); }, PIC_LATER[j.n - 1]);
+}
+function picQueue(j) { j.state = 'queued'; ([...j.els].some(e => PIC.vis.has(e)) ? PIC.hot : PIC.cold).push(j.a); picPump(); }
+async function picRun(j) {
+  j.els = new Set([...j.els].filter(e => e.isConnected));
+  if (!j.els.size) { PIC.jobs.delete(j.a); return; }
+  if (j.n === 0) { const b = await withT(picHit(j.a), 1500, null); if (b) { picDone(j, URL.createObjectURL(b), j.a, false); picRefresh(j.a); return; } }
+  const C = picCands(j.a), i = j.n % C.length, b = await picFetch(C[i], i === C.length - 1, j.n > 0);
+  if (b) { picDone(j, URL.createObjectURL(b), C[i], true); picPut(j.a, b).catch(() => {}); } else picMissed(j);
+}
+// Downloads at most 8 at once: pictures on screen first, then the rest, then the quiet refreshes of pictures from the phone's copy.
+function picPump() {
+  while (PIC.busy < 8) {
+    const a = PIC.hot.shift() ?? PIC.cold.shift();
+    if (a !== undefined) {
+      const j = PIC.jobs.get(a);
+      if (j && j.state === 'queued') { j.state = 'running'; PIC.busy++; picRun(j).catch(() => { if (j.state === 'running') picMissed(j); }).finally(() => { PIC.busy--; picPump(); }); }
+      continue;
+    }
+    const r = PIC.rq.shift(); if (r === undefined) return;
+    PIC.busy++; picFetch(r, true).then(b => b && picPut(r, b)).catch(() => {}).finally(() => { PIC.busy--; picPump(); });
+  }
+}
+// Shown from the phone's copy: once per visit, fetch it again quietly so the copy stays new.
+function picRefresh(a) { if (navigator.onLine && !PIC.rf.has(a)) { PIC.rf.add(a); PIC.rq.push(a); picPump(); } }
+// Gives an element its picture: at once when it's in memory, else through the queue. An element that has none stays with the icon.
+function picWant(el) {
+  const a = el.dataset.src; if (!a || el.classList.contains('pic')) return;
+  if (!/^https:\/\//.test(a)) { picPaint(el, a, false); return; }     // a picture from the phone itself (imported songs)
+  const m = picMem.get(a); if (m) { picPaint(el, m, false); return; }
+  let j = PIC.jobs.get(a);
+  if (!j) { j = {a, n: 0, els: new Set(), state: 'new', timer: 0}; PIC.jobs.set(a, j); }
+  j.els.add(el); PIC.io?.observe(el);
+  if (j.state === 'new') picQueue(j);
+}
+// Called on a box's element when its address changes: the icon comes back until the new picture has arrived.
+function picSet(el, a) {
+  el.classList.remove('pic', 'fade'); el.style.removeProperty('--pic'); delete el.dataset.big;
+  if (el.tagName === 'IMG') el.removeAttribute('src');
+  if (a) el.dataset.src = a; else delete el.dataset.src;
+  if (el.tagName !== 'IMG' && !el.querySelector(':scope > .ci')) el.insertAdjacentHTML('afterbegin', ic('music', 'ci'));
+  picWant(el);
+}
+// The sharper picture of the big player: shown over the other one, and the small one doesn't replace it later.
+function picBig(el, u) { el.dataset.big = '1'; el.style.setProperty('--pic', bg(u)); el.querySelector(':scope > .ci')?.remove(); el.classList.add('pic', 'fade'); }
+// Tries again at once: the connection came back, or the app is looked at again.
+function picRetryAll() {
+  for (const j of [...PIC.jobs.values()]) {
+    if (![...j.els].some(e => e.isConnected)) { PIC.jobs.delete(j.a); continue; }
+    if (j.state === 'waiting') { clearTimeout(j.timer); j.timer = 0; picQueue(j); }
+    else if (j.state === 'gaveup') { j.n = 0; picQueue(j); }
+  }
+}
+// The picture for the lock screen: a square one for SoundCloud, and the address that worked when the first one didn't.
+function lockArt(t) {
+  const a = art(t); if (!a) return [];
+  const big = a.replace(/-(?:large|t\d+x\d+)(\.\w+)$/, '-t500x500$1');
+  const src = picLock.get(a) || (/sndcdn/.test(a) ? big : a), s = picSizes(src);
+  return [s ? {src, sizes: s} : {src}];
+}
+function lockMeta(t) { LK.t = t; navigator.mediaSession.metadata = new MediaMetadata({title: t.title, artist: t.artist, artwork: lockArt(t)}); }
+
+PIC.io = new IntersectionObserver(es => {
+  let hot = false;
+  for (const e of es) {
+    if (!e.isIntersecting) { PIC.vis.delete(e.target); continue; }
+    PIC.vis.add(e.target);
+    const j = PIC.jobs.get(e.target.dataset.src); if (j && j.state === 'queued') { PIC.hot.push(j.a); hot = true; }
+  }
+  if (hot) picPump();
+}, {rootMargin: '200px 0px'});
+// Every picture that's drawn from now on, however it got there (rows are drawn with innerHTML all over the app).
+new MutationObserver(recs => {
+  for (const r of recs) for (const n of r.addedNodes) if (n.nodeType === 1) { if (n.hasAttribute('data-src')) picWant(n); n.querySelectorAll('[data-src]').forEach(picWant); }
+}).observe(document.documentElement, {childList: true, subtree: true});
+addEventListener('online', picRetryAll);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) picRetryAll(); });
+
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic = (n, c = '') => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -994,15 +1142,15 @@ function tidy(t) {
 const SAVED = new Set(), SAVING = new Set(), FAILED = new Set(), ARTS = {};
 const art = t => ARTS[t.key] || (t.yt ? `https://i.ytimg.com/vi/${t.yt}/mqdefault.jpg` : t.art || t.artBig || '');
 const bg = u => u ? `url("${cu(u)}")` : '';
-const tcv = (t, cls = '', inner = '') => { const a = art(t); needArt(t); return `<span class="cv ${cls}" data-ak="${esc(t.key)}"${a ? ` style="background-image:${esc(bg(a))}"` : ''}>${a ? '' : ic('music')}${inner}</span>`; };
-function setCv(el, t) { const a = art(t); needArt(t); el.dataset.ak = t.key; el.style.backgroundImage = bg(a); el.innerHTML = a ? '' : ic('music'); }
+const tcv = (t, cls = '', inner = '') => { const a = art(t); needArt(t); return `<span class="cv ${cls}" data-ak="${esc(t.key)}"${a ? ` data-src="${esc(a)}"` : ''}>${ic('music', 'ci')}${inner}</span>`; };
+function setCv(el, t) { const a = art(t); needArt(t); el.dataset.ak = t.key; picSet(el, a); }
 // Saved songs keep their cover in the app: used for imported files, and for everything while offline.
 function needArt(t) {
   if (!NATIVE || t.key in ARTS || !(t.local || (!online() && SAVED.has(t.key)))) return;
   ARTS[t.key] = '';
   nat('art', {key: t.key}).then(u => {
     if (!u) return; ARTS[t.key] = u;
-    document.querySelectorAll('[data-ak]').forEach(e => { if (e.dataset.ak === t.key) { e.style.backgroundImage = bg(u); e.querySelector(':scope > .i')?.remove(); } });
+    document.querySelectorAll('[data-ak]').forEach(e => { if (e.dataset.ak === t.key) picSet(e, u); });
   }).catch(() => {});
 }
 const srcName = t => t.local ? 'Imported file' : t.yt ? 'YouTube' : t.sc ? 'SoundCloud' : /^u/.test(t.key) ? 'Audius' : /^ia:/.test(t.key) ? 'Internet Archive' : /^a/.test(t.key) ? 'Apple Music' : '';
@@ -1262,12 +1410,12 @@ function setNow(t, quiet) {
   $('npA').textContent = t.artist || srcName(t); $('fA').textContent = (t.artist || srcName(t)) + (t.full === false ? ' · 30-second preview' : '');
   setCv($('mArt'), t); setCv($('fArt'), t); $('fBg').style.backgroundImage = bg(art(t));
   if (t.yt || t.artBig) {       // sharper cover for the big player, when there is one
-    const im = new Image(); im.onload = () => { if (nowKey === t.key && im.naturalWidth > 320) $('fArt').style.backgroundImage = bg(im.src); };
+    const im = new Image(); im.onload = () => { if (nowKey === t.key && im.naturalWidth > 320) picBig($('fArt'), im.src); };
     im.src = t.yt ? `https://i.ytimg.com/vi/${t.yt}/hq720.jpg` : t.artBig;
   }
   $('fFrom').textContent = playCtx.from || 'Playing from'; $('fCtx').textContent = playCtx.name || srcName(t);
   markRows(); drawPlPlay(); drawLikes(); drawReach();
-  if (!NATIVE && 'mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({title: t.title, artist: t.artist, artwork: art(t) ? [{src: art(t), sizes: '320x180'}] : []});
+  if (!NATIVE && 'mediaSession' in navigator) lockMeta(t);
   $('dur').textContent = fmt(t.dur || 0); showPos(0, t.dur);
   if (!quiet) { pushRecent(t); saveLast(); }
   if (!$('queueSheet').hidden) drawQueue();
@@ -2577,7 +2725,7 @@ function sized(u, px) {
 // Google turns some pictures down when another site asks, so these don't say who's asking. One that fails gives way to a smaller one, then to the icon.
 function img(u, px, cls = '') {
   const a = sized(u, px), b = sized(u, 300); if (!a) return '';
-  return `<img${cls ? ` class="${cls}"` : ''} src="${esc(a)}"${b !== a ? ` data-b="${esc(b)}"` : ''} alt="" referrerpolicy="no-referrer" decoding="async"${px > 320 ? '' : ' loading="lazy"'} draggable="false">`;
+  return `<img${cls ? ` class="${cls}"` : ''} data-src="${esc(a)}"${b !== a ? ` data-b="${esc(b)}"` : ''} alt="" referrerpolicy="no-referrer" decoding="async"${px > 320 ? '' : ' loading="lazy"'} draggable="false">`;
 }
 const picFail = i => { if (i.dataset.b) { const b = i.dataset.b; delete i.dataset.b; i.src = b; } else { i.closest('.ahero')?.classList.add('no'); i.remove(); } };
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG') picFail(e.target); }, true);
@@ -3570,8 +3718,8 @@ function cover(p, cls = '') {
   if (p.id === 'local') return `<span class="cv local ${cls}">${ic('smartphone')}</span>`;
   if (p.art) return pcv({kind: 'playlist', art: p.art}, cls ? 640 : 180, cls);
   const a = [...new Set(p.songs.map(art).filter(Boolean))];
-  if (a.length >= 4) return `<span class="cv mosaic ${cls}">${a.slice(0, 4).map(u => `<i style="background-image:${esc(bg(u))}"></i>`).join('')}</span>`;
-  return `<span class="cv ${cls}"${a.length ? ` style="background-image:${esc(bg(a[0]))}"` : ''}>${a.length ? '' : ic('music')}</span>`;
+  if (a.length >= 4) return `<span class="cv mosaic ${cls}">${a.slice(0, 4).map(u => `<i data-src="${esc(u)}">${ic('music', 'ci')}</i>`).join('')}</span>`;
+  return `<span class="cv ${cls}"${a.length ? ` data-src="${esc(a[0])}"` : ''}>${ic('music', 'ci')}</span>`;
 }
 const HUES = ['#5f3015', '#1f4a70', '#52275f', '#6a1f38', '#1d5444', '#5c4d14', '#383b7c'];
 const heroColor = p => p.id === 'liked' ? '#7a3a14' : p.id === 'local' ? '#14574a' : HUES[[...p.id].reduce((a, c) => a + c.charCodeAt(0), 0) % HUES.length];

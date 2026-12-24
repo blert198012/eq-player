@@ -1,7 +1,7 @@
 // Opens EQ Player without a connection. With one, the page always comes fresh from the host; the copy is only the fallback.
 const CACHE = 'eqp-1', PAGE = ['./', 'icon.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(PAGE)).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k !== CACHE && k !== 'eqp-pics').map(k => caches.delete(k)))).then(() => self.clients.claim())));
 // The host sometimes checks the browser with a page of its own first. That one has to show, or the check never ends.
 const check = x => x.headers.get('x-vercel-mitigated') === 'challenge';
 self.addEventListener('fetch', e => {
