@@ -153,7 +153,7 @@ final class EQPlayerUITests: XCTestCase {
         let q = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Search songs'")).firstMatch
         tap(q)
         sleep(1)
-        q.typeText("daft punk\n")
+        q.typeText("fleetwood mac\n")          // nothing the first test saved: a saved song plays without asking anyone
         see(button("Save to Liked Songs"), 40, "a heart")
         sleep(3)
         tap(inView(app.webViews.buttons.matching(NSPredicate(format: "label MATCHES %@", "(?s).* · [2-4]:[0-5][0-9]"))))
@@ -214,7 +214,9 @@ final class EQPlayerUITests: XCTestCase {
         for _ in 0..<4 where lists.firstMatch.frame.midX > app.frame.width { artist.swipeLeft(); sleep(1) }
         tap(lists.firstMatch)
         see(button("Save to library"), 40, "the playlist's page")
-        sleep(4)
+        // Its songs come a moment later. "Search" is gone from the screen by then, so these are the playlist's.
+        see(app.webViews.buttons.matching(NSPredicate(format: "label MATCHES %@", "(?s).* · [0-9]+:[0-5][0-9]")).firstMatch, 60, "the playlist's songs")
+        sleep(2)
         shot("14-playlist")
         // Back with a swipe from the left edge, like everywhere on the phone.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))

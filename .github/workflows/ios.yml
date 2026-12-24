@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: write
-  actions: read
 
 # A newer push replaces a build that is still waiting, so an old one can't publish over it.
 concurrency:
@@ -25,14 +24,9 @@ jobs:
       - run: node -e "require('./ios/EQPlayer/resolver.js'); console.log('resolver.js loads')"
 
   build:
-    # GitHub sometimes has no free Mac of one kind for a while, so ask for all of them. Each one does everything:
-    # build the app, test it, and publish it if playback works.
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15-intel, macos-26-intel, macos-15, macos-26]
-    runs-on: ${{ matrix.os }}
-    continue-on-error: true          # one is enough; "result" below decides
+    # Builds the app, tests it, and publishes it if playback works. Of GitHub's Macs, the Intel ones are the only ones this
+    # repository gets. When none is free for 15 minutes, GitHub cancels the run: then "Re-run jobs" asks again.
+    runs-on: macos-26-intel
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
@@ -88,7 +82,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: EQPlayer-ipa-${{ matrix.os }}
+          name: EQPlayer-ipa
           path: |
             EQPlayer.ipa
             source.json
@@ -131,21 +125,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
         with:
-          name: simulator-${{ matrix.os }}
+          name: simulator
           path: |
             /tmp/eqp-shots
             *.log
-
-  # GitHub cancels a job that gets no Mac within a while. That says nothing about the app: this run is good when one Mac
-  # did everything and all of it passed.
-  result:
-    needs: build
-    if: ${{ always() }}
-    runs-on: ubuntu-latest
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
-            --jq '.jobs[] | select(.name | startswith("build")) | [.name, .conclusion // "-"] | @tsv' | tee jobs.txt
-          grep -q "success$" jobs.txt && echo "The app was built and everything passed." || { echo "No Mac got through everything."; exit 1; }
