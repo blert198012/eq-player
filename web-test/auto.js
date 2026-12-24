@@ -1,0 +1,49 @@
+// Plays songs by itself after one tap, and reports what happened (web-test/serve.js).
+(() => {
+  const E = window.__E, T0 = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms));
+  const say = m => fetch('/log', {method: 'POST', body: ((Date.now() - T0) / 1000).toFixed(1) + ' ' + m}).catch(() => {});
+  const ok = (c, m) => { say((c ? 'ok   ' : 'FAIL ') + m); return c; };
+  const until = async (x, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (E(x)) return Date.now() - t; await wait(50); } return -1; };
+  const run = x => E('(async () => { ' + x + ' })()');
+  addEventListener('error', e => say('ERROR ' + e.message)); addEventListener('unhandledrejection', e => say('PROMISE ' + (e.reason?.message || e.reason)));
+  document.addEventListener('visibilitychange', () => say(document.hidden ? '--- the page is hidden' : '--- the page is shown'));
+  const b = document.createElement('button'); b.textContent = 'WAIT'; b.style = 'position:fixed;left:10%;right:10%;top:30%;height:40%;z-index:9999;font-size:40px;background:#fff;color:#000';
+  document.body.append(b);
+  const step = t => { b.textContent = t; say('STEP ' + t); };
+  const state = () => E('JSON.stringify({song: idx, at: +hpTime().toFixed(1), plays: HP.on && !HP.cur.paused, with: HP.cur === fx ? "live" : HP.cur === raw ? "A" : "B", ready: READY ? READY.key || "part" : ""})');
+  const place = () => E('hpTime()') - performance.now() / 1000;
+  let songs, ticks = 0;
+  (async () => {
+    await until('FULL', 15000); say(navigator.userAgent + ' standalone=' + navigator.standalone + ' ' + innerWidth + 'x' + innerHeight);
+    for (let i = 0; i < 4 && !songs?.length; i++) try { songs = (await run(`return (await svc('search', {src: 'sc', q: 'phonk'})).filter(t => t.full && t.dur > 90 && t.dur < 220).map(tidy).slice(0, 4)`)); } catch (e) { say('search: ' + e.message); await wait(3000); }
+    window.__s = songs; if (!ok(songs?.length === 4, 'songs: ' + (songs || []).map(t => t.title.slice(0, 20) + ' ' + t.dur).join(' | '))) return; step('START');
+  })();
+  b.onclick = async () => {
+    if (b.textContent !== 'START') return; b.textContent = 'RUNNING';
+    E(`startQueue(__s, 0, {from: 'Test', name: 'Test'})`);
+    setInterval(() => { if (++ticks % 3 === 0) say('     ' + state()); }, 1000);
+    try {
+      const a = await until('mode === "host" && HP.w && !HP.cur.paused && HP.cur.currentTime > .1', 30000); ok(a >= 0, `sound after ${a} ms`);
+      const w = await until('HP.w && HP.w.to === HP.s.n && !HP.wait', 40000); ok(w >= 0, `the whole song is finished ${w} ms later (${E('HP.w.len.toFixed(3) + " of " + HP.s.total.toFixed(3)')} s)`);
+      const r = await until('READY && READY.key', 60000); ok(r >= 0, `the next song is ready ${r} ms later`);
+      const j = await run(`const s = HP.s, rd = async w => new Int16Array(await (await fetch(w.url)).arrayBuffer()).subarray(22), no = () => false, W = await finish(s, 0, 8, no), B = await finish(s, 4, 8, no), A = await finish(s, 0, 4, no), w = await rd(W), n = await rd(B), a = await rd(A); let best = [-999, 0]; for (let sh = -3000; sh <= 3000; sh++) { let e = 0, k = 0; for (let i = 0; i < 4000; i += 7) { const x = w[a.length + 44100 * 2 + (i + sh) * 2], y = n[44100 * 2 + i * 2]; e += (x - y) ** 2; k += x * x; } const q = -10 * Math.log10(e / (k + 1) + 1e-12); if (q > best[0]) best = [q, sh]; } for (const x of [W, A, B]) URL.revokeObjectURL(x.url); return [Math.round(best[0]), best[1], (a.length + n.length - w.length) / 2]`);
+      ok(j[0] > 25 && Math.abs(j[1]) < 3, `parts of a song fit together: the same to ${j[0]} dB, shifted by ${j[1]} samples, length off by ${j[2]}`);
+      const p0 = place(); E(`S.slots[S.slot] = [9, 6, 0, 0, 0, 0, -6, -6], S.eqOn = true, eqChanged()`);
+      const l = await until('HP.cur === fx && !fx.paused && fx.currentTime > 0', 8000); await wait(500); ok(l >= 0, `live EQ after ${l} ms, place moved by ${(place() - p0).toFixed(3)} s`);
+      const f = await until('!HP.live && HP.cur !== fx && HP.w.sig === eqSig()', 30000); await wait(500); ok(f >= 0, `finished with the new EQ after ${f} ms, place moved by ${(place() - p0).toFixed(3)} s`);
+      await until('READY && READY.w.sig === eqSig()', 40000);
+      for (const how of ['HOME', 'LOCK']) {
+        const first = E('idx'); step(how);
+        if (await new Promise(r => { const t = setTimeout(() => r(1), 60000), h = () => { if (document.hidden) { clearTimeout(t); document.removeEventListener('visibilitychange', h); r(0); } }; document.addEventListener('visibilitychange', h); h(); })) { say('note: the page was never hidden for ' + how); }
+        const x = E('hpTime()'); await wait(8000); ok(E('hpTime()') - x > 6 && E('HP.on && !HP.cur.paused'), `${how}: the music goes on, ${(E('hpTime()') - x).toFixed(1)} s in 8 s`);
+        await until('READY && READY.key', 30000); E('P.seek(HP.s.total - 5)');
+        const n = await until(`idx === ${first + 1} && !HP.cur.paused && HP.cur.currentTime > .3`, 25000); ok(n >= 0 && document.hidden, `${how}: the next song starts by itself, ${n} ms after 5 s before the end`);
+        const y = E('hpTime()'); await wait(6000); ok(E('hpTime()') - y > 4.5, `${how}: and keeps playing, ${(E('hpTime()') - y).toFixed(1)} s in 6 s`);
+        if (how === 'HOME') { step('BACK'); await until('!document.hidden', 40000); await until('READY && READY.key', 40000); await wait(1000); ok(E('HP.on && !HP.cur.paused'), 'back in the page, still playing'); }
+      }
+      step('BACK2'); await until('!document.hidden', 60000);
+      E('SAVED.has(__s[3].key) || toggleLike(__s[3])'); const k = await until('SAVED.has(__s[3].key)', 40000); ok(k >= 0, `a liked song is saved for offline after ${k} ms`);
+    } catch (e) { say('FAIL CRASH ' + e.message + ' ' + (e.stack || '').slice(0, 300)); }
+    E('P.pause()'); step('DONE');
+  };
+})();
