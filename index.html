@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
+<meta name="build" content="8f96bcf3e1d5">
 <!-- iPhone app: eqp-api: 2 / eqp-ver: 11 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
@@ -22,6 +23,7 @@ html{overflow-x:clip}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-y:none}
 input,textarea,.sel{-webkit-user-select:text;user-select:text}
 body.lock{overflow:hidden}
+html:has(body.lock){overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;touch-action:manipulation}
 button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 h1,h2,h3,p{margin:0}
@@ -39,7 +41,7 @@ body.scr .statusbar{opacity:1}
 
 /* headers, buttons */
 .hh{display:flex;align-items:center;gap:4px;padding:12px 8px 12px 16px;min-height:64px}
-.hh h1{flex:1;white-space:nowrap;font-size:clamp(20px,6.3vw,27px);font-weight:800;letter-spacing:-.025em;line-height:1.1}
+.hh h1{flex:1 0 auto;white-space:nowrap;font-size:clamp(20px,6.3vw,27px);font-weight:800;letter-spacing:-.025em;line-height:1.1}
 .eqchip{display:flex;align-items:center;gap:8px;height:36px;max-width:42vw;padding:0 14px 0 12px;border-radius:18px;background:var(--el);font-size:13px;font-weight:600}
 .eqchip i{width:8px;height:8px;border-radius:50%;background:var(--or);flex:none}
 .eqchip.off i{background:#6b6b6b}
@@ -70,22 +72,22 @@ body.scr .statusbar{opacity:1}
 .card b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;font-weight:600;margin-top:8px;line-height:1.25}
 .card small{display:block;color:var(--dim);font-size:13px;margin-top:2px}
 .on b,.on .t{color:var(--or)}
-.welcome{margin:4px 16px 0;padding:24px 20px;border-radius:12px;background:#2a1a10}
-.welcome h2{font-size:23px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.welcome{margin:4px 16px 0;padding:24px 20px 16px;border-radius:12px;background:#2a1a10}
+.welcome h2{font-size:23px;font-weight:800;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
 .welcome p{margin:8px 0 18px;color:#dccabd;font-size:15px;max-width:34ch}
 
 /* search */
 .shead{position:sticky;top:var(--safe-t);z-index:4;background:var(--bg);padding-bottom:4px}
-.sbox{display:flex;align-items:center;gap:10px;margin:0 16px 12px;height:48px;padding:0 4px 0 14px;border-radius:8px;background:#fff;color:#141414}
+.sbox{display:flex;align-items:center;gap:10px;margin:0 16px 12px;height:48px;padding:0 2px 0 14px;border-radius:8px;background:#fff;color:#141414}
 .sbox input{flex:1;height:100%;border:0;background:none;color:#141414;font:500 16px Figtree,-apple-system,sans-serif;outline:none;-webkit-appearance:none;appearance:none;padding:0}
 .sbox input::placeholder{color:#6b6b6b;opacity:1}
 .sbox input::-webkit-search-cancel-button{display:none}
-.sbox .ib{width:40px;height:40px}
+.sbox .ib{width:44px;height:48px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px}
 .tile{display:flex;align-items:flex-end;height:76px;border-radius:8px;padding:11px 13px;font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.15;background:var(--c)}
 .hsc .tile{flex:none;width:142px;scroll-snap-align:start}
 .sech{display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700;padding:14px 16px 8px}
-.sech button{font-size:14px;font-weight:600;color:var(--dim);padding:8px 0 8px 16px}
+.sech button{font-size:14px;font-weight:600;color:var(--dim);padding:12px 0 12px 16px;margin:-4px 0}
 .rq{display:flex;align-items:center;gap:14px;width:100%;height:48px;padding:0 4px 0 18px;font-size:16px;color:#ddd}
 .rq .i{color:var(--dim);width:20px;height:20px}
 .rq span{flex:1}
@@ -112,7 +114,7 @@ body.scr .statusbar{opacity:1}
 .badge{white-space:nowrap}
 .a .ds{flex:none}
 .badge.eq{background:var(--or);color:#141414}
-.sech small{font-size:13px;font-weight:500;color:var(--dim)}
+.sech small{display:block;margin-top:2px;font-size:13px;line-height:1.35;font-weight:500;color:var(--dim)}
 .a .dl{color:var(--or)}
 .a .dl.busy{animation:pulse .8s ease-in-out infinite alternate}
 @keyframes pulse{from{opacity:.3}}
@@ -124,10 +126,15 @@ body.scr .statusbar{opacity:1}
 .bars i:nth-child(2){animation-delay:-.35s}.bars i:nth-child(3){animation-delay:-.6s}
 @keyframes eqb{from{transform:scaleY(.25)}}
 body.paused .bars i{animation-play-state:paused}
-.li .ib{width:42px;height:52px;color:var(--dim)}
+.li .ib{width:44px;height:52px;color:var(--dim)}
 .li .ib .i{width:21px;height:21px}
 .like[aria-pressed=true]{color:var(--or)!important}
 .like[aria-pressed=true] .i{fill:currentColor}
+
+#verBody .pad{padding-bottom:6px}
+.li.ver{padding-right:16px}
+.ver .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:15px;line-height:1.25}
+.ver .a{margin-top:3px}
 
 /* library */
 .pl{display:flex;align-items:center;gap:12px;width:100%;padding:7px 16px}
@@ -154,7 +161,7 @@ body.paused .bars i{animation-play-state:paused}
 #linkForm .webonly,#linkForm.off .fld,#linkForm.off #linkGo,#linkForm.off .hint{display:none}
 #linkForm.off .webonly{display:block}
 #linkGo:disabled{opacity:.6}
-.welcome .btn+.btn{margin-left:10px}
+.welcome .btn{margin:0 10px 8px 0}
 .plbar{position:sticky;top:var(--safe-t);z-index:4;display:flex;align-items:center;height:48px;padding:0 4px;margin-bottom:calc(-52px - var(--safe-t))}
 .plbar b{flex:1;text-align:center;font-size:16px;font-weight:700;opacity:0;transition:opacity .15s}
 body.stuck .plbar{background:var(--bg)}
@@ -163,6 +170,7 @@ body.stuck .plbar b{opacity:1}
 .phero .cvbig{width:min(52vw,210px);height:min(52vw,210px);margin:0 auto 18px;border-radius:6px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 .phero h1{font-size:25px;font-weight:800;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere}
 .pact{display:flex;align-items:center;gap:6px;margin-top:4px}
+.pact .tx{overflow:visible}
 .pact p{flex:1;color:#cfcfcf;font-size:14px;line-height:1.4}
 .pact p .link{font-size:14px}
 .bigplay{width:54px;height:54px;border-radius:50%;background:var(--or);color:#141414;display:grid;place-items:center;flex:none}
@@ -226,13 +234,14 @@ body.stuck #vPage .plbar .ib,#vPage.plain .plbar .ib{background:none}
 .grid .card{width:auto}
 .grid .card .cv{width:100%;height:auto;aspect-ratio:1}
 .more{margin:8px 16px 0}
-#fA{width:fit-content;max-width:100%}
+#fA{width:fit-content;max-width:100%;padding:3px 12px 9px 0;margin:-3px 0 -9px}
+button.pgby{padding:12px 16px 8px;margin:-6px 0 -8px}
 
 /* dock: mini player and tab bar */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:6;pointer-events:none}
 .dock .in{max-width:600px;margin:0 auto}
 .dock .in>*{pointer-events:auto}
-.dock::before{content:"";position:absolute;inset:-24px 0 0;z-index:-1;background:linear-gradient(180deg,rgba(20,20,20,0),rgba(20,20,20,.94) 50px,#141414 90px)}
+.dock::before{content:"";position:absolute;inset:-24px 0 0;z-index:-1;background:linear-gradient(180deg,rgba(20,20,20,0),rgba(20,20,20,.9) 26px,#141414 46px)}
 .mini{position:relative;display:flex;align-items:center;margin:0 8px;padding:7px 4px 7px 7px;border-radius:8px;background:#2c2320;cursor:pointer;overflow:hidden}
 .mini .cv{width:42px;height:42px;margin-right:10px}
 .mini .t{font-size:14px;font-weight:600}
@@ -272,17 +281,23 @@ body.loading .pp.big::after{inset:-6px;border-top-color:var(--or)}
 .yt iframe,#ytBox{width:100%;height:100%;display:block;border:0}
 .fmeta{display:flex;align-items:center;margin-right:-10px}
 .fmeta .t{font-size:21px;font-weight:700;letter-spacing:-.015em;line-height:1.25}
+.fmeta .t,.song b.cut{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere}
 .fmeta .a{font-size:16px;color:rgba(255,255,255,.74)}
 .fmeta .i{width:26px;height:26px}
-.rng{-webkit-appearance:none;appearance:none;display:block;width:100%;height:28px;background:transparent;margin:8px 0 0;touch-action:none}
+.rng{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;background:transparent;margin:0 0 -8px;touch-action:none}
 .rng::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#fff var(--p,0%),rgba(255,255,255,.26) var(--p,0%))}
 .rng::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#fff}
 .rng::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.26)}
 .rng::-moz-range-progress{height:4px;border-radius:2px;background:#fff}
 .rng::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff}
-.ftimes{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums;min-height:18px}
+.ftimes{pointer-events:none;display:flex;justify-content:space-between;gap:12px;font-size:12px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums;min-height:18px}
 .ftimes b{flex:1;text-align:center;font-weight:600;color:#ffb27a}
 .fnote{margin-top:6px;padding:9px 12px;border-radius:8px;background:rgba(0,0,0,.35);color:#ffd0ab;font-size:13px;text-align:center}
+.fnote b{display:block;color:#fff;font-size:14.5px}
+.fnote>.cut{display:block}
+.nb{display:flex;justify-content:center;gap:8px;margin-top:8px}
+.nb .btn{flex:0 1 auto;white-space:nowrap}
+.nb .ghost{color:#fff}
 .fctl{display:flex;align-items:center;justify-content:space-between;margin:6px -10px 14px}
 .fctl .ib{position:relative;width:54px;height:54px}
 .fctl .i{width:30px;height:30px}
@@ -296,62 +311,83 @@ body.loading .pp.big::after{inset:-6px;border-top-color:var(--or)}
 .feq small{display:block;font-size:12px;color:rgba(255,255,255,.7)}
 .feq b{display:block;font-size:15px;font-weight:600}
 .feq svg{flex:1;height:38px}
+.feq.na{background:rgba(255,255,255,.06)}
+.feq.na .tx{width:auto}
+.feq.na b{color:rgba(255,255,255,.72)}
+.feq.na svg{filter:grayscale(1);opacity:.35}
 .fq{width:62px;height:62px;border-radius:12px;background:rgba(255,255,255,.1);display:grid;place-items:center}
 
 /* equalizer (the original design, sized to fit one screen) */
-#vEq{font-weight:300}
-.top{display:flex;align-items:center;gap:10px;padding:8px 16px 4px}
-.top .sp{flex:1}
 .circ{width:46px;height:46px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line);background:#1d1d1d;display:grid;place-items:center}
-.pill{height:46px;padding:0 20px;border-radius:23px;box-shadow:inset 0 0 0 1px var(--line);background:#1d1d1d;font-size:15px;font-weight:400;letter-spacing:.03em}
 .eqnote{margin:8px 16px 0;padding:11px 14px;border-radius:10px;background:#2a1d12;color:#f3c39b;font-size:14px;font-weight:400;line-height:1.45}
-.hd{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 10px 20px}
-.hd h2{font-weight:300;font-size:25px;letter-spacing:.01em}
 .tog{width:62px;height:36px;border-radius:18px;background:#0e0e0e;box-shadow:inset 0 0 0 1px #2c2c2c;position:relative;flex:none}
 .tog::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#e9e9e9;transition:transform .2s,background .2s}
 .tog[aria-checked=true]::after{transform:translateX(26px);background:var(--or)}
-.sub{background:#1a1a1a;padding:8px 16px 8px 20px;display:flex;align-items:center;justify-content:space-between}
-.sub button:first-child{flex:1}
-.sub small{display:block;color:var(--or);font-size:14px;font-weight:500}
-.sub span{color:#a5a5a5;font-size:15px}
-.graph{position:relative;height:clamp(210px,36dvh,340px);margin-top:4px}
-.graph .lab{position:absolute;left:0;width:36px;text-align:right;color:#a5a5a5;font-size:13px;font-weight:400;transform:translateY(-50%)}
-.graph .zero{position:absolute;left:46px;right:14px;top:calc((100% - 50px)/2 + 20px);height:1px;background:#333}
-.bands{position:absolute;inset:20px 12px 30px 44px;display:grid;grid-template-columns:repeat(8,1fr)}
+#vEq{padding-bottom:14px}
+.eqh{display:flex;align-items:center;gap:12px;padding:8px 16px 6px}
+.eqh h2{flex:1;font-weight:800;font-size:27px;letter-spacing:-.02em}
+.chips2{display:flex;gap:8px;overflow-x:auto;padding:6px 16px 10px;scrollbar-width:none;overscroll-behavior-x:contain}
+.chips2::-webkit-scrollbar{display:none}
+.chips2 button{flex:none;height:38px;padding:0 16px;border-radius:19px;background:#262626;font-size:14px;font-weight:600;color:#ddd}
+.chips2 button.on{background:var(--or);color:#1a0d02}
+.eqcard{margin:0 16px 12px;padding:14px;border-radius:22px;background:linear-gradient(180deg,#232120,#191919);box-shadow:inset 0 0 0 1px #2d2a28}
+.eqct{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#presetName2{flex:1;min-height:44px}
+#presetName2 small{display:block;color:var(--dim);font-size:12px;font-weight:500;line-height:1.2}
+#presetName2 b{display:block;font-size:19px;font-weight:700;line-height:1.3}
+.slots{flex:none;display:flex;padding:3px;border-radius:14px;background:#0f0f0f}
+.slots button{height:38px;padding:0 15px;border-radius:11px;font-size:14px;font-weight:600;color:#aaa}
+.slots button[aria-pressed=true]{background:#3a2a1e;color:#ffa35c}
+.graph{position:relative;height:clamp(200px,31dvh,320px);margin:38px 0 40px 30px;background:linear-gradient(#2c2927,#2c2927) 0 50%/100% 1px no-repeat,repeating-linear-gradient(180deg,#211f1e 0 1px,transparent 1px 25%)}
+.graph .lab{position:absolute;right:calc(100% + 5px);color:#8f8f8f;font-size:12px;font-weight:500;transform:translateY(-50%)}
+#eqLine{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#eqLine .ln{filter:drop-shadow(0 0 7px rgba(255,130,40,.75))}
+.bands{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr)}
 .band{position:relative;cursor:pointer;touch-action:pan-y}
-.band .tr{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#3a3a3a}
-.band .fill{position:absolute;left:50%;bottom:0;width:3px;margin-left:-1.5px;background:var(--or)}
-.band .th{position:absolute;left:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:var(--or);cursor:ns-resize;touch-action:none;transition:box-shadow .15s}
-.band .th::before{content:"";position:absolute;inset:-14px -9px}
-.band.drag .th{box-shadow:0 0 0 9px rgba(240,130,51,.2)}
-.band .val{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);padding:3px 8px;border-radius:6px;background:#fff;color:#141414;font-size:13px;font-weight:600;opacity:0;pointer-events:none;white-space:nowrap}
-.band.low .val{bottom:auto;top:calc(100% + 12px)}
-.band.drag .val{opacity:1}
-.band .f{position:absolute;left:50%;bottom:-27px;transform:translateX(-50%);color:#b5b5b5;font-size:13px;font-weight:400;pointer-events:none}
-.eqoff .fill,.eqoff .th{background:#5a5a5a}
-.slots{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#2a2a2a}
-.slots button{height:48px;background:#1b1b1b;font-size:17px;text-align:center;color:#ddd}
-.slots button[aria-pressed=true]{color:var(--or);background:#202020;box-shadow:inset 0 -3px 0 var(--or)}
-.knobs{display:grid;grid-template-columns:1fr 1fr;padding:2px 24px 14px}
-.knob{display:flex;flex-direction:column;align-items:center;gap:2px}
-.knob svg{width:min(34vw,140px);height:min(34vw,140px);overflow:visible;touch-action:none;cursor:grab}
-.knob .kl{color:var(--or);font-size:15px;font-weight:400;letter-spacing:.05em;margin-top:-8px}
-.knob .kv{fill:#e6e6e6;font:300 34px Figtree,sans-serif}
-.bassoff .knob{opacity:.45}
+.band .tr{position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;border-radius:2px;background:rgba(255,255,255,.07)}
+.band .fill{position:absolute;left:50%;width:4px;margin-left:-2px;border-radius:2px;background:linear-gradient(180deg,#ffb066,#f0641e);box-shadow:0 0 9px rgba(240,110,40,.55)}
+.band .th{position:absolute;left:50%;width:28px;height:18px;margin:-9px 0 0 -14px;border-radius:9px;background:linear-gradient(180deg,#fff,#ffd9b8);box-shadow:0 2px 8px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.2);cursor:ns-resize;touch-action:none;transition:box-shadow .15s,transform .15s}
+.band .th::before{content:"";position:absolute;inset:-17px -8px}
+.band .th::after{content:"";position:absolute;left:8px;right:8px;top:8px;height:2px;border-radius:1px;background:#f08233}
+.band.drag .th{transform:scale(1.2);box-shadow:0 0 0 7px rgba(240,130,51,.28),0 2px 10px rgba(0,0,0,.6)}
+.band .val{position:absolute;left:50%;bottom:calc(100% + 13px);transform:translateX(-50%);color:#8f8f8f;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
+@media(max-width:360px){.band .val,.band .f{font-size:11px}}
+.band.up .val,.band.drag .val{color:#ffa35c}
+.band .f{position:absolute;left:50%;top:calc(100% + 13px);transform:translateX(-50%);color:#b5b5b5;font-size:12px;font-weight:500;pointer-events:none}
+.eqoff{filter:grayscale(1);opacity:.45}
+.eqbtns{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px}
+.eqbtns button{height:44px;border-radius:14px;background:#2b2b2b;font-size:14px;font-weight:600;text-align:center}
+#saveBtn{background:var(--or);color:#1a0d02}
+.eqrow{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:17px}
+.eqrow b{font-weight:700}
+.eqrow small{display:block;color:var(--dim);font-size:13px}
+.knobs{display:grid;grid-template-columns:1fr 1fr;padding-top:8px}
+.knob{display:flex;flex-direction:column;align-items:center}
+.knob svg{width:min(38vw,156px);height:min(38vw,156px);overflow:visible;touch-action:none;cursor:grab}
+.knob .tk line{stroke:#383532;stroke-width:4.5;stroke-linecap:round}
+.knob .tk .on{stroke:hsl(var(--h) 100% 58%);filter:drop-shadow(0 0 4px hsl(var(--h) 100% 50%/.7))}
+.knob .kb{stroke:#4a4643;stroke-width:1.5}
+.knob .dot{stroke:#ff9a4a;stroke-width:6;stroke-linecap:round}
+.knob .kv{fill:#fff;font:700 32px Figtree,sans-serif}
+.knob .kl{margin-top:-14px;color:#ccc;font-size:14px;font-weight:600}
+.bassoff .knob{opacity:.45;filter:grayscale(1)}
 .yton .graph,.yton .knobs{opacity:.35}
 
 /* sheets */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:12;display:flex;align-items:flex-end;justify-content:center}
-.scrim.mid{align-items:flex-start;padding:calc(var(--safe-t) + 13vh) 16px 0}
+.scrim.mid{align-items:flex-start;padding:calc(var(--safe-t) + 7vh) 16px 0}
 .sheet{background:#232323;width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:10px 0 calc(12px + var(--safe-b));max-height:82dvh;overflow-y:auto;overscroll-behavior:contain;animation:up .22s cubic-bezier(.2,.8,.2,1)}
 .scrim.mid .sheet{border-radius:16px;padding-bottom:18px;max-width:420px;animation:none}
 @keyframes up{from{transform:translateY(40%);opacity:.4}}
 .sheet h3{font-size:19px;font-weight:700;letter-spacing:-.01em;padding:2px 6px 4px 20px;display:flex;justify-content:space-between;align-items:center;min-height:48px}
+.scrim:not(.mid) .sheet h3{position:sticky;top:0;z-index:1;background:#232323}
+.sheet .row{padding-left:20px}
+.sheet .pl{padding:7px 20px}
 .sheet .pad{padding:0 20px}
 .sheet p{font-size:14.5px;color:#c4c4c4;line-height:1.5}
 .song{display:flex;align-items:center;gap:12px;padding:8px 20px 12px;border-bottom:1px solid #333;margin-bottom:6px}
 .song .cv{width:48px;height:48px}
-.song b{display:block;font-weight:600}
+.song b{display:block;font-weight:600;line-height:1.3}
 .song small{display:block;color:var(--dim);font-size:13.5px}
 .act{display:flex;align-items:center;gap:16px;width:100%;min-height:52px;padding:6px 20px;font-size:16px;font-weight:500}
 .act .i{color:#c9c9c9;width:22px;height:22px}
@@ -360,9 +396,9 @@ body.loading .pp.big::after{inset:-6px;border-top-color:var(--or)}
 .act small{display:block;color:var(--dim);font-size:13px;font-weight:400}
 .act>span{flex:1}
 .plist{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 16px 0}
-.pre{display:flex;align-items:center;justify-content:space-between;height:50px;padding:0 4px 0 14px;border-radius:10px;background:#303030;font-size:15px;font-weight:500}
+.pre{display:flex;align-items:center;justify-content:space-between;height:50px;padding:0 0 0 14px;border-radius:10px;background:#303030;font-size:15px;font-weight:500}
 .pre.cur{box-shadow:inset 0 0 0 2px var(--or);color:var(--or)}
-.pre .x{width:36px;height:40px;display:grid;place-items:center;color:#aaa}
+.pre .x{width:44px;height:50px;display:grid;place-items:center;color:#aaa}
 .pre .x .i{width:17px;height:17px}
 .fld{display:block;width:calc(100% - 40px);margin:6px 20px 16px;height:50px;border-radius:10px;border:0;box-shadow:inset 0 0 0 1px #4a4a4a;background:#181818;color:var(--ink);font:16px Figtree,-apple-system,sans-serif;padding:0 14px}
 textarea.fld{height:120px;padding:12px 14px;resize:none}
@@ -376,9 +412,21 @@ textarea.fld{height:120px;padding:12px 14px;resize:none}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(140px + var(--safe-b));margin:0 auto;width:fit-content;max-width:calc(100% - 32px);background:#fff;color:#141414;font-weight:600;padding:11px 16px;border-radius:8px;font-size:14px;line-height:1.35;z-index:20;opacity:0;transform:translateY(6px);transition:opacity .18s,transform .18s;pointer-events:none;display:flex;align-items:center;gap:14px}
 .toast.show{opacity:1;transform:none}
 body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18px + var(--safe-b))}
-.toast button{color:#b8500c;font-weight:700;pointer-events:auto}
+.toast button{flex:none;margin:-11px -16px -11px -14px;padding:12px 16px 12px 14px;color:#b8500c;font-weight:700;pointer-events:auto}
 .toast:not(.show) button{pointer-events:none}
-@media (max-height:700px){.fctl{margin-bottom:8px}.fart{padding:8px 0}.feq,.fq{height:54px}}
+/* small buttons can be hit a little outside too: a finger needs about 44 px */
+.btn.sm,.eqchip{position:relative}
+.btn.sm::after,.eqchip::after,#vPage .plbar .ib::after,.tog::before{content:"";position:absolute;inset:-5px 0}
+#vPage .plbar .ib{position:relative}
+#vPage .plbar .ib::after{inset:-5px}
+@media (max-height:700px){.scrim.mid{padding-top:calc(var(--safe-t) + 12px)}.fctl{margin-bottom:8px}.fart{padding:8px 0}.feq,.fq{height:54px}}
+/* the phone on its side: the cover on the left, everything else next to it */
+@media (orientation:landscape) and (max-height:500px){
+.fin{display:grid;grid-template-columns:5fr 6fr;column-gap:32px;align-content:center;max-width:920px;padding-left:max(24px,calc(env(safe-area-inset-left,0px) + 8px));padding-right:max(24px,calc(env(safe-area-inset-right,0px) + 8px))}
+.fin>*{grid-column:2}
+.fart{grid-column:1;grid-row:1/span 12;padding:0}
+.fmeta .t{-webkit-line-clamp:1}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:0s!important}}
 </style>
 </head>
@@ -479,21 +527,23 @@ body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18
 
 <!-- EQUALIZER -->
 <section class="view" id="vEq" hidden>
-  <div class="top">
-    <button class="circ press" id="back" aria-label="Back"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button><span class="sp"></span>
-    <button class="pill press" id="presetsBtn">PRESETS</button><button class="pill press" id="saveBtn">SAVE</button>
-  </div>
+  <div class="eqh"><button class="circ press" id="back" aria-label="Back"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button><h2>Equalizer</h2><button class="tog" id="eqTog" role="switch" aria-checked="true" aria-label="Equalizer"></button></div>
   <div class="eqnote" id="eqNote" hidden></div>
-  <div class="hd"><h2>EQUALIZER</h2><button class="tog" id="eqTog" role="switch" aria-checked="true" aria-label="Equalizer"></button></div>
-  <div class="sub"><button id="presetName2" aria-label="Choose a preset"><small id="presetName">Custom</small><span>Auto headroom</span></button><button class="tog" id="hrTog" role="switch" aria-checked="true" aria-label="Auto headroom (prevents distortion)"></button></div>
-  <div class="graph" id="graph">
-    <span class="lab" style="top:20px">+12</span><span class="lab" style="top:calc((100% - 50px)/2 + 20px)">0</span><span class="lab" style="top:calc(100% - 30px)">−12</span>
-    <div class="zero"></div>
-    <div class="bands" id="bands"></div>
+  <div class="chips2" id="eqChips"></div>
+  <div class="eqcard">
+    <div class="eqct"><button class="press" id="presetName2" aria-label="Choose a preset"><small>Preset</small><b class="cut" id="presetName">Custom</b></button><div class="slots"><button id="slot0" aria-pressed="true">EQ 1</button><button id="slot1" aria-pressed="false">EQ 2</button></div></div>
+    <div class="graph" id="graph">
+      <span class="lab" style="top:0">+20</span><span class="lab" style="top:50%">0</span><span class="lab" style="top:100%">−20</span>
+      <svg id="eqLine" viewBox="0 0 800 400" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="bands" id="bands"></div>
+    </div>
+    <div class="eqbtns"><button class="press" id="eqReset">Reset</button><button class="press" id="presetsBtn">All presets</button><button class="press" id="saveBtn">Save</button></div>
   </div>
-  <div class="slots"><button id="slot0" aria-pressed="true">EQ 1</button><button id="slot1" aria-pressed="false">EQ 2</button></div>
-  <div class="hd"><h2>BASS BOOSTER</h2><button class="tog" id="bassTog" role="switch" aria-checked="true" aria-label="Bass booster"></button></div>
-  <div class="knobs" id="knobs"></div>
+  <div class="eqcard">
+    <div class="eqrow"><b>Bass and treble</b><button class="tog" id="bassTog" role="switch" aria-checked="true" aria-label="Bass and treble"></button></div>
+    <div class="knobs" id="knobs"></div>
+  </div>
+  <div class="eqcard eqrow"><span><b>Auto headroom</b><small>Stops big boosts from distorting</small></span><button class="tog" id="hrTog" role="switch" aria-checked="true" aria-label="Auto headroom (prevents distortion)"></button></div>
 </section>
 </div>
 
@@ -551,6 +601,7 @@ body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18
 <!-- SHEETS -->
 <div class="scrim" id="menuSheet" hidden><div class="sheet" role="dialog" aria-label="Options" id="menuBody"></div></div>
 <div class="scrim" id="queueSheet" hidden><div class="sheet" role="dialog" aria-label="Up next"><h3>Up next <button class="ib" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></h3><div id="queueList"></div></div></div>
+<div class="scrim" id="verSheet" hidden><div class="sheet" role="dialog" aria-label="Versions with EQ"><h3>Versions with EQ <button class="ib" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></h3><div id="verBody"></div></div></div>
 <div class="scrim" id="addSheet" hidden>
   <div class="sheet" role="dialog" aria-label="Add to playlist">
     <h3>Add to playlist <button class="ib" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></h3>
@@ -578,7 +629,7 @@ body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18
     <p class="pad">In Spotify or SoundCloud, open the playlist, tap Share, then Copy link. Paste it here.</p>
     <input class="fld" id="linkIn" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Playlist link" aria-label="Playlist link">
     <p class="pad err" id="linkMsg" role="alert" hidden></p>
-    <p class="pad hint">The playlist has to be public. Spotify songs play from YouTube, because Spotify doesn’t let other apps play its music. Songs also save to your phone, about 4 MB each, so Wi-Fi is best.</p>
+    <p class="pad hint">The playlist has to be public. Spotify doesn’t let other apps play its music, so its songs play from YouTube or SoundCloud. Songs that can be saved take about 4 MB each on this phone, so Wi-Fi is best.</p>
     <p class="pad webonly">This works in the installed iPhone app. Safari doesn’t let a web page read your playlists.</p>
     <div class="acts"><button type="button" class="btn ghost sm" data-close>Cancel</button><button type="submit" class="btn sm" id="linkGo">Import</button></div>
   </form>
@@ -611,17 +662,17 @@ body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18
 </div>
 <!-- DOWNLOAD GUIDE -->
 <div class="scrim" id="dlHelp" hidden>
-  <div class="sheet" role="dialog" aria-label="YouTube with EQ in Safari">
-    <h3>YouTube with EQ in Safari <button class="ib" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></h3>
+  <div class="sheet" role="dialog" aria-label="EQ for YouTube songs">
+    <h3>EQ for YouTube songs <button class="ib" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></h3>
     <div class="pad">
-    <p><b>The iPhone app doesn’t need any of this:</b> it plays YouTube with your EQ as it is. In Safari, a song has to be downloaded once first, then it plays with the EQ, even offline.</p>
+    <p>Most songs play with your EQ already. A song that only YouTube has must be downloaded once first. Then it plays with your EQ too, even offline.</p>
     <p class="sub2">One-time setup</p>
     <ol class="steps">
       <li>Open the App Store, search <b>a-Shell</b>, and install it (free). That’s all. The downloader installs itself the first time you save a song.</li>
     </ol>
     <p class="sub2">Every song</p>
     <ol class="steps">
-      <li>Tap <b>⋮</b> next to a YouTube song → <b>Download for the EQ</b> → <b>Open</b>. a-Shell opens and downloads it. The first time takes a minute longer while it sets itself up.</li>
+      <li>Tap <b>⋮</b> next to a song without the EQ → <b>Download for the EQ</b> → <b>Open</b>. a-Shell opens and downloads it. The first time takes a minute longer while it sets itself up.</li>
       <li>When a-Shell shows its <b>$</b> prompt again, come back here.</li>
       <li><b>Library</b> → the folder button at the top → Browse → <b>On My iPhone → a-Shell → EQ</b> → <b>Select</b> all → Open. Songs you already imported are skipped, so you can save several songs first and import them together.</li>
     </ol>
@@ -658,10 +709,14 @@ const online = () => navigator.onLine !== false;
 let FULL = NATIVE;
 async function svc(cmd, a = {}) {
   if (NATIVE) return nat(cmd, a);
-  const r = await tfetch(`api/find?c=${cmd}&a=` + encodeURIComponent(JSON.stringify(a)), 28000), j = await r.json();
+  let r, x;
+  try { r = await tfetch(`api/find?c=${cmd}&a=` + encodeURIComponent(JSON.stringify(a)), 28000); x = await r.text(); } catch (e) { throw netErr(e.message); }   // no connection, or no answer in time
+  let j; try { j = JSON.parse(x); } catch { throw netErr('no answer (' + r.status + ')', 'host'); }      // a web page instead of data: the host is busy, not the song
   if (!r.ok) throw new Error(j?.error || r.status);
   return j;
 }
+// An error that says nothing about the song: the connection failed or the host didn't answer (net is set).
+const netErr = (m, net = 'line') => Object.assign(new Error(m), {net});
 
 /* ---------- storage ---------- */
 // Settings and playlists. In the app the native copy counts (WebKit can clear localStorage on its own).
@@ -684,7 +739,8 @@ let SET = {radio: true, keep: true, ...store.json('eqp-set', {})};   // similar 
 const PRESETS = {
   'Flat':        [0,0,0,0,0,0,0,0],
   'Bass Boost':  [7,5.5,3,0,0,0,0,0],
-  'Bass Extreme':[12,10,6,1,0,0,0,0],
+  'Bass Extreme':[14,11,6,0,-1,0,0,0],
+  'Earthquake':  [20,16,8,0,-2,-1,0,1],
   'Treble Boost':[0,0,0,0,1.5,4,6,7],
   'Vocal':       [-2,-1.5,0,3,4.5,3.5,1,0],
   'Pop':         [-1,1.5,3.5,4,2,0,-1,-1.5],
@@ -747,9 +803,10 @@ function ensureCtx(force) {
 
 function eqValues() {
   const g = S.eqOn ? gains().slice() : [0, 0, 0, 0, 0, 0, 0, 0];
-  const bass = S.bassOn ? S.bass * 13 : 0, treble = S.bassOn ? S.treble * 12 : 0;
+  // The knobs add less where the sliders are far up already: more would only bury the singing and crackle.
+  const left = (...a) => Math.min(16, 26 - Math.max(0, ...a)), bass = S.bassOn ? S.bass * left(g[0], g[1]) : 0, treble = S.bassOn ? S.treble * left(g[6], g[7]) : 0;
   const peak = Math.max(0, ...g) + Math.max(bass, treble) * 0.6;
-  return {g, bass, treble, pre: S.hr ? -peak * 0.4 : 0, over: Math.max(0, bass / 6.5, g[0] / 12, g[1] / 12)};
+  return {g, bass, treble, pre: S.hr ? -peak * 0.4 : 0, over: Math.min(2.6, Math.max(0, bass / 6.5, g[0] / 10, g[1] / 10))};
 }
 function apply() {
   drawEqBits();
@@ -803,10 +860,10 @@ async function searchYouTube(q) {
 
 const searchSoundCloud = q => svc('search', {src: 'sc', q});
 const hostUp = NATIVE ? Promise.resolve() : (async () => {
-  let up = null;                                       // null: no answer that says anything (a hiccup), so ask again
+  let up = null;                                       // null: no answer that says anything (a hiccup, or the host checks the browser first), so ask again
   for (let i = 0; i < 4 && up === null; i++) {
     if (i) await new Promise(r => setTimeout(r, 400 * i));
-    try { const r = await tfetch('api/find?c=up', 6000); if (r.ok) up = await r.json().catch(() => 0) === true; else if (r.status < 500 && r.status !== 429 && r.status !== 408) up = false; } catch { if (!online()) return; }
+    try { const r = await tfetch('api/find?c=up', 6000); if (r.ok) { const v = await r.json().catch(() => null); if (v !== null) up = v === true; } else if (r.status < 500 && r.status !== 429 && r.status !== 408 && r.status !== 403) up = false; } catch { if (!online()) return; }
   }
   if (up === null) return;                             // stays as it was the last time
   const was = FULL; FULL = up; store.set('eqp-host', up ? '1' : '0');
@@ -817,45 +874,18 @@ const hostUp = NATIVE ? Promise.resolve() : (async () => {
 async function searchAll(q) {
   if (!FULL) await hostUp;
   if (!FULL) return {items: (await searchYouTube(q)).map(tidy), all: true};         // SoundCloud answers only its own site and apps, not web pages
-  const got = {}, one = (k, p) => p.then(r => { got[k] = r.map(t => tidy(t)); });
-  const yt = one('yt', searchYouTube(q)), sc = one('sc', searchSoundCloud(q));
+  const got = {}, one = (k, p) => p.then(r => { got[k] = r; });
+  // YouTube knows what was meant when it was typed wrong. SoundCloud doesn't, so it's asked again with the right spelling.
+  const yt = one('yt', searchYouTube(q)).then(() => { const fix = got.yt[0]?.fix; if (fix && flat(fix) !== flat(q)) { got.asked = fix; return one('sc2', searchSoundCloud(fix)).catch(() => {}); } }), sc = one('sc', searchSoundCloud(q));
   await Promise.any([yt, sc]);
   await Promise.race([Promise.allSettled([yt, sc]), new Promise(r => setTimeout(r, 3000))]);
-  return {items: (NATIVE ? mix : webMix)(got.yt || [], got.sc || [], q), all: !!(got.yt && got.sc)};
+  const more = got.sc2 || [], l = [...more, ...(got.sc || []).filter(t => !more.some(m => m.key === t.key))];
+  const items = (NATIVE ? mix : webMix)((got.yt || []).map(t => tidy(t)), l.map(t => tidy(t)), got.asked || q);
+  items.asked = got.asked || ''; items.sung = (got.yt || []).slice(0, 8).map(t => tidy(t));
+  return {items, all: !!(got.yt && got.sc)};
 }
 // Words that say a song isn't the original.
 const ALTERED = /\b(remix|rmx|remake|re ?work|refix|bootleg|mashup|flip|edit|slowed|slow|sped|speed|reverb|nightcore|cover|instrumental|karaoke|acapella|8 ?d|3 ?d|type beat|bass ?boost(ed)?|live|loop|1 hour|freestyle|parod(y|ia)|acoustic|piano|guitar|phonk|hardstyle|techno|drill|blend|grave|tribute|x)\b/i;
-// On the web only SoundCloud's sound can have the EQ, so its songs come first, originals before remixes, and YouTube's last.
-// On top goes the song that was asked for, as its artist put it out. When SoundCloud keeps that for its own app, an upload
-// that sounds the same stands in for it (standIn in host.js).
-function webMix(yt, sc, q) {
-  const fq = flat(q), ws = fq.split(' '), bare = t => flat(t.title.replace(/\s*[(\[](feat|ft|with|from|prod)\b[^)\]]*[)\]]/gi, '')), near = (a, b) => Math.abs(a.dur - b.dur) <= 3;
-  const fits = t => { const h = ' ' + flat(t.title + ' ' + t.artist + ' ' + (t.by || '')); return ws.filter(w => h.includes(' ' + w)).length / ws.length; };
-  const other = t => (flat(t.title).match(new RegExp(ALTERED, 'gi')) || []).some(w => !(' ' + fq + ' ').includes(' ' + w + ' '));
-  // "Song - Artist" was read the wrong way round when a known artist is in the title's place.
-  const count = (k, n) => yt.filter(t => flat(k === 'artist' ? t.artist : bare(t)) === n).length, names = [...new Set(yt.filter(t => !t.by).map(t => t.artist)), ...new Set(yt.filter(t => t.by && !yt.some(o => !o.by) && count('artist', flat(t.artist)) > Math.max(1, count('title', flat(t.artist)))).map(t => t.artist))].filter(n => flat(n).length > 2);
-  const turn = t => {
-    const n = names.find(n => flat(t.artist) !== flat(n) && (flat(t.title) + ' ').startsWith(flat(n) + ' '));
-    return n && t.by ? {...t, title: t.artist + t.title.slice(n.length).replace(/^\s*[-–—|]?\s*/, ' ').trimEnd(), artist: n} : t;
-  };
-  yt = yt.map(turn); const own = yt.filter(t => !t.by);
-  sc = sc.filter(t => t.full !== false).map(t => {
-    t = turn(t);
-    const real = own.filter(y => flat(y.artist) === flat(t.artist) && bare(y) === bare(t));
-    return !t.by && !t.known && real.length && !real.some(y => near(y, t)) ? {...t, by: 'another “' + t.artist + '”'} : t;            // somebody who took the artist's name
-  });
-  // The song that was asked for: the artist's own video. Where that isn't among them, two others of the same length will do.
-  const alike = (a, b) => bare(a) === bare(b) && flat(a.artist) === flat(b.artist), fine = t => fits(t) === 1 && !other(t) && t.dur > 60, whole = t => fine(t) && bare(t).split(' ').every(w => ws.includes(w));
-  const first = own.find(whole) || yt.find(t => whole(t) && yt.some(o => o !== t && alike(t, o) && near(t, o)));
-  const all = !first ? [] : (first.by ? yt : own).filter(t => alike(t, first) && t.dur > 60), song = all.length && !yt.some(t => alike(t, first) && noSound.has(t.key)) && (all.find(t => REAL.has(t.key)) || [...all].sort((x, y) => x.dur - y.dur)[0]);      // a music video is often longer than the song
-  const tops = song ? [song] : first ? [] : own.filter(t => fine(t) && REAL.has(t.key) && ws.every(w => flat(t.artist).split(' ').includes(w))).slice(0, 5), used = new Set(tops);
-  const top = tops.map(t => { const s = sc.find(s => !s.by && s.known && bare(s) === bare(t) && near(s, t)); if (s) used.add(s); return s || t; });
-  sc = sc.filter(t => !used.has(t));
-  const good = sc.filter(t => fits(t) >= .5), out = [...top, ...good.filter(t => !other(t)), ...good.filter(other)], at = out.length;
-  out.push(...yt.filter(t => !used.has(t)), ...sc.filter(t => fits(t) < .5));
-  if (yt.length) { out.ytAt = at; out.ytTo = at + yt.filter(t => !used.has(t)).length; }
-  return out;
-}
 // Two from YouTube, one from SoundCloud, and so on. A song that both have is listed once.
 function mix(yt, sc, q) {
   const ws = flat(q).split(' ');
@@ -872,7 +902,7 @@ let list = [], queue = [], queueOrig = null, idx = -1, searchId = 0, lastQ = '',
 const cache = {};
 
 /* ---------- small helpers ---------- */
-const flat = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();     // for comparing names
+const flat = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').replace(/(\p{L})!(?=\p{L})/gu, '$1i').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();     // for comparing names
 const fmt = s => { if (!isFinite(s) || s < 0) return '0:00'; s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 const longDur = s => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h} hr ${m} min` : `${Math.max(1, m)} min`; };
 const mb = b => b < 1e6 ? '0 MB' : b < 1e9 ? Math.round(b / 1e6) + ' MB' : (b / 1e9).toFixed(1) + ' GB';
@@ -882,7 +912,7 @@ const slim = t => ({key: t.key, title: t.title, artist: t.artist, art: t.art, ar
 const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // Is this uploader the artist? "Official Arctic Monkeys" is, and "Drake" is for "Drake, Don Toliver".
-const theirs = (up, artist) => { const a = flat(up).replace(/\b(official|music|channel|tv|band)\b/g, ' ').replace(/ /g, ''), b = flat(artist).replace(/ /g, ''); return !b || a === b || a.length > 2 && b.startsWith(a); };
+const theirs = (up, artist) => { const a = flat(up).replace(/\b(official|music|channel|tv|band)\b/g, ' ').replace(/ /g, ''), b = flat(artist).replace(/ /g, ''); return !b || a === b || a.length > 2 && b.startsWith(a) || b.length > 2 && a.startsWith(b) && /^(tv|vevo|music|official|band|channel)$/.test(a.slice(b.length)); };
 // "Artist - Song (Official Video)" by "ArtistVEVO"  ->  Song, Artist
 const VERSION = /^(\d{4}\s+)?([\p{L}\d'’]+\s+)?(mix|remix|edit|version|live|remaster(ed)?|acoustic|instrumental|demo|slowed|sped up|reverb)(\s+(version|mix|edit|session))?(\s+\d{4})?$/iu;
 function tidy(t) {
@@ -897,7 +927,9 @@ function tidy(t) {
     const a = norm(m[1]), b = norm(m[2]), c = norm(artist);
     if (b && b === c) title = m[1]; else if (a) { title = m[2]; if (a !== c) artist = m[1]; }
   }
-  return {...t, title, artist, by: theirs(up, artist) ? '' : up, raw: false};          // by: whoever put it up, if that's not the artist
+  // by: whoever put it up, if that's not the artist. sure: YouTube says it's the artist's own channel ("Santan Dave" for Dave), or the title names them too.
+  const mine = theirs(up, artist) || !!t.yt && !!t.known && [artist, up].some((x, i, l) => (' ' + flat(l[1 - i]) + ' ').includes(' ' + flat(x) + ' ') || norm(l[1 - i]).includes(norm(x)) || flat(x).split(' ').sort().join() === flat(l[1 - i]).split(' ').sort().join());
+  return {...t, title, artist, by: mine ? '' : up, sure: mine && (!!t.known || !!m && norm(m[1]) === norm(up)), raw: false};
 }
 
 // Covers. YouTube: a small clean frame everywhere, and the big one on the player if it exists.
@@ -972,6 +1004,7 @@ function songMenu(t, o = {}) {
     FULL && (t.yt || t.sc) && {icon: 'radio', label: 'Play similar songs', fn: () => playRadio(t)},
     (t.yt || t.sc) && t.artist && t.artist !== o.artist && {icon: 'user-round', label: 'Go to artist', sub: t.artist, fn: () => goArtist(t)},
     KEEPS() && inLib && SET.keep && !t.local && FAILED.has(t.key) && {icon: 'download', label: 'Try saving to this phone again', fn: () => { FAILED.clear(); syncKeep(true); toast('Trying again…'); }},
+    canPick(t) && {icon: 'list-music', label: 'Versions with EQ', sub: MINE.has(t.key) ? 'You chose “' + MINE.get(t.key).title + '”' : 'Choose which SoundCloud copy plays', fn: () => openVersions(t)},
     !NATIVE && t.yt && {icon: 'download', label: 'Download for the EQ', sub: 'Uses the free a-Shell app', fn: () => dlSong(t)},
     !NATIVE && t.yt && {icon: 'copy', label: 'Copy download command', fn: () => copyText(dlCmd(t.yt), 'Copied. Paste it into a-Shell')},
     pl && (pl.id === 'local'
@@ -985,7 +1018,7 @@ const MOODS = [['Lofi beats', '#5f45a8'], ['Hip-Hop', '#b23c0c'], ['Slowed + rev
   ['Bass boosted', '#ab1950'], ['R&B', '#6d28b5'], ['House', '#0e667f'], ['Drill', '#4b4744'], ['Chill', '#0f665f'], ['Workout', '#a51d1d'],
   ['Throwbacks', '#8a5a14'], ['Remixes', '#1f49b8'], ['Acoustic', '#466f13']];
 const tile = ([n, c]) => `<button class="tile press" style="--c:${c}" data-q="${esc(n)}">${esc(n)}</button>`;
-let QS = store.json('eqp-qs', []);
+let QS = jsonArr('eqp-qs').filter(x => typeof x === 'string');
 function drawSearchHome() {
   searchId++; list = []; tops = []; $('rTop').innerHTML = '';
   $('rLib').innerHTML = '';
@@ -999,7 +1032,7 @@ function renderResults(items) {
   libHits = [...LIB.pls, LOCALPL].flatMap(p => p.songs).filter(s => !seen.has(s.key) && seen.add(s.key) && words.every(w => (s.title + ' ' + s.artist).toLowerCase().includes(w))).slice(0, 3);
   $('rLib').innerHTML = libHits.length ? `<div class="sech">In your library</div><ul class="list">${libHits.map(rowHtml).join('')}</ul>` : '';
   const rows = (a, b) => `<ul class="list">${items.slice(a, b).map((t, i) => rowHtml(t, a + i)).join('')}</ul>`, at = items?.ytAt ?? items?.length, to = items?.ytTo ?? at;
-  $('rList').innerHTML = (!items ? '' : items.length ? (at ? '<div class="sech">Songs</div>' + rows(0, at) : '') + (to > at ? '<div class="sech">On YouTube<small>no EQ, stops when you leave</small></div>' + rows(at, to) : '') + (items.length > to ? '<div class="sech">More from SoundCloud</div>' + rows(to) : '') : `<div class="empty"><b>No songs found</b>Check the spelling, or try fewer words.</div>`);
+  $('rList').innerHTML = (!items ? '' : items.length ? (at ? `<div class="sech">Songs${items.asked ? `<small>for “${esc(items.asked)}”</small>` : ''}</div>` + rows(0, at) : '') + (to > at ? '<div class="sech"><span>On YouTube<small>No EQ unless marked. Stops when you leave the app.</small></span></div>' + rows(at, to) : '') + (items.length > to ? '<div class="sech">More from SoundCloud</div>' + rows(to) : '') : `<div class="empty"><b>No songs found</b>Check the spelling, or try fewer words.</div>`);
 }
 async function doSearch(q) {
   q = q.trim(); if (!q) return;
@@ -1018,7 +1051,7 @@ async function doSearch(q) {
   } catch {
     if (my !== searchId) return;
     renderResults(null); list = [];
-    $('rList').innerHTML = `<div class="empty"><b>${online() ? 'Search isn’t answering' : 'You’re offline'}</b>${online() ? 'Try again in a moment.' : NATIVE ? 'Songs saved on this phone still play from Your Library.' : 'Connect to the internet to search.'}<br><button class="btn ghost sm press" data-again>Try again</button></div>`;
+    $('rList').innerHTML = `<div class="empty"><b>${online() ? 'Search isn’t answering' : 'You’re offline'}</b>${online() ? 'Try again in a moment.' : NATIVE || SAVED.size ? 'Songs saved on this phone still play from Your Library.' : 'Connect to the internet to search.'}<br><button class="btn ghost sm press" data-again>Try again</button></div>`;
   }
 }
 $('sForm').addEventListener('submit', e => { e.preventDefault(); $('q').blur(); ensureCtx(); unlock(); doSearch($('q').value); window.scrollTo(0, 0); });
@@ -1032,6 +1065,79 @@ $('results').addEventListener('click', e => {
 const searchCtx = () => ({from: 'From your search', name: lastQ, search: true});
 bindList($('rLib'), () => libHits, searchCtx);
 bindList($('rList'), () => list, searchCtx);
+
+/* ---------- which of the songs found is the one that was asked for ---------- */
+// Words people add to a search that aren't in the song's name: "gods plan by drake lyrics".
+const FILLER = /^(by|song|songs|lyrics?|official|video|audio|music|mp3|hd|hq|best|top|of)$/;
+const tight = s => flat(s).replace(/ /g, '');
+const people = s => String(s || '').split(/\s*(?:,|&|\+|\bfeat\b\.?|\bft\b\.?|\bx\b|\band\b|\bwith\b|\bvs\b\.?)\s*/i).map(tight).filter(Boolean);
+const bareName = t => flat(t.title.replace(/\s*[(\[](feat|ft|with|from|prod)\b[^)\]]*[)\]]/gi, '').replace(/\s+(feat|ft)\b.*$/i, ''));
+// The same song by the same people, going by the names alone. "Dave & Central Cee" is "Central Cee x Dave".
+const alikeName = (a, b) => tight(bareName(a)) === tight(bareName(b)) && (tight(a.artist) === tight(b.artist) || people(a.artist).some(n => people(b.artist).includes(n)));
+const near = (a, b) => Math.abs(a.dur - b.dur) <= 3;
+// "sound" and "sounds", "scot" and "scott", "u" and "you"
+const almost = (a, b) => a === b || a + b === 'uyou' || a + b === 'youu' || Math.min(a.length, b.length) > 3 && Math.abs(a.length - b.length) < 2 && (a.startsWith(b) || b.startsWith(a));
+// How much of the search a song has in its names, from 0 to 1.
+function fitTo(words) {
+  const real = words.filter(w => !FILLER.test(w)), ask = real.length ? real : words;
+  return t => { const h = flat(t.title + ' ' + t.artist + ' ' + (t.by || '')).split(' '); return ask.filter(w => h.some(x => x.startsWith(w) || almost(x, w))).length / ask.length; };
+}
+// "Song - Artist" and "Artist- Song" were read the wrong way round when a known artist is in the title's place.
+function turner(names) {
+  const known = s => names.some(n => tight(n) === tight(s)), first = s => s.replace(/\s*[(\[].*$/, '').replace(/\s+(feat|ft)\b.*$/i, '');
+  return t => {
+    if (!t.yt && !t.sc || t.known && !t.by || known(t.artist)) return t;
+    const n = t.by && !people(t.artist).some(known) && names.find(n => (flat(t.title) + ' ').startsWith(flat(n) + ' '));
+    if (n) return {...t, title: t.artist + t.title.slice(n.length).replace(/^\s*[-–—|]?\s*/, ' ').trimEnd(), artist: n};
+    if (t.by) return t;
+    for (const m of t.title.matchAll(/\s*[-–—|~]+\s*/g)) {
+      const a = t.title.slice(0, m.index).trim(), b = t.title.slice(m.index + m[0].length).trim(); if (!a || !b) continue;
+      if (known(first(a))) return {...t, title: b, artist: a, by: t.artist};
+      if (known(first(b))) return {...t, title: a + b.slice(first(b).length), artist: first(b), by: t.artist};
+    }
+    return t;
+  };
+}
+// On the web only SoundCloud's sound can have the EQ, so its songs come first, originals before remixes, and YouTube's last.
+// On top goes the song that was asked for, as its artist put it out. When SoundCloud keeps that for its own app, an upload
+// that sounds the same stands in for it (standIn in host.js). For an artist's name alone, a few of their own songs.
+function webMix(yt, sc, q) {
+  const fq = flat(q), ws = fq.split(' '), fits = fitTo(ws), said = w => (' ' + fq + ' ').includes(' ' + w + ' ');
+  // The artists' own videos. Someone whose name isn't in the title or the search is only an uploader.
+  const own1 = t => !t.by && (t.sure || people(t.artist).some(n => tight(q).includes(n)));
+  // Another version, by its name. The artist's own "Live Forever" isn't one: there it has to be in brackets or behind a line.
+  const own2 = t => t.yt && own1(t), other = t => /\bmix\b/.test(flat(own2(t) ? '' : t.title).replace(/\boriginal mix\b/, '')) && !said('mix') || (flat(own2(t) ? t.title.replace(/^[^(\[|–-]*/, '') : t.title + (t.by ? ' ' + t.artist.replace(/\bx\b/gi, ' ') : '')).match(new RegExp(ALTERED, 'gi')) || []).some(w => !said(w));
+  const count = (f, n) => yt.filter(t => f(t) === n).length;
+  const names = [...new Set([...yt.filter(own1).flatMap(t => [t.artist, ...t.artist.split(/\s*(?:,|&|\bx\b)\s*/i)]), ...yt.filter(t => t.by && !yt.some(own1) && count(o => flat(o.artist), flat(t.artist)) > Math.max(1, count(bareName, flat(t.artist)))).map(t => t.artist)])].filter(n => flat(n).length > 2);
+  const turn = turner(names); yt = yt.map(turn); const own = yt.filter(own1);
+  sc = sc.filter(t => t.full !== false).map(t => {
+    t = turn(t);
+    const real = own.filter(y => flat(y.artist) === flat(t.artist) && bareName(y) === bareName(t));
+    return !t.by && !t.known && real.length && !real.some(y => near(y, t)) ? {...t, by: 'another “' + t.artist + '”'} : t;            // somebody who took the artist's name
+  });
+  const good = t => !other(t) && t.dur > 60 && t.dur < 1200, whole = (t, n = bareName(t)) => good(t) && fits(t) === 1 && n.split(' ').every(w => ws.some(x => almost(x, w))), core = t => whole(t, flat(t.title.replace(/\s*[(\[].*$/, '')) || '-');
+  // Only the artist's name was typed. ("thunder" is a band too, but the song is further up.)
+  const titled = own.findIndex(t => whole(t)), artist = own.slice(0, titled < 0 ? own.length : titled).map(t => t.artist).find(a => { const n = flat(a).split(' '), l = ws.filter(w => !FILLER.test(w)); return l.length && l.every(w => n.some(x => almost(x, w))) && (n.length === l.length || people(a).includes(l.join(''))); });
+  // The song that was asked for: the artist's own video. Where that isn't among them, two others of the same length will do.
+  // YouTube also knows songs by a line from the lyrics: then it's the artist's own video near the top of its list.
+  const meant = t => good(t) && (fits(t) >= .5 && (n => n.filter(w => ws.some(x => almost(x, w))).length >= n.length / 2)(bareName(t).split(' ')) || ws.length > 4 && /[MB] views/.test(t.plays || ''));
+  const first = artist ? null : own[titled] || own.find(core) || yt.find(t => whole(t) && yt.some(o => o !== t && alikeName(t, o) && near(t, o))) || yt.slice(0, 3).find(t => own.includes(t) && meant(t));
+  const all = !first ? [] : (own.includes(first) ? own : yt).filter(t => alikeName(t, first) && good(t)), quiet = t => yt.some(o => alikeName(o, t) && noSound.has(o.key));
+  const song = all.length && !quiet(first) && (all.find(t => REAL.has(t.key)) || !own.includes(first) && first || all.filter(t => t.dur > first.dur * .6).sort((x, y) => x.dur - y.dur)[0]);      // a music video is often longer than the song
+  const once = l => l.filter((t, i) => l.findIndex(o => alikeName(o, t)) === i), theirs1 = artist ? own.filter(t => good(t) && people(t.artist).some(n => people(artist).includes(n))) : [], sureOnes = once(theirs1.filter(t => REAL.has(t.key))).slice(0, 5);
+  const tops = song ? [song] : sureOnes, used = new Set(tops);
+  const top = tops.map(t => { const s = sc.find(s => !s.by && s.known && !used.has(s) && !other(s) && alikeName(s, t) && s.dur > t.dur * .7 && s.dur < t.dur * 1.1); if (s) used.add(s); return s || t; });
+  sc = sc.filter(t => !used.has(t));
+  // Uploads: first the ones as long as the song really is, then the rest of what fits, then remixes, loops, hour-long mixes and snippets.
+  const same = first ? yt.filter(t => alikeName(t, first) && !other(t)) : [], right = same.filter(t => own.includes(t) || same.some(o => o !== t && near(o, t))), longest = Math.max(0, ...right.map(t => t.dur));
+  const odd = t => other(t) || t.dur < 60 || t.dur > 720 && !/\b(mix|mixtape|set|hour|full|album|live|concert|podcast)\b/.test(fq) || longest && alikeName(t, first) && t.dur > longest * 1.3;
+  const rank = t => odd(t) ? fits(t) === 1 ? 3 : 4 : right.some(r => alikeName(r, t) && near(r, t)) || t.known && !t.by && fits(t) === 1 ? 0 : fits(t) === 1 && !(right.length && alikeName(t, first)) ? 1 : 2;
+  const line = l => l.map((t, i) => [rank(t), i, t]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]), restYt = yt.filter(t => !used.has(t));
+  const out = [...top, ...line(sc.filter(t => fits(t) >= .5))], at = out.length;
+  out.push(...restYt.filter(t => own.includes(t)), ...restYt.filter(t => !own.includes(t)), ...line(sc.filter(t => fits(t) < .5)));
+  if (yt.length) { out.ytAt = at; out.ytTo = at + restYt.length; }
+  return out;
+}
 
 /* ---------- playback ---------- */
 let mode = 'audio', nowKey = null, playId = 0, playCtx = {from: '', name: ''}, failRun = 0;
@@ -1057,7 +1163,7 @@ const P = {
   seek(t) { if (restored) restored.t = t; else if (mode === 'native') { NS.time = t; tell('seek', {t}); } else if (mode === 'host') hpP.seek(t); else if (mode === 'yt') yt?.seekTo?.(t, true); else el.currentTime = t; }
 };
 function stopAll() { if (mode === 'host') { HP.on = false; HP.job++; HP.go = null; } mode = NATIVE ? 'native' : 'audio'; for (const a of [fx, raw, raw2]) if (a !== HP.hush) a.pause(); try { yt?.pauseVideo?.(); } catch {} }
-function setEqNote(html) { $('eqNote').hidden = !html; $('eqNote').innerHTML = html || ''; $('vEq').classList.toggle('yton', !!html); }
+function setEqNote(html) { $('eqNote').hidden = !html; $('eqNote').innerHTML = html || ''; $('vEq').classList.toggle('yton', !!html); drawReach(); }
 
 // YouTube songs in Safari: the "EQ Player – YouTube EQ" userscript (Userscripts app) runs inside YouTube's
 // player and applies these settings there. ytEq: '' (no script heard from), waiting, needtap, on, unsupported.
@@ -1074,13 +1180,14 @@ function ytEqMsg() {
     setEqNote('This song is playing in YouTube’s own player because its audio couldn’t be fetched, so the EQ can’t reach it. The next song uses your EQ again.');
     return;
   }
-  note((ytSlow && st !== 1 ? `Tap the ${it} to start the song.` : st === 1 && ytMute ? `Tap the ${it} to turn the sound on.` : {
+  const ver = FULL && !ytEq ? '<button class="btn sm press" data-ver>Versions with EQ</button>' : '', say = (ytSlow && st !== 1 ? `Tap the ${it} to start the song.` : st === 1 && ytMute ? `Tap the ${it} to turn the sound on.` : {
     on: 'Your EQ is on.',
     needtap: `Tap the ${it} once to switch the EQ on.`,
     unsupported: 'The EQ can’t reach this song on this device.',
     waiting: 'Connecting the EQ…'
-  }[ytEq] || (FULL ? 'SoundCloud has no free copy that matches the original, so this plays from YouTube, without your EQ.' : 'In Safari, YouTube songs play without your EQ and stop when you leave. The iPhone app fixes both.')) + ' ' + vid);
-  setEqNote(ytEq === 'on' ? '' : FULL ? 'SoundCloud has no free copy of this song that matches the original, so it plays in YouTube’s own player, which the EQ can’t reach. Songs marked EQ and songs from SoundCloud use your EQ.' : 'In Safari, YouTube songs play in YouTube’s own player, which the EQ can’t reach. The installed iPhone app plays them with your EQ. <button class="link" data-dl>Other ways</button>');
+  }[ytEq] || (FULL ? 'This plays from YouTube, without your EQ.' : 'In Safari, YouTube songs play without your EQ and stop when you leave. The iPhone app fixes both.'));
+  note(ver ? `${say}<span class="nb">${ver}${vid.replace('"link"', '"btn ghost sm press"')}</span>` : say + ' ' + vid);
+  setEqNote(ytEq === 'on' ? '' : FULL ? 'This song plays in YouTube’s own player, which the EQ can’t reach. <button class="link" data-ver>Choose a version with EQ</button>' : 'In Safari, YouTube songs play in YouTube’s own player, which the EQ can’t reach. The installed iPhone app plays them with your EQ. <button class="link" data-dl>Other ways</button>');
 }
 addEventListener('message', e => {
   if (NATIVE || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
@@ -1100,7 +1207,7 @@ function setNow(t, quiet) {
     im.src = t.yt ? `https://i.ytimg.com/vi/${t.yt}/hq720.jpg` : t.artBig;
   }
   $('fFrom').textContent = playCtx.from || 'Playing from'; $('fCtx').textContent = playCtx.name || srcName(t);
-  markRows(); drawPlPlay(); drawLikes();
+  markRows(); drawPlPlay(); drawLikes(); drawReach();
   if (!NATIVE && 'mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({title: t.title, artist: t.artist, artwork: art(t) ? [{src: art(t), sizes: '320x180'}] : []});
   $('dur').textContent = fmt(t.dur || 0); showPos(0, t.dur);
   if (!quiet) { pushRecent(t); saveLast(); }
@@ -1138,6 +1245,7 @@ function startYT(t, at = 0) {
   }, 9000);
   const v = {videoId: t.yt, startSeconds: at};
   if (ytReady) yt.loadVideoById(v); else ytPending = v;
+  if (webEq()) setTimeout(() => { if (mode === 'yt' && nowKey === t.key) versions(queue[idx]).catch(() => {}); }, 1500);      // so the list is there when it's asked for
 }
 
 // Goes on to the next song. If the big player only opened for this one, it closes again.
@@ -1172,9 +1280,9 @@ async function extendRadio(seed, spare) {
   more = (more || []).map(t => tidy(t));
   if (!more.length) more = spare || [];
   // The same song often comes again from another video.
-  const name = x => flat(x.artist).split(' ')[0] + ' ' + flat(x.title.replace(/\s*[(\[][^)\]]*[)\]]|\s+(ft|feat)\b.*$/gi, '') || x.title), have = new Set(queue.flatMap(x => [x.key, name(x)]));
-  more = more.filter(x => !have.has(x.key) && !have.has(name(x)) && have.add(name(x)));
-  queue.push(...more); queueOrig = queue.slice(); queueChanged();
+  const name = x => flat(x.artist).split(' ')[0] + ' ' + flat(x.title.replace(/\s*[(\[][^)\]]*[)\]]|\s+(ft|feat)\b.*$/gi, '') || x.title), have = new Set(queue.flatMap(x => [x.key, name(x), ...alike(x)]));
+  more = more.filter(x => ![x.key, name(x), ...alike(x)].some(n => have.has(n)) && [name(x), ...alike(x)].forEach(n => have.add(n)) === undefined);
+  queue.push(...more); queueOrig = queue.slice(); queueChanged(); radioTidy(); radioAhead();
 }
 function queueChanged() {
   if (mode === 'native' && !restored) tell('queue', {queue: queue.map(slim), index: idx});
@@ -1190,33 +1298,39 @@ function enqueue(t, next) {
 }
 function drawQueue() {
   const n = queue[idx], up = queue.slice(idx + 1, idx + 51);
-  $('queueList').innerHTML = (n ? `<div class="song" style="border:0;padding-bottom:4px"><span class="cv" style="background-image:${esc(bg(art(n)))}"></span><span class="tx"><b class="cut" style="color:var(--or)">${esc(n.title)}</b><small class="cut">Now playing · ${esc(n.artist || srcName(n))}</small></span></div>` : '')
+  $('queueList').innerHTML = (n ? `<div class="song" style="border:0;padding-bottom:4px">${tcv(n)}<span class="tx"><b class="cut" style="color:var(--or)">${esc(n.title)}</b><small class="cut">Now playing · ${esc(n.artist || srcName(n))}</small></span></div>` : '')
     + (up.length ? `<ul class="list">${up.map((t, j) => `<li class="li"><button class="row" data-j="${idx + 1 + j}">${tcv(t)}<span class="tx"><span class="t cut">${esc(t.title)}</span><span class="a"><span class="cut">${esc(t.artist || srcName(t))}</span></span></span></button><button class="ib press" data-rm="${idx + 1 + j}" aria-label="Remove from queue">${ic('x')}</button></li>`).join('')}</ul>`
       : `<div class="empty" style="padding:28px 32px">${playCtx.busy ? 'Finding similar songs…' : PP.repeat === 'all' ? 'This list starts again after this song.' : 'Nothing else is queued. Use ⋮ on any song to add it here.'}</div>`);
 }
 $('queueList').addEventListener('click', e => {
-  const r = e.target.closest('[data-rm]'); if (r) { const [x] = queue.splice(+r.dataset.rm, 1); if (queueOrig) { const o = queueOrig.findIndex(q => q.key === x.key); if (o >= 0) queueOrig.splice(o, 1); } queueChanged(); drawQueue(); return; }
+  const r = e.target.closest('[data-rm]'); if (r) { if (+r.dataset.rm <= idx + ownNext) ownNext--; const [x] = queue.splice(+r.dataset.rm, 1); if (queueOrig) { const o = queueOrig.findIndex(q => q.key === x.key); if (o >= 0) queueOrig.splice(o, 1); } queueChanged(); drawQueue(); return; }
   const b = e.target.closest('[data-j]'); if (b) { ownNext = 0; playIdx(+b.dataset.j); }
 });
 $('fQueue').addEventListener('click', () => { drawQueue(); open('queueSheet'); });
 
+// Locked, YouTube's own player can't start: songs that only play there are passed over.
+const noLock = t => FULL && !NATIVE && document.hidden && noSound.has(t.key);
+function lockNext() { for (let i = 1; i < queue.length; i++) { const n = (idx + i) % queue.length; if (n < idx && PP.repeat !== 'all') break; if (!noLock(queue[n])) return n; } return -1; }
 function nextIdx(manual) {
+  if (document.hidden && FULL && !NATIVE && (manual || PP.repeat !== 'one') && lockNext() >= 0) return lockNext();
   if (!manual && PP.repeat === 'one') return idx;
-  if (playCtx.radio && !NATIVE && FULL) for (let i = idx + 1; i < queue.length; i++) if (!noSound.has(queue[i].key)) return i;      // similar songs: only ones the EQ works on
+  if (radioWeb() && !ownNext && nextSure() > 0) return nextSure();
+  if (playCtx.radio && !NATIVE && FULL && !ownNext) for (let i = idx + 1; i < queue.length; i++) if (!noSound.has(queue[i].key)) return i;      // similar songs: only ones the EQ works on
   if (idx + 1 < queue.length) return idx + 1;
   return PP.repeat === 'all' && queue.length ? 0 : -1;
 }
-function advance() { const n = nextIdx(false); if (n >= 0) playIdx(n); else setPlayIcon(false); }
+function advance() { if (goNext(nextIdx(false)) === false) setPlayIcon(false); }
 function moved(i) {      // playback went to song i
   if (i === idx + 1) ownNext = Math.max(0, ownNext - 1); else if (i !== idx) ownNext = 0;
   idx = i; nowKey = queue[i].key;
   if (playCtx.radio && idx >= queue.length - 3 && idx > 0) extendRadio(queue[queue.length - 1]);
+  radioAhead();
 }
 function skipSoon(msg) {
-  toast(msg); setLoading(false); setPlayIcon(false);
+  toast(msg); setLoading(false); setPlayIcon(false); if (mode === 'host') { HP.on = false; hpPos(); }
   const k = nowKey;
   if (++failRun >= 4) { failRun = 0; return; }        // something bigger is wrong: don't run through the whole list
-  setTimeout(() => { if (nowKey === k) { const n = nextIdx(true); if (n >= 0 && n !== idx) playIdx(n); } }, 1200);
+  setTimeout(() => { if (nowKey === k) { const n = nextIdx(true); if (n >= 0 && n !== idx) goNext(n); } }, 1200);
 }
 
 async function playIdx(i, at = 0) {
@@ -1257,7 +1371,7 @@ fx.addEventListener('error', () => {
   if (!t || fx.dataset.key !== t.key || mode !== 'audio' || restored) return;
   if (t.yt) { startYT(t); return; }
   if (t.local) return skipSoon('Couldn’t play that file');
-  el = raw; raw.src = raw.dataset.url = fx.dataset.url; raw.play().catch(() => {});
+  el = raw; raw.src = raw.dataset.url = fx.dataset.url; raw.play().catch(() => {}); drawReach();
   note('This song’s source blocks audio processing, so it’s playing without your EQ.');
 });
 raw.addEventListener('error', () => { if (el === raw && mode === 'audio' && !restored) skipSoon('Couldn’t play that song'); });
@@ -1326,7 +1440,7 @@ window.onYouTubeIframeAPIReady = () => {
     events: {
       onReady: () => { ytReady = true; if (ytPending && mode === 'yt') yt.loadVideoById(ytPending); ytPending = null; },
       onStateChange: e => {
-        if (mode !== 'yt') return;
+        if (mode !== 'yt') { if (e.data === 1) yt.pauseVideo(); return; }       // it was still loading when another song was tapped
         if (e.data === 1) { ytSlow = false; setPlayIcon(true); sendYtEq(); ytEqMsg(); }
         ytTaps();
         if (e.data === 2) setPlayIcon(false);
@@ -1345,14 +1459,15 @@ function togglePlay() {
   if (mode !== 'host') ensureCtx();
   if (restored) { playIdx(idx, restored.t); return; }
   if (document.body.classList.contains('loading') && mode === 'native') { tell('pause'); return; }
+  if (mode === 'host' && Date.now() - HP.back < 1200) return HP.on || P.play();      // it has just started again by itself: this tap was meant to do that
   P.paused() ? P.play() : P.pause();
 }
 $('play').addEventListener('click', e => { e.stopPropagation(); togglePlay(); });
 $('fPlay').addEventListener('click', togglePlay);
-$('next').addEventListener('click', () => { const n = nextIdx(true); if (n >= 0) playIdx(n); else toast('That was the last song'); });
+$('next').addEventListener('click', () => { if (goNext(nextIdx(true)) === false) toast('That was the last song'); });
 $('prev').addEventListener('click', () => { if (P.time() > 3 || idx <= 0) { P.seek(0); tick(); } else playIdx(idx - 1); });
-$('pos').addEventListener('input', () => { seeking = true; const f = $('pos').value / 1000; $('pos').style.setProperty('--p', f * 100 + '%'); $('cur').textContent = fmt(f * (P.dur() || 0)); });
-$('pos').addEventListener('change', () => { const d = P.dur(); seeking = false; if (d) { P.seek($('pos').value / 1000 * d); tick(); } });
+$('pos').addEventListener('input', () => { seeking = nowKey; const f = $('pos').value / 1000; $('pos').style.setProperty('--p', f * 100 + '%'); $('cur').textContent = fmt(f * (P.dur() || 0)); });
+$('pos').addEventListener('change', () => { const d = P.dur(), other = seeking && seeking !== nowKey; seeking = false; if (d) { if (!other) P.seek($('pos').value / 1000 * d); tick(); } });      // other: the next song began meanwhile, that one isn't moved
 if (!NATIVE && 'mediaSession' in navigator) {
   const ms = navigator.mediaSession, on = (a, f) => { try { ms.setActionHandler(a, f); } catch {} };
   on('play', () => P.paused() && togglePlay()); on('pause', () => P.pause());
@@ -1373,7 +1488,7 @@ function setShuffle(on) {
 }
 $('fShuf').addEventListener('click', () => { setShuffle(!PP.shuffle); toast(PP.shuffle ? 'Shuffle on' : 'Shuffle off'); });
 $('fRep').addEventListener('click', () => {
-  PP.repeat = {off: 'all', all: 'one', one: 'off'}[PP.repeat] || 'off'; savePP(); drawModes(); tell('repeat', {mode: PP.repeat});
+  PP.repeat = {off: 'all', all: 'one', one: 'off'}[PP.repeat] || 'off'; savePP(); drawModes(); tell('repeat', {mode: PP.repeat}); if (mode === 'host') queueChanged();
   toast({off: 'Repeat off', all: 'Repeating this list', one: 'Repeating this song'}[PP.repeat]);
 });
 
@@ -1381,12 +1496,13 @@ $('fRep').addEventListener('click', () => {
 function saveLast() {
   if (!queue[idx]) return;
   lastSave = Date.now();
-  const a = Math.max(0, idx - 5);
-  store.set('eqp-last', {q: queue.slice(a, idx + 50).map(slim), i: idx - a, t: Math.floor(P.time() || 0), dur: P.dur() || queue[idx].dur || 0, ctx: {...playCtx, busy: undefined}});
+  const a = Math.max(0, idx - 100), q = queue.slice(a, idx + 200), t = Math.floor(P.time() || 0), dur = P.dur() || queue[idx].dur || 0, at = new Map(q.map((x, i) => [x.key, i]));
+  // o: the order without shuffle. A song that was over starts from the front.
+  store.set('eqp-last', {q: q.map(slim), i: idx - a, t: dur && t > dur - 3 ? 0 : t, dur, o: PP.shuffle && queueOrig ? queueOrig.map(x => at.get(x.key)).filter(i => i >= 0) : undefined, ctx: {...playCtx, busy: undefined}});
 }
 function restoreLast() {
   const x = store.json('eqp-last'); if (!x?.q?.[x.i]) return;
-  queue = x.q; queueOrig = queue.slice(); idx = x.i; nowKey = queue[idx].key; playCtx = x.ctx || playCtx;
+  queue = x.q; queueOrig = x.o?.length === queue.length ? x.o.map(i => queue[i]) : queue.slice(); idx = x.i; nowKey = queue[idx].key; playCtx = x.ctx || playCtx;
   restored = {t: x.t || 0, dur: x.dur || queue[idx].dur || 0};
   setNow(queue[idx], true); showPos(restored.t, restored.dur);
 }
@@ -1420,7 +1536,7 @@ $('fEq').addEventListener('click', () => { closeFull(); showView('eq'); });
 function drawEqBits() {
   const v = eqValues(), g = v.g.slice();
   g[0] += v.bass * .8; g[1] += v.bass * .45; g[6] += v.treble * .45; g[7] += v.treble * .8;
-  const W = 200, H = 46, mid = H / 2, pts = [[0, g[0]], ...g.map((x, i) => [(i + .5) / 8 * W, x]), [W, g[7]]].map(([x, y]) => [x, mid - Math.max(-15, Math.min(15, y)) / 15 * (mid - 3)]);
+  const W = 200, H = 46, mid = H / 2, pts = [[0, g[0]], ...g.map((x, i) => [(i + .5) / 8 * W, x]), [W, g[7]]].map(([x, y]) => [x, mid - Math.max(-24, Math.min(24, y)) / 24 * (mid - 3)]);
   let d = `M${pts[0][0]} ${pts[0][1].toFixed(1)}`;
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2, f = n => n.toFixed(1);
@@ -1429,7 +1545,7 @@ function drawEqBits() {
   const c = S.eqOn || (S.bassOn && (S.bass || S.treble)) ? '#f08233' : '#8a8a8a';
   $('fCurve').innerHTML = `<line x1="0" y1="${mid}" x2="${W}" y2="${mid}" stroke="rgba(255,255,255,.2)" vector-effect="non-scaling-stroke"/><path d="${d} L${W} ${mid} L0 ${mid}Z" fill="${c}" opacity=".25"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
   const name = S.eqOn ? S.names[S.slot] || 'Custom' : 'Off';
-  $('fEqName').textContent = name;
+  drawReach();
   $('eqChipName').textContent = S.eqOn ? 'EQ: ' + name : 'EQ off';
   $('eqChip').setAttribute('aria-label', (S.eqOn ? 'EQ: ' + name : 'EQ off') + '. Open the equalizer');
   $('eqChip').classList.toggle('off', !S.eqOn);
@@ -1494,6 +1610,95 @@ function printDiff(a, b, from = 0, secs = 10) {
   return best;
 }
 
+/* ---------- the same recording, at another speed ---------- */
+// Some uploads are the real song a little or a lot faster or slower (its notes higher or lower by the same share, so it isn't
+// found). standIn compares them at normal speed only. Here: one speed k for the whole upload, found near the length ratio, by playing the official
+// preview k times as fast and matching it at two places in the upload. Then finish() plays it back at the original speed.
+const SPEED_LIMIT = .2;                                                              // how different each of the two places may be
+const breathe = () => document.hidden ? null : new Promise(r => setTimeout(r));
+// A wave (44.1 kHz, one channel) played k times as fast: sample i of the result is sample i * k of the wave.
+function faster(x, k) { const n = Math.max(0, Math.floor((x.length - 1) / k)), o = new Float32Array(n); for (let i = 0; i < n; i++) { const p = i * k, j = p | 0; o[i] = x[j] + ((x[j + 1] ?? x[j]) - x[j]) * (p - j); } return o; }
+const speedPrint = (wave, k) => soundPrint([faster(wave, k)]);
+// Which speed fits. guess: the speed the lengths say (official length / upload length): a copy that is only sped up or slowed
+// down is exactly that long. spots: [{i, t, print}], the pieces of the upload (t: where it starts, in seconds). more(y): the piece beside y.
+// Gives {k, at, t, y} for the best one, or null. at and t: see printDiff and standIn.
+async function speedFit(wave, spots, more, guess) {
+  let best = {off: 1};
+  for (let j = -2; j <= 2; j++) {                                                     // about 1% either side, in steps of .5%
+    const k = guess * (1 + j * .005), b = speedPrint(wave, k);
+    for (const y of spots) { const d = printDiff(y.print, b, 1, 7); if (d.off < best.off) best = {...d, k, y}; }
+    await breathe();
+  }
+  if (!best.y || best.off > .4) return null;
+  const near = (y, k) => ({...printDiff(y.print, speedPrint(wave, k), 1, 7), k, y});
+  for (let w = .0025; w > .0005; w /= 2) {                                            // then exactly: halve the step each time
+    const k = best.k;
+    for (const kk of [k * (1 + w), k * (1 - w)]) { const d = near(best.y, kk); if (d.off < best.off) best = d; }
+    await breathe();
+  }
+  if (best.off > SPEED_LIMIT) return null;
+  const e = await more(best.y); if (!e) return null;                                 // the second place: the same speed, in the right place
+  const f = near(e, best.k);
+  if (f.off > SPEED_LIMIT || Math.abs(f.at - best.at - e.t + best.y.t) > .15) return null;
+  return {k: best.k, at: best.at, t: best.y.t, off: best.off, off2: f.off};
+}
+// The upload at another speed (standIn falls back to this). Gives what standIn gives, plus speed; null if it isn't the song.
+async function speedTest(t, x, p, s) {
+  const c = {key: t.key, seg: [], stop: s.stop, get dead() { return s.dead; }, n: x.parts.length - 1, starts: [0]}; x.secs.forEach((d, i) => c.starts.push(c.starts[i] + d));
+  c.head = mp4Head(new Uint8Array(await pull(x.parts[0], c))); c.parts = x.parts.slice(1);
+  const look = async i => ({i, t: c.starts[i], print: await printOf(await mp4File(c.head, await pieces(c, i, i + 1)).arrayBuffer())});
+  const l = [...new Set((p.start ? [0] : [30, 45, 60, 75, 90]).map(t => pieceAt(c, t)))].filter(i => i < c.n);
+  const hit = await speedFit(p.wave, await Promise.all(l.map(look)), y => { const i = y.i + 1 < c.n ? y.i + 1 : y.i - 1; return i >= 0 ? look(i) : null; }, p.dur / x.dur);
+  if (s.dead) throw new Error('gone');
+  if (!hit || p.start && Math.abs(hit.at - hit.t) > .3) return null;                 // a song from the start: the preview starts at 0:00
+  if (x.dur * hit.k < p.dur * .97) return null;                                       // at that speed the upload is the whole song
+  return {parts: x.parts, secs: x.secs, ext: 'mp4', sc: x.sc, seg: c.seg, speed: hit.k, cut: x.dur * hit.k > p.dur + 4 ? Math.round((p.dur + .4) * 10) / 10 : 0};
+}
+// Decoded sound at another speed: sample j of the result is sample j / k of the upload, so it runs at the original speed.
+function stretch(pcm, k, rate) {
+  const n = Math.floor((pcm.length - 1) * k) + 1, out = [];
+  for (let c = 0; c < pcm.numberOfChannels; c++) { const x = pcm.getChannelData(c), o = new Float32Array(n); for (let j = 0; j < n; j++) { const p = j / k, i = p | 0; o[j] = x[i] + ((x[i + 1] ?? x[i]) - x[i]) * (p - i); } out.push(o); }
+  return {length: n, numberOfChannels: out.length, duration: n / rate, getChannelData: c => out[c]};
+}
+
+/* ---------- a song that has no official preview ---------- */
+// Game music, slowed versions, leaks: there's nothing official to compare an upload with. So others have to vouch for it.
+// resolver.js (sameNames) gives uploads with just the name that was asked for, the same words for the version (slowed, reverb...)
+// and the same length as the song on YouTube: the "near" ones. One of them is the song when somebody else has put up the same
+// recording: another near one, or one at another speed that the two lengths explain (130 seconds slowed to 155). Whoever put
+// up the song on YouTube vouches too. Two near ones that sound different and have as many behind them: then nobody knows.
+async function vote(t, r, s) {
+  const LONG = 8, SLACK = 1.5, near = (r.same || []).filter(x => x.near), rest = (r.same || []).filter(x => !x.near), up = flat(t.by || t.artist);
+  const open = x => x.open ||= (async () => {
+    const c = {key: t.key, seg: [], stop: s.stop, get dead() { return s.dead; }, n: x.parts.length - 1, starts: [0]}; x.secs.forEach((d, i) => c.starts.push(c.starts[i] + d));
+    c.head = mp4Head(new Uint8Array(await pull(x.parts[0], c))); c.parts = x.parts.slice(1); return c;
+  })();
+  // A print of the sound between two moments, as if it were played k times as fast.
+  const part = async (x, a, b, k) => {
+    const c = await open(x), i = pieceAt(c, Math.max(0, a)), j = pieceAt(c, b) + 1, p = await ((x.pcm ||= {})[i + '-' + j] ||= pieces(c, i, j).then(l => mp4File(c.head, l).arrayBuffer()).then(decode));
+    const from = Math.max(0, a - c.starts[i]) * RATE, n = Math.floor((Math.min(p.length - 2, (b - c.starts[i]) * RATE) - from) / k);
+    return soundPrint([0, 1].slice(0, p.numberOfChannels).map(h => { const d = p.getChannelData(h), o = new Float32Array(Math.max(0, n)); for (let m = 0; m < n; m++) { const q = from + m * k, w = q | 0; o[m] = d[w] + (d[w + 1] - d[w]) * (q - w); } return o; }));
+  };
+  // The same recording, early on and late? At the same speed, or at the one that makes both equally long.
+  const at = async (a, b, k, T) => printDiff(await part(a, T, T + LONG + .5, 1), await part(b, (T - SLACK) * k, (T + LONG + .5 + SLACK) * k, k), 0, LONG).off < .3;
+  const alike = async (a, b) => {
+    const k = b.dur / a.dur;
+    for (const v of Math.abs(a.dur - b.dur) > 3 ? [k] : Math.abs(k - 1) > .002 ? [1, k] : [1]) if (await at(a, b, v, a.dur * .25) && await at(a, b, v, a.dur * .7)) return true;
+    return false;
+  };
+  for (const x of near) x.who = new Set(flat(x.name) === up ? [x.by, 'itself'] : [x.by]);
+  const ask = async (a, b) => {
+    if (a.by === b.by || a.who === b.who || !await alike(a, b).catch(() => false)) return;
+    if (b.who) { const all = new Set([...a.who, ...b.who]), A = a.who, B = b.who; for (const x of near) if (x.who === A || x.who === B) x.who = all; } else a.who.add(b.by);
+  };
+  const groups = () => [...new Set(near.map(x => x.who))].sort((a, b) => b.size - a.size);
+  const sure = () => { const [a, b] = groups(); return a && a.size > 1 && !(b && b.size >= a.size) ? near.find(x => x.who === a) : null; };
+  await Promise.all(near.flatMap((a, i) => near.slice(i + 1).map(b => ask(a, b))));
+  if (!sure()) await Promise.all(groups().flatMap(g => rest.map(b => ask(near.find(x => x.who === g), b))));
+  const x = sure(); if (s.dead) throw new Error('gone'); if (!x) return null;
+  const c = await open(x); return {parts: x.parts, secs: x.secs, ext: 'mp4', sc: x.sc, seg: c.seg, cut: 0};
+}
+
 /* ---------- songs with the EQ on the web ---------- */
 // An iPhone silences live effects (Web Audio) when the screen locks or another app opens, but a plain <audio> element
 // plays on. So a song is downloaded, the EQ is worked into its sound, and the finished sound plays in a plain element.
@@ -1501,16 +1706,16 @@ function printDiff(a, b, from = 0, secs = 10) {
 // iOS puts a page in the background to sleep as soon as it's silent. So every finished sound goes on in silence for PAD
 // seconds after its end, and the next one starts during that.
 // SoundCloud gives a song in pieces of about 10 seconds. A few of them are finished first, so the song starts soon.
-const RATE = 44100, WIN = 36, QUICK = 4, PAD = 10, LONG = 720;       // a mix longer than 12 minutes is finished 36 pieces at a time
+const RATE = 44100, SOON = 14, WIN = 36, QUICK = 4, PAD = 10, LONG = 720;       // a mix longer than 12 minutes is finished 36 pieces at a time
 const HP = {s: null, w: null, cur: raw, base: 0, on: false, live: false, wait: false, at: 0, job: 0, t: 0, end: 0, over: null, hush: null};
 let READY = null;                                          // what comes next, finished: {key, s, w}, or the rest of a long mix
 const SONGS = new Map(), PRE = new Map();                  // PRE: addresses of songs that were looked up before the tap
 // Songs only YouTube's own player has. Remembered for a week, so a long playlist isn't looked up again every time.
-const noSound = new Map((store.json('eqp-nosound2', []) || []).filter(x => Array.isArray(x) && Date.now() - x[1] < 6048e5));
-const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound2', [...noSound].slice(-600)); markEq(); return true; };
+const noSound = new Map(jsonArr('eqp-nosound2').filter(x => Array.isArray(x) && Date.now() - x[1] < 6048e5));
+const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; if (MINE.has(t.key) || TRY.has(t.key)) return true; if (SAVED.has(t.key)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound2', [...noSound].slice(-600)); markEq(); return true; };
 // Songs an upload on SoundCloud stands in for, because it was found to sound the same: key -> [the upload, where the song ends in it]
-const REAL = new Map((store.json('eqp-real', []) || []).filter(x => Array.isArray(x) && Array.isArray(x[1])));
-const setReal = (t, x) => { if (x) REAL.set(t.key, x); else REAL.delete(t.key); store.set('eqp-real', [...REAL].slice(-900)); markEq(); };
+const REAL = new Map(jsonArr('eqp-real').filter(x => Array.isArray(x) && Array.isArray(x[1])));
+const setReal = (t, x) => { if (MINE.has(t.key) && x?.[0] !== MINE.get(t.key).sc) return; if (x) REAL.set(t.key, x); else REAL.delete(t.key); store.set('eqp-real', [...REAL].slice(-900)); markEq(); };
 // On the web, whether a song from YouTube can have the EQ. Shown on its row.
 const CHECKING = new Set();
 const CHANGED = new Set();                                 // uploads that were compared and don't sound like the original
@@ -1594,7 +1799,11 @@ function pullMore() {
   while (pulling < 6 && pulls.length) {
     const p = pulls.shift(); if (p.s.dead) { p.no(new Error('gone')); continue; }
     pulling++;
-    (async () => { const r = await fetch(p.url, {signal: p.s.stop.signal}); if (!r.ok) throw new Error('piece ' + r.status); return r.arrayBuffer(); })()
+    (async () => {
+      let r; try { r = await fetch(p.url, {signal: AbortSignal.any([p.s.stop.signal, AbortSignal.timeout(20e3)])}); } catch (e) { throw netErr(e.message); }      // no answer in 20 s: the line is bad
+      if (!r.ok) throw Object.assign(new Error('piece ' + r.status), {status: r.status, net: r.status > 499 || r.status === 429 ? 'line' : ''});
+      try { return await r.arrayBuffer(); } catch (e) { throw netErr(e.message); }
+    })()
       .then(p.ok, e => { if (p.s.dead || ++p.n > 2) p.no(e); else setTimeout(() => { pulls.unshift(p); pullMore(); }, 500 * p.n); }).finally(() => { pulling--; pullMore(); });
   }
 }
@@ -1606,29 +1815,36 @@ function lookUp(t, s) {
   return BUSY.get(t.key).then(r => { if (s.dead) throw new Error('gone'); return r; });
 }
 async function lookUpNow(t, s) {
+  if (TRY.has(t.key)) { const r = await svc('resolve', {sc: TRY.get(t.key).sc}); if (!r.parts) throw new Error('not given out'); return r; }          // picked by hand, see pick.js
   const was = REAL.get(t.key);
-  if (was) try { const r = await svc('resolve', {sc: was[0]}); if (r.parts) return {...r, cut: was[1]}; } catch (e) { if (!online() || s.dead) throw e; }
+  if (was) try { const r = await svc('resolve', {sc: was[0]}); if (r.parts) return {...r, cut: was[1], speed: was[2] || 1}; } catch (e) { if (!online() || s.dead) throw e; }
   const r = await svc('resolve', {yt: t.yt, sc: t.sc, title: t.title, artist: t.artist, dur: t.dur});
   if (r.parts) { if (t.yt && r.from) setReal(t, [r.from, 0]); return r; }          // the artist's own upload
+  if (r.dur) LEN.set(t.key, r.dur);
   const x = await standIn(t, r, s);
-  setReal(t, [x.sc, x.cut]); return x;
+  setReal(t, x.speed && x.speed !== 1 ? [x.sc, x.cut, x.speed] : [x.sc, x.cut]); return x;
 }
 const printOf = async b => { const p = await decode(b); return soundPrint([p.getChannelData(0), ...(p.numberOfChannels > 1 ? [p.getChannelData(1)] : [])]); };
+// The same, and the sound as one channel (both added up, as soundPrint takes it) for speedFit.
+async function previewOf(b) { const p = await decode(b), c = [p.getChannelData(0), ...(p.numberOfChannels > 1 ? [p.getChannelData(1)] : [])], w = new Float32Array(c[0].length); for (const x of c) for (let i = 0; i < w.length; i++) w[i] += x[i]; return {print: soundPrint(c), wave: w}; }
 // The official preview: SoundCloud's own (how the song starts), or else Apple's (from somewhere in the song).
 async function preview(r, s) {
-  if (r.ref) try { return {start: true, dur: r.dur, print: await printOf(await pull(r.ref, s))}; } catch (e) { if (s.dead) throw e; }
+  if (r.ref) try { return {start: true, dur: r.dur, ...await previewOf(await pull(r.ref, s))}; } catch (e) { if (s.dead) throw e; }
+  const hit = await appleHit(r, r.artist + ' ' + r.title, s) || await appleHit(r, r.title, s);     // the title alone: the artist's name can be written differently
+  return hit ? {dur: hit.trackTimeMillis / 1000, ...await previewOf(await pull(hit.previewUrl, s))} : null;
+}
+async function appleHit(r, term, s) {
   let a = null;
   for (let i = 0; !a?.ok; i++) {
     if (i) await new Promise(r => setTimeout(r, 900)); if (i > 2 || s.dead) throw new Error('no preview now');
-    a = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=15&term=' + encodeURIComponent(r.artist + ' ' + r.title), {signal: s.stop.signal}).catch(() => null);
+    a = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=15&term=' + encodeURIComponent(term), {signal: s.stop.signal}).catch(() => null);
   }
   const by = flat(r.artist), name = x => flat(String(x).replace(/\s*[(\[](feat|ft|with|from)\b[^)\]]*[)\]]/gi, '')), l = ((await a.json()).results || []).filter(x => x.previewUrl && (' ' + flat(x.artistName) + ' ').includes(' ' + by + ' '));
-  const hit = l.find(x => name(x.trackName) === name(r.title)) || l.find(x => name(x.trackName).startsWith(name(r.title) + ' ') && !ALTERED.test(x.trackName));
-  return hit ? {dur: hit.trackTimeMillis / 1000, print: await printOf(await pull(hit.previewUrl, s))} : null;
+  return l.find(x => name(x.trackName) === name(r.title)) || l.find(x => name(x.trackName).startsWith(name(r.title) + ' ') && !ALTERED.test(x.trackName)) || null;
 }
 async function standIn(t, r, s) {
-  const none = () => new Error('not on SoundCloud'); if (!r.tries?.length) throw none();
-  const p = await preview(r, s); if (!p) throw none();
+  const none = () => new Error('not on SoundCloud'); if (!r.tries?.length && !r.same?.length && !r.slow?.length) throw none();
+  const p = await preview(r, s); if (!p) { const x = await vote(t, r, s); if (x) return x; throw none(); }
   let oops = null;
   const test = async x => {
     if (p.dur && x.dur < p.dur * .93) return null;
@@ -1652,21 +1868,27 @@ async function standIn(t, r, s) {
     const l = await Promise.all(r.tries.slice(i, i + 2).map(x => test(x).catch(e => { oops = e; return null; }))), hit = l.find(Boolean);
     if (hit) return hit; if (s.dead) throw new Error('gone');
   }
-  throw oops && !online() ? oops : none();
+  const since = Date.now(), odd = r.tries.filter(x => p.dur && x.dur >= p.dur * .73 && x.dur <= p.dur * 1.4 && Math.abs(x.dur / p.dur - 1) > .008);
+  for (const x of [...(r.slow || []), ...odd.slice(0, 2)]) {
+    if (Date.now() - since > 9000) break;               // nobody waits longer than that
+        // or the same song at another speed
+    const h = await speedTest(t, x, p, s).catch(e => { if (s.dead) throw e; return null; }); if (h) return h; if (s.dead) throw new Error('gone');
+  }
+  throw oops || none();                                  // couldn't be compared: that says nothing about the song
 }
 // Fills s with where the song's sound is: saved here, an imported file, or at SoundCloud.
 async function findSong(t, s) {
-  const mp4 = (init, parts, secs, cut) => {
-    s.init = init; s.head = mp4Head(new Uint8Array(init)); s.starts = [0]; secs.forEach((x, i) => s.starts.push(s.starts[i] + x));
+  const mp4 = (init, parts, secs, cut, speed = 1) => {
+    s.init = init; s.head = mp4Head(new Uint8Array(init)); s.speed = speed; s.starts = [0]; secs.forEach((x, i) => s.starts.push(s.starts[i] + x * speed));
     s.n = parts.length; if (cut && cut < s.starts[s.n]) { s.n = pieceAt(s, cut) + 1; s.starts = [...s.starts.slice(0, s.n), cut]; s.cut = cut; }       // the song is over before the upload is
     s.parts = parts.slice(0, s.n); s.secs = secs.slice(0, s.n); s.total = s.starts[s.n]; return s;
   };
-  const kept = t.local ? null : SAVED.has(t.key) && await getBlob('s:' + t.key).catch(() => null);
-  if (kept?.parts) return mp4(kept.init, kept.parts, kept.secs, kept.cut);
+  const kept = t.local || TRY.has(t.key) ? null : SAVED.has(t.key) && await getBlob('s:' + t.key).catch(() => null);
+  if (kept?.parts) return mp4(kept.init, kept.parts, kept.secs, kept.cut, kept.speed);
   if (t.local || kept?.file) { const b = kept?.file || await getBlob(t.key).catch(() => null); if (!b) throw new Error('no file'); s.file = async () => b.slice(0).arrayBuffer?.() ?? b.slice(0); }
   else {
     const pre = PRE.get(t.key), r = pre && Date.now() - pre.on < 36e5 ? pre : await lookUp(t, s);
-    if (r.secs && r.ext === 'mp4') { if (r.seg) s.seg = r.seg; return mp4(await pull(r.parts[0], s), r.parts.slice(1), r.secs, r.cut); }
+    if (r.secs && r.ext === 'mp4') { if (r.seg) s.seg = r.seg; return mp4(await pull(r.parts[0], s), r.parts.slice(1), r.secs, r.cut, r.speed); }
     s.file = async () => new Blob(await Promise.all(r.parts.map(u => pull(u, s)))).arrayBuffer(); s.url = r.parts.length === 1 ? r.parts[0] : '';
   }
   s.n = 1; s.starts = [0, t.dur || 0]; s.total = t.dur || 0;
@@ -1688,14 +1910,16 @@ const winOf = (s, i) => s.total <= LONG || !s.parts ? [0, s.n] : [i - i % WIN, M
 
 /* -- finishing it: decode, run it through the EQ faster than it plays, and make a WAV of the result -- */
 const decode = b => new Promise((ok, no) => { const p = new OAC(2, 1, RATE).decodeAudioData(b, ok, no); p?.catch?.(no); });
-async function finish(s, from, to, gone) {
+async function finish(s, from, to, gone, near = 0) {                   // near: only SOON seconds from there on, counted from the start of the first piece
   const v = eqValues(), sig = eqSig(), pre = from > 0 ? 1 : 0;           // a piece decodes cleanly only after the one before it
   let pcm, skip = 0, lost = 0;
   if (s.parts) { const fr = await pieces(s, from - pre, to); if (gone()) throw new Error('gone'); const at = x => Math.round(x * RATE / s.head.rate);
     pcm = await decode(await mp4File(s.head, fr).arrayBuffer()); lost = Math.max(0, at(fr.reduce((a, x) => a + x.len, 0)) - pcm.length);      // Apple's decoder leaves out the first 2112 samples
-    if (lost > 8192) lost = 0; if (pre) skip = at(fr[0].len) - lost; }
-  else { pcm = await decode(await s.file()); s.total = pcm.duration; s.starts = [0, s.total]; }
-  const zero = pre ? 0 : lost, n = Math.min(pcm.length - skip, s.cut ? Math.round((s.cut - s.starts[from]) * RATE) - zero : Infinity), all = zero + n + PAD * RATE, out = new Int16Array(22 + all * 2), L = pcm.getChannelData(0), R = pcm.numberOfChannels > 1 ? pcm.getChannelData(1) : L;
+    if (lost > 8192) lost = 0; if (pre) skip = at(fr[0].len) - lost;
+    if (s.speed !== 1) { pcm = stretch(pcm, s.speed, RATE); lost = Math.round(lost * s.speed); skip = Math.round(skip * s.speed); } }   // an upload at another speed: back to the original
+  else { pcm = s.pcm || await decode(await s.file()); if (near) s.pcm = pcm; s.total = pcm.duration; s.starts = [0, s.total]; }
+  if (near) skip += Math.round(near * RATE) - (pre ? 0 : lost);
+  const zero = pre || near ? 0 : lost, end = Math.min(pcm.length - skip, s.cut ? Math.round((s.cut - s.starts[from] - near) * RATE) - zero : Infinity), n = near ? Math.min(end, SOON * RATE) : end, all = zero + n + PAD * RATE, out = new Int16Array(22 + all * 2), L = pcm.getChannelData(0), R = pcm.numberOfChannels > 1 ? pcm.getChannelData(1) : L;
   const h = new DataView(out.buffer), tx = (o, x) => [...x].forEach((c, i) => h.setUint8(o + i, c.charCodeAt(0)));
   tx(0, 'RIFF'); h.setUint32(4, 36 + all * 4, true); tx(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 2, true); h.setUint32(24, RATE, true); h.setUint32(28, RATE * 4, true); h.setUint16(32, 4, true); h.setUint16(34, 16, true); tx(36, 'data'); h.setUint32(40, all * 4, true);
   for (let o = 0, STEP = RATE * 30; o < n; o += STEP) {                  // half a minute at a time, each with a second of run-up, so a phone's memory is enough
@@ -1706,15 +1930,15 @@ async function finish(s, from, to, gone) {
     const r = await new Promise((ok, no) => { c.oncomplete = e => ok(e.renderedBuffer); const p = c.startRendering(); p?.then?.(ok, no); }), x = r.getChannelData(0), y = r.getChannelData(1);
     for (let i = 0, k = 22 + (zero + o) * 2; i < len; i++) { const p = x[lead + i], q = y[lead + i]; out[k++] = p >= 1 ? 32767 : p <= -1 ? -32768 : p * 32767; out[k++] = q >= 1 ? 32767 : q <= -1 ? -32768 : q * 32767; }
   }
-  return {key: s.key, from, to, at: s.starts[from], len: (zero + n) / RATE, sig, url: URL.createObjectURL(new Blob([out], {type: 'audio/wav'}))};
+  return {key: s.key, from, to, part: n < end, at: s.starts[from] + near, len: (zero + n) / RATE, sig, url: URL.createObjectURL(new Blob([out], {type: 'audio/wav'}))};
 }
 const drop = w => { if (w && w !== HP.w && w !== READY?.w) URL.revokeObjectURL(w.url); };
 
 /* -- playing it -- */
 function hpStart(t, at) {
-  mode = 'host'; showVideo(false); setEqNote(''); note('');
+  mode = 'host'; showVideo(false); setEqNote(''); note(askRight(t));
   const job = ++HP.job, gone = () => job !== HP.job; clearTimeout(HP.t);
-  HP.on = true; HP.at = at; HP.live = false;
+  HP.on = true; HP.at = at; HP.live = HP.bad = HP.lost = false; HP.meta = null;
   const has = [HP, READY].find(x => x?.s?.key === t.key && x.w?.sig === eqSig() && at >= x.w.at && at < x.w.at + x.w.len);
   if (has) { HP.s = has.s; const w = has.w; if (has === READY) READY = null; hpUse(w, at); keepSongs([t.key]); HP.t = setTimeout(hpSettle, 400); return; }     // at once: the phone may be locked
   const w = HP.w; HP.w = HP.s = null; drop(w);
@@ -1737,43 +1961,70 @@ async function hpGo(gone) {
   } else HP.wait = true;
   hpSettle();
 }
+// This song can't go on. Its sound is let go of, and "play" tries it again from there. false: nothing else is to be done now.
+function hpOff(t, m, at) {
+  const w = HP.w, on = HP.on, stop = () => { HP.on = false; setLoading(false); setPlayIcon(false); hpPos(); };
+  clearTimeout(HP.t); HP.job++; HP.w = HP.s = HP.meta = null; HP.wait = HP.live = false; HP.bad = true; HP.at = at; drop(w);
+  if (!on) { isNo(t, m); stop(); return false; }                                                  // paused meanwhile: nothing starts by itself
+  if (!online() && !t.local) { stop(); setMsg('You’re offline'); return false; }
+  if (document.hidden && t.yt && !/not on SoundCloud/.test(m)) { skipSoon('Couldn’t play “' + t.title + '”'); return false; }      // no answer: don't run through the whole queue
+  return true;
+}
 function hpFailed(t, e, at) {
   const m = String(e?.message || e);
-  if (t.yt) { isNo(t, m); HP.on = false; if (document.hidden) return advance(); return startYT(t, at); }
+  if (HP.on && (e?.net || !online() && !t.local)) return hpLost(at);                               // not the song's fault: it's tried again
+  if (TRY.has(t.key) && online()) return undoVersion(t, 'That version can’t be played');
+  if (!hpOff(t, m, at)) return;
+  if (t.yt) { isNo(t, m); HP.on = false; if (document.hidden) return advance(); if (passOver(t)) return; return startYT(t, at); }
   if (t.sc && /not on SoundCloud/.test(m) && online()) {                                          // a song SoundCloud keeps for its own app: YouTube has it
     const job = HP.job; setLoading(true);
     return svc('search', {src: 'match', title: t.title, artist: t.artist, dur: t.dur}).then(l => { if (job !== HP.job || !HP.on) return; const y = [].concat(l || [])[0]; if (!y?.yt) throw 0; HP.on = false; if (document.hidden) return advance(); startYT({...t, yt: y.yt}, at); }).catch(() => { if (job === HP.job) skipSoon('Couldn’t play “' + t.title + '”'); });
   }
-  if (!online()) { setLoading(false); setPlayIcon(false); setMsg('You’re offline'); return; }
   if (t.local && m !== 'no file') return localUrlFor(t).then(u => startAudio(t, u, at));          // sound that can't be decoded ahead may still play
   skipSoon(t.local ? 'That song isn’t in this browser anymore' : 'Couldn’t play “' + t.title + '”');
 }
+// Nothing can be fetched now, and it's not the song's fault. It's tried again after a while (and at once when the phone is
+// back online or the screen comes back). The play button does the same at any time.
+function hpLost(at) {
+  const w = HP.w; clearTimeout(HP.t); HP.job++; HP.w = HP.s = HP.meta = null; drop(w);
+  HP.lost = true; HP.at = at; HP.wait = HP.live = HP.on = false; setLoading(false); setPlayIcon(false); hpPos();
+  setMsg(online() ? 'No connection. Retrying…' : 'You’re offline. It plays when you’re back');
+  HP.tries = (HP.tries || 0) + 1; if (HP.tries < 13) HP.t = setTimeout(() => { if (HP.lost && mode === 'host') hpP.play(); }, Math.min(15e3, 1e3 * 2 ** HP.tries));
+}
+addEventListener('online', () => { if (mode === 'host' && HP.lost) { HP.back = Date.now(); hpP.play(); } });
 const put = (d, url) => { d.dataset.url = url; d.tries = 0; d.src = url; };
 // Plays the finished sound w from the time at (in the song).
 function hpUse(w, at) {
   const q = HP.hush, d = [raw, raw2].find(a => a.dataset.url === w.url) || (HP.cur === fx ? raw : q === HP.cur ? spare() : HP.cur), old = HP.w, pos = Math.max(0, Math.min(at - w.at, w.len - .05));
   if (q && q !== d) d.addEventListener('playing', () => { if (HP.hush === q) { HP.hush = null; q.pause(); } }, {once: true}); else HP.hush = null;
   if (d !== HP.cur && q !== HP.cur) HP.cur.pause();
+  HP.tries = 0;
   HP.cur = d; HP.w = w; HP.base = w.at; HP.wait = false; HP.live = false; d.muted = false; d.playbackRate = 1;
   if (d.dataset.url !== w.url || d.error || d.ended) put(d, w.url);
-  if (pos > .05) { HP.wait = true; HP.at = at; const go = () => { if (HP.w !== w) return; d.currentTime = pos; HP.wait = false; }; d.readyState ? go() : d.addEventListener('loadedmetadata', go, {once: true}); } else if (d.currentTime) d.currentTime = 0;
+  HP.meta = null;                                      // not null: the place to start at is set as soon as the sound is open
+  if (pos > .05) { const my = HP.meta = {}; HP.wait = true; HP.at = at; const go = () => { if (HP.w !== w || HP.meta !== my) return; HP.meta = null; d.currentTime = Math.max(0, Math.min(HP.at - w.at, w.len - .05)); HP.wait = false; if (HP.on && d.paused) hpPlay(); }; d.readyState ? go() : d.addEventListener('loadedmetadata', go, {once: true}); } else if (d.currentTime) d.currentTime = 0;
   HP.over = null; clearTimeout(HP.end);
-  if (HP.on) hpPlay(); else { setLoading(false); tick(); }
+  if (HP.on) hpPlay(); else { setLoading(false); tick(); hpPos(); }
   if (old !== w) drop(old);
 }
 function hpPlay() { HP.on = true; HP.cur.play().catch(e => { if (e.name === 'NotAllowedError') { HP.on = false; setLoading(false); setPlayIcon(false); } }); }
 const hpP = {
   play() {
+    if (HP.lost) return hpStart(queue[idx], (setLoading(true), HP.at));
+    if (HP.bad) return playIdx(idx, HP.at);
     if (HP.live) ensureCtx();
     if ((HP.cur.ended || HP.over) && HP.w && HP.over === HP.w) { HP.on = true; return HP.w.from > 0 ? hpP.seek(0) : hpUse(HP.w, 0); }      // it was over: from the front
-    if (HP.w && !HP.wait) hpPlay(); else { HP.on = true; setLoading(true); } },
+    if (HP.w && !HP.wait) hpPlay(); else { HP.on = true; setLoading(true); if (HP.meta) hpPlay(); }
+    if (HP.late === HP.job) hpSettle();
+  },
   pause() { HP.on = false; HP.hush?.pause(); HP.cur.pause(); setLoading(false); setPlayIcon(false); },
   seek(t) {
-    const w = HP.w; HP.at = t;
-    if (w && !HP.wait && t >= w.at && t < w.at + w.len) { HP.over = HP.hush = null; HP.cur.currentTime = t - w.at; hpPos(); return; }
+    const w = HP.w, inIt = () => w && t >= w.at && t < w.at + w.len;
+    HP.at = t; if (HP.meta && inIt()) return hpPos();              // it isn't open yet: it starts there then
+    if (!HP.wait && inIt()) { HP.over = HP.hush = null; HP.cur.currentTime = t - w.at; hpPos(); return; }
     if (!HP.s) return;
     const job = ++HP.job, gone = () => job !== HP.job, song = queue[idx]; clearTimeout(HP.t);
-    HP.cur.pause(); HP.wait = true; HP.live = false; setLoading(HP.on);
+    HP.cur.pause(); HP.wait = true; HP.live = false; HP.meta = null; setLoading(HP.on);
     hpGo(gone).catch(e => { if (!gone()) hpFailed(song, e, t); });
   }
 };
@@ -1782,15 +2033,21 @@ async function hpSettle() {
   const job = ++HP.job, gone = () => job !== HP.job, s = HP.s, t = queue[idx]; clearTimeout(HP.t);
   if (mode !== 'host' || !s) return;
   try {
+    await HP.quick; if (gone()) return;
     const [a, b] = winOf(s, pieceAt(s, hpTime())), w = HP.w;
-    if (!w || HP.wait || HP.live || w.from !== a || w.to !== b || w.sig !== eqSig()) {
+    if (!w || HP.wait || HP.live || w.from !== a || w.to !== b || w.part || w.sig !== eqSig()) {
       const next = await finish(s, a, b, gone); if (gone()) return drop(next);
       if (next.sig !== eqSig()) { drop(next); return hpSettle(); }
       await hpSwap(next, gone); if (gone()) return;
+      if (HP.w.sig !== eqSig()) return hpSettle();          // it was changed again meanwhile
     }
+    s.pcm = null;
     if (ctx?.state === 'running') ctx.suspend().catch(() => {});
     await hpAhead(gone);
-  } catch (e) { if (!gone() && (HP.wait || !HP.w)) hpFailed(t, e, HP.at); }
+  } catch (e) {
+    if (gone()) return; if (HP.wait || !HP.w) return hpFailed(t, e, HP.at);
+    HP.late = job; if (HP.on) HP.t = setTimeout(hpSettle, 4000);        // the first part plays, the rest didn't come: ask again
+  }
 }
 // Starts b silently and brings it in step with a, which goes on playing. shift: b's time when a is at 0. A jump takes a
 // moment, always about the same on one phone: b jumps that far ahead, and LEAD keeps what was right the last time.
@@ -1825,7 +2082,9 @@ async function inStep(a, b, shift, stop, rounds = 6, near = .015) {
   return Math.abs(d) < .5;
 }
 // Changes from what's playing to w without a gap.
-async function hpSwap(w, gone) {
+let swaps = Promise.resolve();                              // one change at a time: the quick one (eqfast.js) and the whole song never run together
+const hpSwap = (w, gone) => swaps = swaps.catch(() => {}).then(() => gone() ? drop(w) : hpSwapNow(w, gone));
+async function hpSwapNow(w, gone) {
   const a = HP.cur, b = a === raw ? raw2 : raw;
   if (HP.wait || !HP.on || a.paused || a.ended || HP.over === HP.w || document.hidden) return hpUse(w, hpTime());
   const stop = () => gone() || HP.cur !== a || a.paused || document.hidden || HP.over === HP.w;
@@ -1855,7 +2114,7 @@ async function hpAhead(gone) {
     try {
       const n = await openSong(t); if (gone()) return; if (n.file && t.dur > LONG) return;
       const x = await finish(n, ...winOf(n, 0), gone); if (gone()) return drop(x);
-      return set(t.key, n, x);
+      set(t.key, n, x); return radioTidy();
     } catch (e) { if (gone()) return; if (t.yt) isNo(t, e); }
   }
 }
@@ -1863,16 +2122,16 @@ const hpNext = () => PP.repeat === 'one' ? [] : [...queue.slice(idx + 1), ...(PP
 function hpEnded() {
   const s = HP.s, w = HP.w; if (!s || !w || HP.over === w) return;
   HP.over = w; clearTimeout(HP.end); HP.hush = HP.cur === fx ? null : HP.cur;      // plays its silence until the next one is heard
-  if (s.parts && w.to < s.n) {                             // the end of this part, not of the song
+  if (w.part || s.parts && w.to < s.n) {                   // the end of this part, not of the song
     const at = w.at + w.len, r = READY;
-    if (r?.s === s && r.w.from === w.to && r.w.sig === eqSig()) { READY = null; hpUse(r.w, at); HP.t = setTimeout(hpSettle, 400); return; }
+    if (r?.s === s && r.w.from === w.to && !w.part && r.w.sig === eqSig()) { READY = null; hpUse(r.w, at); HP.t = setTimeout(hpSettle, 400); return; }
     HP.at = at; HP.wait = true; setLoading(true);
-    if (w.to - w.from > QUICK) hpSettle();                 // after the first few pieces the rest is on its way already
+    if (w.part || w.to - w.from > QUICK || HP.late === HP.job) hpSettle();                 // after the first few pieces the rest is on its way already
     return;
   }
   // Locked, only songs that are ready can follow. YouTube's own player wouldn't start there.
-  if (document.hidden && READY?.key && PP.repeat !== 'one') { const i = queue.findIndex((t, i) => i !== idx && t.key === READY.key); if (i >= 0) return playIdx(i); }
-  if (nextIdx(false) < 0) { HP.on = false; HP.cur.pause(); hpPos(); }
+  if (document.hidden && READY?.key && PP.repeat !== 'one') { const at = f => queue.findIndex((t, i) => f(i) && t.key === READY.key), a = at(i => i > idx), i = a < 0 ? at(i => i < idx) : a; if (i >= 0) return playIdx(i); }
+  if (nextIdx(false) < 0 && !radioWeb()) { HP.on = false; HP.cur.pause(); hpPos(); }
   advance();
 }
 // Is the sound over? Only silence comes after that.
@@ -1886,6 +2145,7 @@ function hpEq() {
   if (mode !== 'host' || !HP.s || !HP.w || HP.w.sig === eqSig() && !HP.live) return;
   clearTimeout(HP.t); HP.job++; HP.t = setTimeout(hpSettle, 900);
   if (HP.live || HP.wait || !HP.on || document.hidden) return;
+  if (HP.s.parts && HP.s.speed !== 1) return void hpQuick();                 // an upload at another speed can't be played live as it is
   HP.live = true;
   const w = HP.w, s = HP.s, my = {}; HP.go = my;
   (async () => {
@@ -1898,39 +2158,57 @@ function hpEq() {
     if (HP.go !== my || HP.w !== w || !HP.live) return;
     const a = HP.cur, stop = () => HP.go !== my || HP.w !== w || !HP.live || !HP.on || HP.cur !== a || HP.over === w; if (a === fx) return;
     live.mute.gain.value = 0; const good = await inStep(a, fx, 0, stop, 3, .04);          // soon matters more here
-    if (stop() || !good) { fx.pause(); if (HP.go === my) HP.live = false; return; }
+    if (stop() || !good) { fx.pause(); if (HP.go === my) HP.live = false; if (!good) hpQuick(); return; }
     HP.cur = fx; if (fx.muted) fx.muted = false; live.mute.gain.value = 1; a.pause();
-  })().catch(() => { if (HP.go === my && HP.cur !== fx) HP.live = false; });
+  })().catch(() => { if (HP.go === my && HP.cur !== fx) HP.live = false; hpQuick(); });
 }
 
 /* -- keeping library songs in this browser, so they play offline -- */
 const KEEPS = () => NATIVE || FULL;
-let keepJob = 0, keepRun = NATIVE ? null : Promise.resolve().then(() => dbDo('readonly', st => st.getAllKeys())).then(l => { for (const k of l || []) if (/^s:/.test(k)) { if (!/^s:y/.test(k) || REAL.has(k.slice(2))) SAVED.add(k.slice(2)); else dbDo('readwrite', st => st.delete(k)).catch(() => {}); } markSaved(); }).catch(() => {});
+let keepJob = 0, noRoom = false, keepRun = NATIVE ? null : Promise.resolve().then(libReady).then(savedSounds).catch(() => {});
+const canKeep = t => NATIVE || (t.sc || t.yt) && !(t.dur > LONG);
+// What's saved. Sound that was saved for songs from YouTube before uploads were compared with the original goes once, and is saved again.
+async function savedSounds() {
+  const all = await dbDo('readonly', st => st.getAllKeys()), l = all.filter(k => /^s:/.test(k)), old = all.includes('checked') || !online() ? [] : l.filter(k => /^s:y/.test(k) && !REAL.has(k.slice(2)));
+  for (const k of l) if (!old.includes(k)) SAVED.add(k.slice(2));
+  markSaved(); drawKeep(); drawPlCount();
+  if (!all.includes('checked') && online()) await dbDo('readwrite', st => { old.forEach(k => st.delete(k)); return st.put(1, 'checked'); }).catch(() => {});
+}
+// Songs that aren't in the library anymore. A little later, so Undo gets them back without a connection too.
+function dropSounds() {
+  const keys = new Set(SET.keep ? libTracks().map(t => t.key) : []); if (noRoom) syncKeep();
+  for (const k of [...SAVED]) if (!keys.has(k)) { SAVED.delete(k); noRoom = false; dbDo('readwrite', st => st.delete('s:' + k)).catch(() => {}); }
+  markSaved();
+}
 function webKeep(retry) {
-  const my = ++keepJob; if (retry) FAILED.clear();
+  const my = ++keepJob; clearTimeout(webKeep.r); if (retry) { FAILED.clear(); noRoom = false; }
   keepRun = keepRun.then(async () => {
     if (my !== keepJob) return;
-    const want = SET.keep ? libTracks().filter(t => (t.sc || t.yt) && !(t.dur > LONG)) : [], keys = new Set(want.map(t => t.key)), say = (t, state) => window.eqpNative({type: 'save', key: t.key, state});
-    for (const k of [...SAVED]) if (!keys.has(k)) { SAVED.delete(k); dbDo('readwrite', st => st.delete('s:' + k)).catch(() => {}); }
+    const want = SET.keep ? libTracks().filter(canKeep) : [], keys = new Set(want.map(t => t.key)), say = (t, state) => window.eqpNative({type: 'save', key: t.key, state});
+    if ([...SAVED].some(k => !keys.has(k))) { clearTimeout(webKeep.t); webKeep.t = setTimeout(dropSounds, 4200); }
     SAVING.clear(); markSaved(); drawKeep(); drawPlCount();
     for (const t of want) {
       if (SAVED.has(t.key) || FAILED.has(t.key)) continue;
-      if (my !== keepJob || !online()) return;
-      if (noSound.has(t.key)) { say(t, 'failed'); continue; }
+      if (my !== keepJob || !online() || noRoom) return;
+      if (await dbDo('readonly', st => st.count('s:' + t.key)).catch(() => 0)) { say(t, 'saved'); continue; }          // another tab did it
+      if (noSound.has(t.key) || TRY.has(t.key)) { say(t, 'failed'); continue; }
       say(t, 'loading');
       try { await keepOne(t); say(t, 'saved'); }
-      catch (e) { SAVING.delete(t.key); if (!online()) return; isNo(t, e); say(t, 'failed'); }
+      catch (e) { SAVING.delete(t.key); if (!online()) return; isNo(t, e); if (/Quota/.test(e?.name)) noRoom = true; say(t, 'failed'); }
     }
+    // What failed for another reason than that nobody has it (Apple and SoundCloud only answer so often) is tried again by itself.
+    const again = want.filter(t => FAILED.has(t.key) && !noSound.has(t.key)); if (!again.length) webKeep.n = 0;
+    else if (!noRoom) webKeep.r = setTimeout(() => { again.forEach(t => FAILED.delete(t.key)); syncKeep(); }, 6e4 * Math.min(15, 2 ** (webKeep.n = (webKeep.n || 0) + 1) / 2));
   }).catch(() => {});
 }
 async function keepOne(t) {
   const s = await findSong(t, newSong(t)), parts = [];
   if (s.parts) for (let i = 0; i < s.n; i += 3) parts.push(...await Promise.all(s.parts.slice(i, i + 3).map(u => typeof u === 'string' ? pull(u, s) : u)));      // three at a time: what's playing goes first
-  const x = s.parts ? {init: s.init, secs: s.secs, cut: s.cut || 0, parts} : {file: await s.file()};              // plain bytes: Safari's private tabs can't store files
+  const x = s.parts ? {init: s.init, secs: s.secs, cut: s.cut || 0, parts, speed: s.speed} : {file: await s.file()};              // plain bytes: Safari's private tabs can't store files
   await dbDo('readwrite', st => st.put(x, 's:' + t.key));
-  if (!keepOne.asked) { keepOne.asked = true; navigator.storage?.persist?.().catch(() => {}); }
 }
 document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && HP.lost && mode === 'host') hpP.play();
   if (mode !== 'host') return;
   if (document.hidden) { if (HP.cur === fx && HP.w) hpUse(HP.w, hpTime()); HP.live = false; }        // the live EQ would fall silent now
   else if (HP.s && HP.w && HP.w.sig !== eqSig()) hpSettle();
@@ -1941,7 +2219,7 @@ function hpPos() {
 }
 for (const a of [fx, raw, raw2]) {
   const mine = () => mode === 'host' && a === HP.cur && !!HP.w;
-  a.addEventListener('playing', () => { if (mine()) { setPlayIcon(true); hpPos(); } });
+  a.addEventListener('playing', () => { if (mine()) { if (!a.paused) HP.on = true; setPlayIcon(true); hpPos(); } });      // iOS may start it again by itself after a call
   a.addEventListener('waiting', () => { if (mine() && !a.paused) setLoading(true); });
   a.addEventListener('pause', () => { if (mine() && !a.ended && !HP.wait) { HP.on = false; setPlayIcon(false); hpPos(); } });
   a.addEventListener('timeupdate', () => { if (mine() && !HP.wait) { hpEdge(); if (HP.over !== HP.w) tick(); } });
@@ -1951,6 +2229,202 @@ for (const a of [fx, raw, raw2]) {
     const url = a.dataset.url; if (++a.tries < 6) { setTimeout(() => { if (a.dataset.url !== url) return; a.src = url; if (mine() && HP.on) hpPlay(); }, 60); return; }     // finished sound is always good: load it again
     if (mine()) { const at = hpTime(); HP.job++; hpFailed(queue[idx], 'broken', at); }
   });
+}
+
+/* ---------- an EQ change is heard at once, where the live player doesn't take over ---------- */
+// The few seconds from the current place on are finished first and played, again and again while the EQ is being changed
+// (host.js calls this when the live player fails, as in WebKit here). When the EQ stays as it is, the whole song is finished again.
+function hpQuick() {
+  const s = HP.s, gone = () => mode !== 'host' || HP.s !== s || !HP.w || !HP.on || HP.wait || HP.cur === fx || document.hidden || HP.over === HP.w;
+  return HP.quick ||= (async () => {
+    while (!gone() && HP.w.sig !== eqSig()) {
+      const at = hpTime(), i = pieceAt(s, at), w = await finish(s, i, Math.min(s.n, i + 2), gone, Math.max(.2, at - s.starts[i]));
+      if (gone() || w.sig !== eqSig() && HP.w.sig === eqSig()) drop(w); else await hpSwap(w, gone);
+    }
+  })().catch(() => {}).finally(() => { HP.quick = null; });
+}
+
+/* ---------- choosing the version yourself (link version) ---------- */
+// When the app can't tell which upload on SoundCloud is the right one, the song plays from YouTube, without the EQ.
+// Then the person listening can say which it is. MINE: their choices, song -> {sc, title, by, was: what the app had found
+// before}. They're in REAL too, so everything else treats them like a copy the app found. TRY: picked, not confirmed yet.
+const MINE = new Map((store.json('eqp-mine', []) || []).filter(x => Array.isArray(x) && x[1]?.sc)), TRY = new Map(), VERS = new Map(), LEN = new Map();
+const webEq = () => !NATIVE && FULL && !!OAC;
+for (const [k, v] of MINE) { noSound.delete(k); if (REAL.get(k)?.[0] !== v.sc) REAL.set(k, [v.sc, 0]); }
+const saveMine = () => { if (!store.set('eqp-mine', [...MINE])) toast('Couldn’t save: this browser’s storage is full or blocked'); store.set('eqp-nosound2', [...noSound].slice(-600)); };
+const canPick = t => webEq() && !!t && !t.local && !!(t.yt || MINE.has(t.key) || TRY.has(t.key) || t.key === nowKey && mode === 'yt');
+
+/* -- what there is -- */
+const KINDS = [['Remix', /\b(remix|rmx|remake|re ?work|refix|bootleg|mashup|flip|edit|mix|blend|x|vs|medley|hardstyle|techno|tekk?|phonk|funk|drill|jersey|house|dnb|jumpstyle|freestyle|type beat|remixed)\b/, 'Not the remix'], ['Live', /\blive\b/, 'Not live'],
+  ['Cover', /\b(covers?|covered|piano|guitar|violin|acoustic|tribute|parod(y|ia)|karaoke)\b/, 'Not the cover'], ['Instrumental', /\b(instrumental|acapella|beat only|no vocals)\b/], ['Slowed', /\b(slowed|slow|slower|daycore|0 ?[5-9]\d?x)\b/, 'Not slowed'], ['Sped up', /\b(sped|speed ?up|speed|nightcore|faster|1 ?[1-9]\d?x)\b/, 'Not sped up'],
+  ['Part of it', /\b(snippet|best part|preview|teaser)\b/], ['Looped', /\b(loop(ed)?|\d+ ?hours?)\b/], ['With reverb', /\breverb(ed)?\b/], ['Bass boosted', /\bbass ?boost(ed)?\b/], ['8D sound', /\b(8|9|16) ?d\b/]];
+const kindsOf = s => { s = flat(s).replace(/\b(radio edit|original mix|remaster(ed)?|official)\b/g, ' '); return KINDS.filter(k => k[1].test(s)).map(k => k[0]); };
+const PLAIN = /^(official|music|video|audio|lyrics?|visuali[sz]er|mv|hd|hq|4k|explicit|remaster(ed)?|feat|ft|the|a|of|and|ost|original|soundtrack|version|extended|slowed|super|ultra|reverb|sped|up|remix|live|cover|nightcore|instrumental|\d+x?)$/;
+// One honest word or two about an upload next to the song: from its name, the sound check and its length.
+function verLabel(t, v) {
+  const a = kindsOf(t.title), b = kindsOf(v.title), more = b.find(k => !a.includes(k)), less = KINDS.find(k => k[2] && a.includes(k[0]) && !b.includes(k[0]));
+  if (more) return more; if (less) return less[2];
+  if (CHANGED.has('sc' + v.sc)) return 'Changed copy';
+  const d = [t.dur, LEN.get(t.key)].filter(Boolean).map(x => v.dur - x).sort((x, y) => Math.abs(x) - Math.abs(y))[0];
+  return d === undefined ? '' : Math.abs(d) <= 3 ? 'Same length' : d > 0 ? 'Longer' : 'Shorter';
+}
+// The uploads on SoundCloud that may be this song, the best guess first.
+async function findVersions(t) {
+  const strip = s => String(s).replace(/\s*[(\[]?\b(feat|ft|prod)\b[^)\]]*[)\]]?/gi, ' '), title = strip(t.title), ws = flat(title).split(' '), need = ws.filter(w => !PLAIN.test(w)), who = flat(String(t.artist || '').split(/,| & | x /)[0]).split(' ').filter(w => w && !PLAIN.test(w));
+  if (!need.length) need.push(...ws);
+  const got = new Map(), look = async q => { for (const v of await svc('search', {src: 'sc', q})) if (v.sc && v.full !== false && v.dur > 30) got.set(v.sc, v); };
+  const share = (l, h) => l.length ? l.filter(w => h.includes(' ' + w + ' ')).length / l.length : 1, mine = kindsOf(t.title);
+  const rank = () => {
+    const seen = new Set(), l = [...got.values()].map(v => {
+      const h = ' ' + flat(v.title + ' ' + v.artist) + ' ', fits = share(need, h), by = share(who, h), k = kindsOf(v.title), off = Math.min(...[t.dur, LEN.get(t.key)].filter(Boolean).map(d => Math.abs(v.dur - d) / d), 1);
+      return {v, fits, by, n: fits * 4 + by * 2.5 + (off < .015 ? 3 : off < .05 ? 1.5 : off < .15 ? .5 : 0) - k.filter(x => !mine.includes(x)).length * 1.5 - mine.filter(x => !k.includes(x)).length * 1.5 - (CHANGED.has('sc' + v.sc) ? 2 : 0) + Math.log10((v.heard || 0) + 1) / 4};
+    }).filter(x => x.fits > .5 && (x.by > 0 || x.fits === 1)).sort((x, y) => y.n - x.n).filter(x => { const k = flat(x.v.title) + x.v.artist + x.v.dur; return !seen.has(k) && seen.add(k); });
+    const good = l.filter(x => x.fits === 1 && x.by >= .5); return (good.length > 5 ? good : l).slice(0, 15).map(x => x.v);
+  };
+  const q = [...new Set([...who, ...flat(title).split(' ')])].join(' '); await look(q);
+  let l = rank(); const less = [...new Set([...who, ...need])].join(' ');
+  if (l.length < 6 && less !== q) { await look(less).catch(() => {}); l = rank(); }
+  return l;
+}
+function versions(t) {
+  if (!VERS.has(t.key)) { const p = findVersions(t); VERS.set(t.key, p); p.catch(() => VERS.delete(t.key)); if (VERS.size > 40) VERS.delete(VERS.keys().next().value); }
+  return VERS.get(t.key);
+}
+
+/* -- the sheet -- */
+let verOf = null, verList = [];
+function openVersions(t) {
+  if (!canPick(t)) return;
+  verOf = t; verList = []; drawVersions('wait'); open('verSheet');
+  versions(t).then(l => { if (verOf === t) { verList = l; drawVersions(); } }, () => { if (verOf === t) drawVersions('err'); });
+}
+function drawVersions(state) {
+  const t = verOf, now = TRY.get(t.key)?.sc || REAL.get(t.key)?.[0], chosen = TRY.has(t.key) || MINE.has(t.key), before = TRY.has(t.key) ? REAL.has(t.key) : !!MINE.get(t.key)?.was;
+  $('verBody').innerHTML = `<p class="pad">Other uploads of “${esc(t.title)}”${t.dur ? ` (${fmt(t.dur)})` : ''}. Tap one to hear it with your EQ.</p>`
+    + (chosen ? `<button class="act" data-vback>${ic('history')}<span>${before ? 'Go back to the one before' : 'Go back to YouTube'}<small>${before ? 'The copy the app was using' : 'The original, without your EQ'}</small></span></button>` : '')
+    + (state === 'wait' ? skRows(6) : state === 'err' ? `<div class="empty" style="padding:28px 32px"><b>${online() ? 'SoundCloud isn’t answering' : 'You’re offline'}</b>Try again in a moment.<br><button class="btn ghost sm press" data-vagain>Try again</button></div>`
+      : verList.length ? `<ul class="list">${verList.map((v, i) => { const l = verLabel(t, v); return `<li class="li ver"><button class="row${v.sc === now ? ' on' : ''}" data-v="${i}">${tcv(v)}<span class="tx"><span class="t">${esc(v.title)}</span><span class="a">${l ? `<span class="badge${l === 'Same length' ? ' eq' : ''}">${l}</span>` : ''}<span class="cut">${fmt(v.dur)} · ${v.sc === now ? 'Playing this one' : esc(v.artist)}</span></span></span></button></li>`; }).join('')}</ul>`
+        : `<div class="empty" style="padding:28px 32px"><b>Nothing found</b>Nobody has put this song on SoundCloud, so it stays on YouTube.</div>`);
+}
+$('verBody').addEventListener('click', e => {
+  if (e.target.closest('[data-vagain]')) return openVersions(verOf);
+  if (e.target.closest('[data-vback]')) { close('verSheet'); return undoVersion(verOf); }
+  const b = e.target.closest('[data-v]'); if (b) { close('verSheet'); tryVersion(verOf, verList[+b.dataset.v]); }
+});
+document.addEventListener('click', e => { if (e.target.closest('[data-ver]')) openVersions(queue[idx]); else if (e.target.closest('[data-keep]')) keepVersion(queue[idx]); });
+
+/* -- playing one, and keeping it -- */
+// Lets go of the sound this song had until now.
+function forget(t) {
+  PRE.delete(t.key); BUSY.delete(t.key); const p = SONGS.get(t.key); if (p) { p.stop(); SONGS.delete(t.key); }
+  if (READY?.key === t.key) { const w = READY.w; READY = null; drop(w); }
+  if (HP.s?.key === t.key) HP.s = null;
+}
+function replay(t) {
+  const i = queue[idx]?.key === t.key ? idx : queue.findIndex(x => x.key === t.key);
+  if (i >= 0) playIdx(i); else if (queue[idx]) { queue.splice(idx + 1, 0, slim(t)); if (queueOrig) queueOrig.splice(queueOrig.findIndex(x => x.key === nowKey) + 1, 0, slim(t)); playIdx(idx + 1); queueChanged(); } else startQueue([t], 0, {from: '', name: ''});
+  openFull();
+}
+function tryVersion(t, v) {
+  const no = TRY.has(t.key) ? TRY.get(t.key).no : noSound.get(t.key);
+  if (REAL.get(t.key)?.[0] === v.sc) TRY.delete(t.key); else TRY.set(t.key, {sc: v.sc, title: v.title, by: v.artist, dur: v.dur, no});
+  noSound.delete(t.key); forget(t); replay(t);
+}
+// The question under the song while a picked one plays for the first time.
+const askRight = t => { const v = TRY.get(t.key); return v ? `<b>Is this the right song?</b><span class="cut">${esc(v.title)}</span><span class="nb"><button class="btn sm press" data-keep>Yes, always use this</button><button class="btn ghost sm press" data-ver>No</button></span>` : ''; };
+function keepVersion(t) {
+  const v = t && TRY.get(t.key); if (!v) return;
+  TRY.delete(t.key); MINE.set(t.key, {sc: v.sc, title: v.title, by: v.by, was: MINE.has(t.key) ? MINE.get(t.key).was : REAL.get(t.key) || null}); saveMine(); setReal(t, [v.sc, 0]);
+  note(''); saveAgain(t); toast('Saved. This song has your EQ from now on.', 'Undo', () => undoVersion(t));
+}
+// Back to what it was before: the copy the app had found, or YouTube.
+function undoVersion(t, msg) {
+  const v = TRY.get(t.key), m = MINE.get(t.key); if (!v && !m) return;
+  if (v) { TRY.delete(t.key); if (v.no) noSound.set(t.key, v.no); }
+  else { MINE.delete(t.key); setReal(t, m.was); if (!m.was) noSound.set(t.key, Date.now()); saveMine(); saveAgain(t); }
+  forget(t); markEq(); if (queue[idx]?.key === t.key && !restored) playIdx(idx); if (msg) toast(msg);
+}
+// The copy kept for offline is the wrong one now. It goes when nothing is being saved, then the right one is fetched.
+function saveAgain(t) {
+  SAVED.delete(t.key); FAILED.delete(t.key); keepJob++;
+  keepRun = keepRun.then(() => dbDo('readwrite', st => st.delete('s:' + t.key))).catch(() => {}).then(() => { SAVED.delete(t.key); }); syncKeep();
+}
+
+/* -- the Equalizer button says so when a song plays without it -- */
+const noReach = () => !NATIVE && (mode === 'yt' ? ytEq !== 'on' : mode === 'audio' && (restored ? noSound.has(nowKey) : el === raw));
+function drawReach() {
+  const off = !!queue[idx] && noReach(); $('fEq').classList.toggle('na', off);
+  $('fEqName').textContent = off ? 'Off for this song' : S.eqOn ? S.names[S.slot] || 'Custom' : 'Off'; $('fEq').setAttribute('aria-label', off ? 'Equalizer: off for this song' : 'Open the equalizer');
+}
+
+/* -- similar songs: only ones the EQ works on, as long as there are any -- */
+// A song from YouTube is checked before its turn comes. Songs the person put in the queue are never passed over.
+const HAZY = new Map();                                    // asked about, but there was no clear answer
+const radioWeb = () => !!playCtx.radio && webEq(), sure = t => !noSound.has(t.key) && !!(t.sc || t.local || REAL.has(t.key)), unsure = t => !!t.yt && !sure(t) && !noSound.has(t.key) && !(Date.now() - HAZY.get(t.key) < 3e5);
+function nextSure() {
+  const r = READY?.key ? queue.findIndex((t, i) => i > idx && t.key === READY.key) : -1; if (r > 0) return r;
+  return queue.findIndex((t, i) => i > idx && sure(t));
+}
+// Puts what follows in the order it will be played, so "Up next" is right.
+function radioTidy(now) {
+  if (!radioWeb() || !now && !$('queueSheet').hidden) return;
+  const a = idx + 1 + ownNext, of = t => READY?.key === t.key ? 0 : sure(t) ? 1 : noSound.has(t.key) ? 3 : 2, was = queue.slice(a), l = [0, 1, 2, 3].flatMap(n => was.filter(t => of(t) === n));
+  if (l.every((t, i) => t === was[i])) return;
+  queue.splice(a, l.length, ...l); if (!PP.shuffle) queueOrig = queue.slice(); saveLast();
+}
+// The words of a song's name, in any order: "Song - Artist (slowed)" is "Artist - Song" again.
+const wordsOf = s => flat(s.replace(/[(\[][^)\]]*[)\]]/g, ' ')).split(' ').filter(w => w && !PLAIN.test(w)).sort().join(' ');
+const alike = t => [t.title, t.artist + ' ' + t.title].map(wordsOf).filter(x => x.split(' ').length > 2);
+async function lookInto(t) {
+  try { PRE.set(t.key, {...await lookUp(t, newSong(t)), on: Date.now()}); if (PRE.size > 30) PRE.delete(PRE.keys().next().value); } catch (e) { if (!isNo(t, e)) HAZY.set(t.key, Date.now()); }
+}
+// More similar songs, from SoundCloud's own list, which all have the EQ.
+const ASKED = new WeakMap();
+async function radioMore(c) {
+  const had = ASKED.get(c) || new Set(), l = [queue[idx], ...queue.slice(0, idx).reverse(), ...queue.slice(idx + 1).filter(sure)].map(t => t?.sc || REAL.get(t?.key)?.[0]); ASKED.set(c, had);
+  let id = l.find(x => x && !had.has(x)); if (!id && !had.size) id = (await versions(queue[idx]).catch(() => []))[0]?.sc;
+  if (!id || c !== playCtx) return false;
+  had.add(id); const n = queue.length; while (c.busy) await new Promise(r => setTimeout(r, 100)); if (c === playCtx) await extendRadio({sc: id}); return queue.length > n;
+}
+async function radioAhead() {
+  if (!radioWeb() || radioAhead.on) return; radioAhead.on = true; const c = playCtx; let more = false;
+  try {
+    for (let n = 0; n < 12 && c === playCtx && online(); n++) {
+      do await new Promise(r => setTimeout(r, 200)); while (c === playCtx && (c.busy || mode === 'host' && HP.on && (!HP.w || HP.wait)));      // the song that's on goes first
+      radioTidy(); const next = queue.slice(idx + 1 + ownNext), l = next.filter(unsure).slice(0, 2); if (next.filter(sure).length > 2) break;
+      if (!l.length || !more && next.filter(sure).length < n) { more = true; if (!await radioMore(c) && !l.length) break; continue; }
+      await Promise.all(l.map(lookInto));
+    }
+    radioTidy(); for (const t of queue.slice(idx + 1, idx + 3)) if (c === playCtx && t.sc && sure(t) && !PRE.has(t.key) && !SONGS.has(t.key)) await lookInto(t);      // where their sound is, so they start sooner
+  } catch {} finally { radioAhead.on = false; if (c !== playCtx) radioAhead(); }
+}
+let AUTO = null, FIND = null;                              // AUTO: the song that came by itself, so it may be passed over
+function goNext(n) {
+  if (radioWeb() && !ownNext && (n < 0 || n > idx && !sure(queue[n]))) return findNext();
+  if (n < 0) return false;
+  if (n > idx + 1 && radioWeb()) { radioTidy(true); n = nextIdx(true); }
+  playIdx(n); AUTO = nowKey;
+}
+// Nothing that follows is known to have the EQ yet. What's playing goes on while several are checked at once.
+async function findNext() {
+  if (FIND) return; const my = FIND = {}, id = playId, c = playCtx, t0 = Date.now(), late = () => Date.now() - t0, sound = !P.paused(), over = () => id !== playId || c !== playCtx || sound && P.paused(), nap = () => new Promise(r => setTimeout(r, 80));
+  setLoading(true); setMsg('Finding the next song…');
+  const on = new Set(), done = () => over() || nextSure() > 0 || late() > 9000; let more = null, none = false;
+  const run = async () => { while (!done()) { const t = queue.slice(idx + 1, idx + 13).find(t => unsure(t) && !on.has(t.key)); if (!t) { if (none) return; await nap(); continue; } on.add(t.key); await lookInto(t); on.delete(t.key); } };
+  for (let i = 0; i < 3; i++) run();
+  while (!done()) {
+    if (!more && !c.busy && (late() > 2500 || !on.size)) more = radioMore(c).catch(() => false).then(x => { none = !x; });
+    if (none && !on.size && !queue.slice(idx + 1, idx + 13).some(unsure)) break; await nap();
+  }
+  FIND = null; if (over()) { if (id === playId) { setLoading(false); setMsg(''); } return; }
+  radioTidy(true); const n = nextIdx(true);
+  if (n >= 0) { playIdx(n); AUTO = sure(queue[n]) ? nowKey : null; return; }
+  setLoading(false); setMsg(''); toast('That was the last song'); if (mode === 'host' && HP.over === HP.w) { HP.on = false; HP.cur.pause(); hpPos(); } if (P.paused()) setPlayIcon(false);
+}
+// A similar song turned out to have no copy with the EQ: on to the next one instead of YouTube's player.
+function passOver(t) {
+  if (!radioWeb() || AUTO !== t.key || ++failRun > 3) return false;
+  AUTO = null; goNext(nextIdx(true)); return true;
 }
 
 /* ---------- artists, albums and playlists ---------- */
@@ -1996,7 +2470,7 @@ function rankCards(q, yt, sc, songs = [], every) {
     const other = c.id.startsWith('sc:'), pop = 5 * Math.log10((c.pop || 0) + 1);
     if (c.kind === 'artist') {
       if (c.top && !other && !asked.some(k => k !== 'artist')) m = Math.max(m, .8);       // YouTube Music knows other names too: "tupac" is 2Pac
-      else if (m < .45 && !other && sung(c.name) >= 2) m = .45;             // a song was searched: whoever made it
+      else if (m < .45 && !other && (sung(c.name) >= 2 || songs[0]?.known && near[0].includes(' ' + flat(c.name) + ' '))) m = .45;             // a song was searched: whoever made it
       if (!every && (m < .45 || other && c.pop < (m === 1 ? 5e3 : 5e4))) return null;
     }
     const s = c.kind === 'artist' ? 40 * m + pop : c.kind === 'playlist' ? 30 * m + pop
@@ -2068,7 +2542,7 @@ async function loadTop(q, my, songs) {
   const show = async () => {
     if (my === searchId) await sure();
     if (my !== searchId) return;
-    tops = rankCards(q, got.yt || [], got.sc || [], first || []); if (got.yt && (got.sc || !FULL)) topCache[k] = tops;
+    tops = rankCards(first?.asked || q, got.yt || [], got.sc || [], first?.sung?.length ? first.sung : first || []); if (got.yt && (got.sc || !FULL)) topCache[k] = tops;
     drawTop();
   };
   await Promise.race([yt, wait(9000)]);
@@ -2393,19 +2867,79 @@ const WEB = {
   }
 };
 
+/* ---------- nothing that was saved gets lost ---------- */
+// The library is kept in localStorage. On the web a second copy goes into IndexedDB, for when the first one can't be read
+// or had no room. `at` says which one is newer.
+const libAt = {read: 0};
+// A list from storage: anything that isn't a list (broken or hand-edited) counts as empty, so the page still opens.
+function jsonArr(k) { const x = store.json(k, []); return Array.isArray(x) ? x : []; }
+function goodLib(x) {
+  if (!Array.isArray(x?.pls)) return null;
+  x.pls = x.pls.filter(p => p?.id && typeof p === 'object');
+  for (const p of x.pls) {
+    p.name = String(p.name || 'Playlist'); p.songs = (Array.isArray(p.songs) ? p.songs : []).filter(s => s?.key && typeof s.key === 'string');
+    if (p.src) for (const k of ['seen', 'miss']) if (!Array.isArray(p.src[k])) p.src[k] = [];
+  }
+  if (!x.pls.some(p => p.id === 'liked')) x.pls.unshift({id: 'liked', songs: []});
+  x.pls.find(p => p.id === 'liked').name = 'Liked Songs';
+  x.arts = (Array.isArray(x.arts) ? x.arts : []).filter(a => a?.id);        // artists you follow
+  return x;
+}
+const readLib = raw => { try { return goodLib(JSON.parse(raw)); } catch { return null; } };
+// Safari may clear a website's data after a while. It's asked not to, once there's something to lose.
+function holdData() { if (holdData.on || NATIVE) return; holdData.on = true; navigator.storage?.persist?.().catch(() => {}); }
+function keepCopy(full) {
+  if (NATIVE) return; holdData();
+  dbDo('readwrite', st => st.put({at: Date.now(), lib: JSON.stringify(LIB), local: JSON.stringify(LOCALPL.songs)}, 'lib')).catch(() => { if (full) toast('Couldn’t save that: this phone’s storage is full'); });
+}
+// Another copy of the library is newer than this one. Songs that were added here since the page opened stay.
+function takeLib(x, since) {
+  const old = LIB; LIB = x;
+  if (since) for (const p of old.pls) { const q = plById(p.id), have = new Set(q?.songs.map(s => s.key)); if (!q) LIB.pls.push(p); else q.songs.unshift(...p.songs.filter(s => !have.has(s.key))); }
+  drawLikes(); if (view === 'lib') drawLib(); if (view === 'home') drawHome(); drawPgBtns();
+}
+// When the page opens, before any saved sound is looked at.
+async function libReady() {
+  const was = libAt.read, c = await dbDo('readonly', st => st.get('lib')).catch(() => null);
+  const x = c?.at > was && c.lib !== store.get('eqp-lib') && readLib(c.lib);
+  if (c?.local && (x || !Array.isArray(store.json('eqp-local')))) {
+    let l; try { l = JSON.parse(c.local); } catch {} if (Array.isArray(l) && l.length > LOCALPL.songs.length) { LOCALPL.songs = l.filter(s => s?.key); saveLocal(); }
+  }
+  if (x) { takeLib(x, LIB.at !== was); saveLib(); }
+  else if (!c && LIB.pls.some(p => p.songs.length)) keepCopy();
+  if (LIB.pls.some(p => p.songs.length)) holdData();
+}
+// Another tab changed the library: carry on with that, or the next heart here would undo it.
+function otherTab() {
+  const raw = store.get('eqp-lib'), x = raw && raw !== JSON.stringify(LIB) && readLib(raw);
+  if (x && x.at > (LIB.at || 0)) { const l = store.json('eqp-local'); if (Array.isArray(l)) LOCALPL.songs = l; takeLib(x); }
+}
+if (!NATIVE) {
+  addEventListener('storage', e => { if (e.key === 'eqp-lib') otherTab(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { otherTab(); syncKeep(); } });
+}
+
 /* ---------- EQ sliders ---------- */
-const bandsEl = $('bands');
-bandsEl.innerHTML = FREQS.map((f, i) => `<div class="band" data-i="${i}" role="slider" tabindex="0" aria-orientation="vertical" aria-label="${FLAB[i]} hertz" aria-valuemin="-12" aria-valuemax="12"><div class="tr"></div><div class="fill"></div><div class="th"><span class="val"></span></div><span class="f">${FLAB[i]}</span></div>`).join('');
+const bandsEl = $('bands'), TOP = 20;       // the most a slider can add or take away, in dB
+bandsEl.innerHTML = FREQS.map((f, i) => `<div class="band" data-i="${i}" role="slider" tabindex="0" aria-orientation="vertical" aria-label="${FLAB[i]} hertz" aria-valuemin="-${TOP}" aria-valuemax="${TOP}"><div class="tr"></div><div class="fill"></div><div class="th"></div><span class="val"></span><span class="f">${FLAB[i]}</span></div>`).join('');
 const bandEls = [...bandsEl.children];
 function drawBands() {
   const g = gains();
   bandEls.forEach((b, i) => {
-    const p = (12 - g[i]) / 24 * 100, v = (g[i] > 0 ? '+' : '') + g[i].toFixed(1).replace('-', '−') + ' dB';
-    b.querySelector('.th').style.top = b.querySelector('.fill').style.top = p + '%';
-    b.querySelector('.val').textContent = v; b.classList.toggle('low', g[i] > 8);
-    b.setAttribute('aria-valuenow', g[i]); b.setAttribute('aria-valuetext', v);
+    const p = (TOP - g[i]) / TOP * 50, v = (g[i] > 0 ? '+' : '') + String(g[i]).replace('-', '−'), f = b.querySelector('.fill');
+    b.querySelector('.th').style.top = p + '%'; f.style.top = Math.min(p, 50) + '%'; f.style.height = Math.abs(p - 50) + '%';
+    b.querySelector('.val').textContent = v; b.classList.toggle('up', !!g[i]);
+    b.setAttribute('aria-valuenow', g[i]); b.setAttribute('aria-valuetext', v + ' dB');
   });
+  // the curve through all the handles
+  const y = i => 200 - g[Math.max(0, Math.min(7, i))] * 200 / TOP, x = i => 50 + i * 100, r = n => n.toFixed(1), low = (v, a, b) => Math.max(Math.min(a, b) - 14, Math.min(Math.max(a, b) + 14, v));
+  let d = `M0 ${r(y(0))}L50 ${r(y(0))}`;
+  for (let i = 0; i < 7; i++) d += `C${r(x(i) + 36)} ${r(low(y(i) + (y(i + 1) - y(i - 1)) / 6, y(i), y(i + 1)))} ${r(x(i + 1) - 36)} ${r(low(y(i + 1) - (y(i + 2) - y(i)) / 6, y(i), y(i + 1)))} ${x(i + 1)} ${r(y(i + 1))}`;
+  d += `L800 ${r(y(7))}`;
+  $('eqLine').innerHTML = `<defs><linearGradient id="eqG" x1="0" y1="0" x2="0" y2="400" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff6a1a" stop-opacity=".6"/><stop offset=".5" stop-color="#f08233" stop-opacity=".08"/><stop offset="1" stop-color="#ff6a1a" stop-opacity=".45"/></linearGradient></defs><path d="${d}L800 200L0 200Z" fill="url(#eqG)"/><path class="ln" d="${d}" fill="none" stroke="#ff9440" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   $('graph').classList.toggle('eqoff', !S.eqOn);
+  const own = Object.keys(S.custom), chips = JSON.stringify([own, S.names[S.slot]]);
+  if (chips !== drawBands.chips) drawBands.chips = chips, $('eqChips').innerHTML = [...own, ...Object.keys(PRESETS)].map((n, i) => `<button class="press${S.names[S.slot] === n ? ' on' : ''}" data-n="${esc(n)}"${i < own.length ? ' data-c="1"' : ''}>${esc(n)}</button>`).join('');
   $('presetName').textContent = S.names[S.slot] || 'Custom';
   for (const k of [0, 1]) $('slot' + k).setAttribute('aria-pressed', S.slot === k);
   $('eqTog').setAttribute('aria-checked', S.eqOn);
@@ -2414,14 +2948,14 @@ function drawBands() {
   $('knobs').classList.toggle('bassoff', !S.bassOn);
 }
 function setBand(i, v) {
-  v = Math.max(-12, Math.min(12, Math.round(v * 2) / 2));
+  v = Math.max(-TOP, Math.min(TOP, Math.round(v * 2) / 2));
   if (gains()[i] === v) return;
   gains()[i] = v; S.names[S.slot] = 'Custom';
   drawBands(); apply(); persist();
 }
 // Drag a handle to move it, tap the line to jump there, double-tap a handle for 0. Anywhere else the page scrolls.
 bandEls.forEach((b, i) => {
-  const th = b.querySelector('.th'), at = y => { const r = b.getBoundingClientRect(); return 12 - (y - r.top) / r.height * 24; };
+  const th = b.querySelector('.th'), at = y => { const r = b.getBoundingClientRect(); return TOP - (y - r.top) / r.height * TOP * 2; };
   let off = 0, lastTap = 0, dragged = 0;
   th.addEventListener('pointerdown', e => {
     ensureCtx(); e.preventDefault();
@@ -2441,6 +2975,8 @@ bandEls.forEach((b, i) => {
     if (e.key === 'Home' || e.key === '0') { e.preventDefault(); setBand(i, 0); }
   });
 });
+$('eqReset').addEventListener('click', () => { const was = [...gains()], name = S.names[S.slot], sl = S.slot; S.slots[sl] = [...PRESETS.Flat]; S.names[sl] = 'Flat'; eqChanged(); toast('Sliders back to 0', 'Undo', () => { S.slots[sl] = was; S.names[sl] = name; eqChanged(); }); });
+$('eqChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) usePreset(b.dataset.n, !!b.dataset.c); });
 const eqChanged = () => { drawBands(); apply(); persist(); };
 $('eqTog').addEventListener('click', () => { S.eqOn = !S.eqOn; eqChanged(); });
 $('hrTog').addEventListener('click', () => { S.hr = !S.hr; eqChanged(); toast(S.hr ? 'Auto headroom on: boosts won’t distort' : 'Auto headroom off: louder, may distort'); });
@@ -2448,48 +2984,40 @@ $('bassTog').addEventListener('click', () => { S.bassOn = !S.bassOn; eqChanged()
 for (const k of [0, 1]) $('slot' + k).addEventListener('click', () => { S.slot = k; eqChanged(); });
 
 /* ---------- knobs ---------- */
-const KN = [['treble', 'TREBLE'], ['bass', 'BASS']];
-$('knobs').innerHTML = KN.map(([k, l]) => `<div class="knob" data-k="${k}" role="slider" tabindex="0" aria-label="${l}" aria-valuemin="0" aria-valuemax="100">
-  <svg viewBox="0 0 200 200"><defs><filter id="gl-${k}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-  <circle cx="100" cy="100" r="86" fill="#1c1c1c"/>
-  <path class="trk" fill="none" stroke="#333" stroke-width="5" stroke-linecap="round"/>
-  <path class="arc" fill="none" stroke="#f08233" stroke-width="5" stroke-linecap="round" filter="url(#gl-${k})"/>
-  <circle class="dot" r="8" fill="#111"/>
-  <text class="kv" x="100" y="112" text-anchor="middle"></text></svg>
-  <span class="kl">${l}</span></div>`).join('');
-
+// A ring of lights around a dial. Turn it like a real one: drag around it (clockwise = more). Touching a spot jumps there,
+// double-tap is off. The gap at the bottom is the off/full stop.
+const KN = [['bass', 'Bass'], ['treble', 'Treble']], TICKS = 31;
 const pol = (a, r) => [100 + r * Math.sin(a * Math.PI / 180), 100 - r * Math.cos(a * Math.PI / 180)];
-const arcD = (a0, a1, r) => { const [x0, y0] = pol(a0, r), [x1, y1] = pol(a1, r); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+$('knobs').innerHTML = KN.map(([k, l]) => `<div class="knob" data-k="${k}" role="slider" tabindex="0" aria-label="${l}" aria-valuemin="0" aria-valuemax="100">
+  <svg viewBox="0 0 200 200"><defs><radialGradient id="kg-${k}" cx="38%" cy="28%" r="85%"><stop offset="0" stop-color="#424242"/><stop offset=".55" stop-color="#242424"/><stop offset="1" stop-color="#151515"/></radialGradient></defs>
+  <g class="tk">${Array.from({length: TICKS}, (_, i) => { const a = -135 + 270 * i / (TICKS - 1), [x, y] = pol(a, 82), [u, v] = pol(a, 95); return `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${u.toFixed(1)}" y2="${v.toFixed(1)}" style="--h:${Math.round(36 - 26 * i / (TICKS - 1))}"/>`; }).join('')}</g>
+  <circle class="kb" cx="100" cy="100" r="66" fill="url(#kg-${k})"/><line class="dot"/>
+  <text class="kv" x="100" y="111" text-anchor="middle"></text></svg>
+  <span class="kl">${l}</span></div>`).join('');
 function drawKnobs() {
   document.querySelectorAll('.knob').forEach(kn => {
-    const v = S[kn.dataset.k], a = -135 + 270 * v;
-    kn.querySelector('.trk').setAttribute('d', arcD(-135, 135, 86));
-    kn.querySelector('.arc').setAttribute('d', v > 0.002 ? arcD(-135, a, 86) : '');
-    const [x, y] = pol(a, 64); const d = kn.querySelector('.dot'); d.setAttribute('cx', x); d.setAttribute('cy', y);
-    kn.querySelector('.kv').textContent = Math.round(v * 100) + '%';
+    const v = S[kn.dataset.k], a = -135 + 270 * v, [x, y] = pol(a, 48), [u, w] = pol(a, 60), d = kn.querySelector('.dot');
+    kn.querySelectorAll('.tk line').forEach((l, i) => l.classList.toggle('on', v > .002 && i <= Math.round(v * (TICKS - 1))));
+    for (const [n, z] of [['x1', x], ['y1', y], ['x2', u], ['y2', w]]) d.setAttribute(n, z.toFixed(1));
+    const t = Math.round(v * 100) + '%'; kn.querySelector('.kv').textContent = t === '0%' ? 'Off' : t;
     kn.setAttribute('aria-valuenow', Math.round(v * 100));
   });
 }
-// Turn the knob like a real dial: drag your finger around it (clockwise = more).
-// Touching a spot on the dial jumps there; the gap at the bottom is the off/full stop.
 document.querySelectorAll('.knob').forEach(kn => {
   const k = kn.dataset.k, svg = kn.querySelector('svg'); let lastTap = 0;
-  const set = v => { S[k] = Math.max(0, Math.min(1, v)); drawKnobs(); apply(); persist(); };
+  const set = v => { S[k] = Math.max(0, Math.min(1, v)); if (v > 0 && !S.bassOn) { S.bassOn = true; drawBands(); } drawKnobs(); apply(); persist(); };
   const angle = e => { const r = svg.getBoundingClientRect(); return Math.atan2(e.clientX - (r.left + r.width / 2), (r.top + r.height / 2) - e.clientY) * 180 / Math.PI; };
   svg.addEventListener('pointerdown', e => {
     ensureCtx();
     const now = Date.now(); if (now - lastTap < 300) { set(0); lastTap = 0; return; } lastTap = now;
     svg.setPointerCapture(e.pointerId);
-    const a = angle(e);
-    if (Math.abs(a) <= 135) set((a + 135) / 270);
+    const a = angle(e); if (Math.abs(a) <= 135) set((a + 135) / 270);
   });
   svg.addEventListener('pointermove', e => {
     if (!svg.hasPointerCapture(e.pointerId)) return;
     const a = angle(e);
-    if (Math.abs(a) > 135) { set(S[k] > .5 ? 1 : 0); return; }   // finger in the bottom gap: hold at the nearest stop
-    const v = (a + 135) / 270;
-    if (Math.abs(v - S[k]) > .5) return;                          // ignore jumps straight across the gap
-    set(v);
+    if (Math.abs(a) > 135) { set(S[k] > .5 ? 1 : 0); return; }    // finger in the bottom gap: hold at the nearest stop
+    const v = (a + 135) / 270; if (Math.abs(v - S[k]) <= .5) set(v);      // no jumps straight across the gap
   });
   kn.addEventListener('keydown', e => {
     const d = {ArrowUp: .05, ArrowRight: .05, ArrowDown: -.05, ArrowLeft: -.05}[e.key];
@@ -2499,27 +3027,25 @@ document.querySelectorAll('.knob').forEach(kn => {
 
 /* ---------- library & playlists ---------- */
 let LIB = {pls: []};
-{ const x = store.json('eqp-lib'); if (Array.isArray(x?.pls)) LIB = x; }
-if (!Array.isArray(LIB.arts)) LIB.arts = [];        // artists you follow
-if (!LIB.pls.some(p => p.id === 'liked')) LIB.pls.unshift({id: 'liked', name: 'Liked Songs', songs: []});
+LIB = goodLib(store.json('eqp-lib')) || goodLib(LIB); libAt.read = LIB.at || 0;
 const likedPl = () => LIB.pls.find(p => p.id === 'liked');
-likedPl().name = 'Liked Songs';
 const isLiked = k => likedPl().songs.some(s => s.key === k);
-function saveLib() { if (!store.set('eqp-lib', LIB)) toast('Couldn’t save: this browser’s storage is full or blocked'); drawLikes(); syncKeep(); if (view === 'lib') drawLib(); if (view === 'home') drawHome(); drawPgBtns(); }
+function saveLib() { LIB.at = Date.now(); keepCopy(!store.set('eqp-lib', LIB)); drawLikes(); syncKeep(); if (view === 'lib') drawLib(); if (view === 'home') drawHome(); drawPgBtns(); }
 
 // Imported song files. In Safari the audio is kept in IndexedDB; in the app the native side stores it.
 const LOCALPL = {id: 'local', name: 'Imported files', songs: []};
 { const x = store.json('eqp-local'); if (Array.isArray(x)) LOCALPL.songs = x; }
-const saveLocal = () => store.set('eqp-local', LOCALPL.songs);
+const saveLocal = () => { store.set('eqp-local', LOCALPL.songs); keepCopy(); };
 let dbP = null;
 const db = () => dbP || (dbP = new Promise((res, rej) => {
   const r = indexedDB.open('eqp-files', 1);
   r.onupgradeneeded = () => r.result.createObjectStore('files');
-  r.onsuccess = () => res(r.result); r.onerror = () => { dbP = null; rej(r.error); };
+  r.onsuccess = () => { r.result.onclose = () => { dbP = null; }; res(r.result); }; r.onerror = () => { dbP = null; rej(r.error); };
 }));
-async function dbDo(mode, fn) {
+async function dbDo(mode, fn, again) {
   const d = await db();
-  return new Promise((res, rej) => { const t = d.transaction('files', mode), q = fn(t.objectStore('files')); t.oncomplete = () => res(q?.result); t.onerror = t.onabort = () => rej(t.error); });
+  try { return await new Promise((res, rej) => { const t = d.transaction('files', mode), q = fn(t.objectStore('files')); t.oncomplete = () => res(q?.result); t.onerror = t.onabort = e => rej(e.target.error || t.error); }); }
+  catch (e) { if (again || !/InvalidState|Unknown/.test(e?.name)) throw e; dbP = null; return dbDo(mode, fn, true); }       // iOS closes it now and then while the app is in the background
 }
 const getBlob = key => dbDo('readonly', st => st.get(key));
 const probeDur = blob => new Promise(res => {
@@ -2541,7 +3067,7 @@ async function importFiles(files) {
       const m = base.match(/^(.+?)\s+-\s+(.+)$/);
       LOCALPL.songs.push({key, title: m ? m[2] : base, artist: m ? m[1] : '', local: true, full: true, dur: await probeDur(blob), art: '', file: f.name, size: f.size});
       saveLocal(); n++;
-    } catch { fail++; }
+    } catch (e) { fail++; if (/Quota/.test(e?.name)) { noRoom = true; break; } }
   }
   importDone(n, dup, fail);
 }
@@ -2581,11 +3107,13 @@ function syncKeep(retry) {
   }, 250);
 }
 function keepText(songs) {
-  const all = songs.filter(t => !t.local && t.full !== false), n = all.filter(t => SAVED.has(t.key)).length, bad = all.filter(t => FAILED.has(t.key)).length;
-  if (!all.length) return '';
-  if (n === all.length) return 'Saved on this phone';
+  const real = songs.filter(t => !t.local && t.full !== false), all = real.filter(canKeep), n = all.filter(t => SAVED.has(t.key)).length, bad = all.filter(t => FAILED.has(t.key)).length, long = real.length - all.length;
+  if (!all.length) return long ? 'Long mixes play online only' : '';
+  if (n === all.length) return 'Saved on this phone' + (long ? `, except ${long} long mix${long > 1 ? 'es' : ''}` : '');
+  if (noRoom) return `${n} of ${all.length} saved · this phone’s storage is full`;
   if (!online()) return `${n} of ${all.length} saved · waiting for a connection`;
-  if (bad && !all.some(t => SAVING.has(t.key))) return `${n} of ${all.length} saved · ${bad} couldn’t be saved`;
+  const never = NATIVE ? 0 : all.filter(t => !SAVED.has(t.key) && noSound.has(t.key)).length;                                  // only YouTube has those
+  if (bad && !all.some(t => SAVING.has(t.key))) return `${n} of ${all.length} saved` + (never ? ` · ${never} only play${never > 1 ? '' : 's'} online` : '') + (bad > never ? ` · ${bad - never} couldn’t be saved${NATIVE ? '' : ' yet'}` : '');
   return `Saving ${n + 1} of ${all.length}…`;
 }
 function drawKeep() {
@@ -2788,7 +3316,7 @@ async function pickImport() {
 }
 function importDone(n, dup, fail) {
   if (n + dup + fail === 0) return;
-  toast(n ? `Imported ${plural(n, 'song')}` + (fail ? ` · ${fail} couldn’t be read` : dup ? ` · ${dup} already here` : '') : dup ? 'Those songs are already here' : 'That file couldn’t be read as music');
+  toast(!NATIVE && fail && noRoom ? `${n ? `Imported ${plural(n, 'song')}, then this` : 'This'} phone’s storage was full` : n ? `Imported ${plural(n, 'song')}` + (fail ? ` · ${fail} couldn’t be read` : dup ? ` · ${dup} already here` : '') : dup ? 'Those songs are already here' : 'That file couldn’t be read as music');
   if (n) { if (view !== 'lib') showView('lib'); showPl('local'); }
 }
 
@@ -2825,7 +3353,7 @@ const ytUrl = id => 'https://www.youtube.com/watch?v=' + id;
 const DL = link => `pip install -q yt-dlp && yt-dlp -f "bestaudio[ext=m4a]/bestaudio" -P ~/Documents/EQ -o "%(title)s.%(ext)s" "${link}"`;
 // a-Shell runs whatever command follows "ashell://" in a link (see a-Shell's SceneDelegate openURLContexts).
 const ashell = cmd => 'ashell://' + encodeURIComponent(cmd);
-const dlCmd = id => DL(ytUrl(id));
+const dlCmd = id => /^[\w-]+$/.test(id) ? DL(ytUrl(id)) : '';      // an id from a stranger's copied library can't add a command to the one that's pasted
 $('dlUpdate').addEventListener('click', () => { location.href = ashell('pip install -U yt-dlp'); });
 // Background saving: the "EQ Save" shortcut gets only the YouTube link; it checks the link and builds the command itself.
 const SC_PAT = String.raw`^https://(www\.|m\.|music\.)?(youtube\.com/watch\?v=|youtu\.be/)[A-Za-z0-9_-]{11}`;
@@ -2855,10 +3383,9 @@ $('plist').addEventListener('click', e => {
   const del = e.target.closest('[data-del]');
   if (del) { const n = del.dataset.del, g = S.custom[n]; delete S.custom[n]; persist(); drawPresets(); toast(`Deleted “${n}”`, 'Undo', () => { S.custom[n] = g; persist(); drawPresets(); }); return; }
   const b = e.target.closest('.pre'); if (!b) return;
-  const n = b.dataset.n; ensureCtx();
-  S.slots[S.slot] = [...(b.dataset.c ? S.custom[n] : PRESETS[n])]; S.names[S.slot] = n; S.eqOn = true;
-  eqChanged(); close('preSheet'); toast(`EQ ${S.slot + 1} is now ${n}`);
+  const n = b.dataset.n; usePreset(n, !!b.dataset.c); close('preSheet'); toast(`EQ ${S.slot + 1} is now ${n}`);
 });
+function usePreset(n, own) { ensureCtx(); S.slots[S.slot] = [...(own ? S.custom[n] : PRESETS[n])]; S.names[S.slot] = n; S.eqOn = true; eqChanged(); }
 $('saveBtn').addEventListener('click', () => askName('Save these settings as', S.custom[S.names[S.slot]] ? S.names[S.slot] : '', n => {
   if (PRESETS[n]) { toast(`“${n}” is a built-in preset. Pick another name`); return; }
   S.custom[n] = [...gains()]; S.names[S.slot] = n; eqChanged(); toast(`Saved “${n}”`);
@@ -2871,7 +3398,7 @@ async function drawSettings() {
   $('setBody').innerHTML = (FULL ? tog('radio', 'radio', 'Play similar songs', 'After a song you pick from search') : '') + (KEEPS() ? tog('keep', 'circle-arrow-down', 'Keep songs on this phone', 'Liked songs and playlists play offline') : '') + (NATIVE ? act('clear', 'hard-drive', 'Clear temporary songs', '<span id="stTx">Checking storage…</span>') : '')
     + act('eq', 'sliders-vertical', 'Equalizer', 'One setting for every song')
     + act('copy', 'copy', 'Copy library', 'Playlists and EQ, to back up or move to another device') + act('restore', 'clipboard-paste', 'Restore a library')
-    + (NATIVE ? '' : act('dl', 'download', 'YouTube songs with the EQ in Safari'))
+    + (NATIVE ? '' : act('dl', 'download', 'EQ for songs only YouTube has', 'Takes a free app and a few steps'))
     + `<p class="pad" style="padding-top:12px;font-size:13px;color:var(--dim)">EQ Player${NATIVE && window.EQP_NATIVE.version ? ' ' + esc(window.EQP_NATIVE.version) : ''} · for personal use</p>`;
   if (!NATIVE) return;
   const s = await nat('storage').catch(() => null); if (s && $('stTx')) $('stTx').textContent = `${mb(s.cache)} temporary · ${mb(s.saved)} saved for your library`;
@@ -2900,7 +3427,7 @@ $('moveForm').addEventListener('submit', e => {
     if (!p.src && q.src && typeof q.src.id === 'string' && Array.isArray(q.src.seen) && Array.isArray(q.src.miss)) { p.src = q.src; for (const k of ['art', 'by']) if (typeof q[k] === 'string') p[k] = q[k]; }
   }
   for (const a of Array.isArray(x.arts) ? x.arts : []) if (a && typeof a.id === 'string' && typeof a.name === 'string' && !follows(a.id)) LIB.arts.push({kind: 'artist', id: a.id, name: a.name, art: typeof a.art === 'string' ? a.art : ''});
-  const okBands = a => Array.isArray(a) && a.length === 8 && a.every(v => typeof v === 'number' && Math.abs(v) <= 12);
+  const okBands = a => Array.isArray(a) && a.length === 8 && a.every(v => typeof v === 'number' && Math.abs(v) <= 20);
   if (Array.isArray(x.eq?.slots) && x.eq.slots.length === 2 && x.eq.slots.every(okBands)) {
     S = {...S, ...x.eq, slot: x.eq.slot ? 1 : 0, names: [0, 1].map(i => String(x.eq.names?.[i] || 'Custom').slice(0, 60)), bass: Math.min(1, Math.max(0, +x.eq.bass || 0)), treble: Math.min(1, Math.max(0, +x.eq.treble || 0)),
       custom: {...S.custom, ...Object.fromEntries(Object.entries(x.eq.custom || {}).filter(([, v]) => okBands(v)))}};
@@ -2910,7 +3437,7 @@ $('moveForm').addEventListener('submit', e => {
 });
 
 /* ---------- home ---------- */
-let RECENT = store.json('eqp-recent', []); if (!Array.isArray(RECENT)) RECENT = [];
+let RECENT = jsonArr('eqp-recent').filter(x => x?.key);
 function pushRecent(t) {
   RECENT = [slim(t), ...RECENT.filter(x => x.key !== t.key)].slice(0, 30);
   store.set('eqp-recent', RECENT);
@@ -2933,7 +3460,7 @@ function drawHome() {
   const pls = [likedPl(), ...LIB.pls.filter(p => p.id !== 'liked'), LOCALPL].filter(p => p.songs.length);
   const fresh = !RECENT.length && !pls.length, x = [...document.querySelectorAll('#home .hsc')].map(e => e.scrollLeft);
   $('home').innerHTML = addCard() + (fresh
-    ? `<div class="welcome"><h2>Your music, with your EQ on every song</h2><p>Search ${FULL ? 'YouTube or SoundCloud' : 'for a song'}, tap it, and it plays with the sound you set. Tap the heart to save it${KEEPS() ? ' to your phone' : ''}.</p><button class="btn press" data-go="search">Find a song</button>${FULL ? '<button class="btn ghost press" data-go="link">Import a playlist</button>' : ''}</div>`
+    ? `<div class="welcome"><h2>Your music, with your EQ${NATIVE ? ' on every song' : ''}</h2><p>${NATIVE || FULL ? `Search ${FULL ? 'YouTube or SoundCloud' : 'for a song'}, tap it, and it plays with the sound you set. Tap the heart to save it${KEEPS() ? ' to your phone' : ''}.` : 'Search for a song and tap it. If SoundCloud has it, it plays with your EQ. If not, it plays from YouTube without it.'}</p><button class="btn press" data-go="search">Find a song</button>${FULL ? '<button class="btn ghost press" data-go="link">Import a playlist</button>' : ''}</div>`
     : `<div class="quick">${[...pls.slice(0, 4).map(p => `<button class="qt press" data-pl="${esc(p.id)}">${cover(p)}<b>${esc(p.name)}</b></button>`), ...RECENT.map((t, i) => `<button class="qt press${t.key === nowKey ? ' on' : ''}" data-ri="${i}" data-key="${esc(t.key)}">${tcv(t)}<b>${esc(t.title)}</b></button>`)].slice(0, 6).join('')}</div>`)
     + shelf('Recently played', RECENT.slice(0, 15).map((t, i) => songCard(t, i, 'ri')).join(''))
     + `<div id="simBox">${simHtml()}</div>`
@@ -2988,6 +3515,24 @@ if (NATIVE) {
   });
 } else { restoreLast(); drawHome(); syncKeep(); impResume(); hostUp.then(() => { if (!FULL) probePiped(); }); }
 function hostChanged() { drawHome(); drawKeep(); syncKeep(); if (!$('setSheet').hidden) drawSettings(); impResume(); }
+
+/* ---------- a new version of the page ---------- */
+// An iPhone keeps the app asleep in the background, for days sometimes, so opening it again often shows the page as it was.
+// Back after a minute or more, with no music on, it looks whether the website has a newer page and opens that. The song and
+// its place come back by themselves (restoreLast).
+if (!NATIVE) {
+  const build = p => (p.match(/name="build" content="(\w+)"/) || [])[1], mine = document.querySelector('meta[name=build]')?.content;
+  let left = 0, touched = false;
+  const busy = () => touched || document.hidden || !P.paused() || document.body.classList.contains('loading') || sheets.some(s => !s.hidden) || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
+  addEventListener('pointerdown', () => { touched = true; }, {capture: true, passive: true});
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) { left = Date.now(); return; }
+    touched = false;
+    if (!mine || !left || Date.now() - left < 6e4 || !online() || busy()) return;
+    const now = build(await fetch('./', {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').catch(() => ''));         // "not changed" is a tiny answer
+    if (now && now !== mine && !busy()) location.reload();
+  });
+}
 }
 </script>
 </body>

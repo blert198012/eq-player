@@ -55,7 +55,7 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
     }
 
     private func send(_ event: [String: Any]) {
-        guard let data = try? JSONSerialization.data(withJSONObject: event),
+        guard JSONSerialization.isValidJSONObject(event), let data = try? JSONSerialization.data(withJSONObject: event),
               let json = String(data: data, encoding: .utf8) else { return }
         web.evaluateJavaScript("window.eqpNative && window.eqpNative(\(json))", completionHandler: nil)
     }
@@ -91,7 +91,7 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
             replyHandler(nil, "bad message"); return
         }
         let p = Player.shared
-        let num = { (k: String) -> NSNumber? in b[k] as? NSNumber }
+        let num = { (k: String) -> NSNumber? in (b[k] as? NSNumber).flatMap { $0.doubleValue.isFinite ? $0 : nil } }
         switch cmd {
         case "search", "radio":
             Task {
