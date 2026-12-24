@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="347c04df78a7">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 16 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="8b14b46a844b">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 17 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -940,7 +940,7 @@ const store = {
   flush(k) { for (const x of k ? [k] : Object.keys(this.wait)) { const w = this.wait[x]; if (!w) continue; clearTimeout(w.t); delete this.wait[x]; tell('store', {k: x, v: w.v}); } }
 };
 if (!NATIVE && store.get('eqp-host') === '1') FULL = true;
-let SET = {radio: true, keep: true, ...store.json('eqp-set', {})};   // similar songs after a search; keep library songs on the phone
+let SET = {radio: true, keep: true, ahead: true, ...store.json('eqp-set', {})};   // similar songs after a search; keep library songs on the phone
 
 const PRESETS = {
   'Flat':        [0,0,0,0,0,0,0,0],
@@ -2154,7 +2154,7 @@ const drop = w => { if (w && w !== HP.w && w !== READY?.w) URL.revokeObjectURL(w
 /* -- playing it -- */
 function hpStart(t, at) {
   mode = 'host'; showVideo(false); setEqNote(''); note(askRight(t));
-  const job = ++HP.job, gone = () => job !== HP.job; clearTimeout(HP.t);
+  const job = ++HP.job, gone = () => job !== HP.job; clearTimeout(HP.t); aheadTap(t);
   HP.on = true; HP.at = at; HP.live = HP.bad = HP.lost = false; HP.meta = null;
   const has = [HP, READY].find(x => x?.s?.key === t.key && x.w?.sig === eqSig() && at >= x.w.at && at < x.w.at + x.w.len);
   if (has) { HP.s = has.s; const w = has.w; if (has === READY) READY = null; hpUse(w, at); keepSongs([t.key]); HP.t = setTimeout(hpSettle, 400); return; }     // at once: the phone may be locked
@@ -3273,6 +3273,11 @@ function fullMove(on, y, ms) {      // y: where it is on the screen now
       if (!cut && nowKey && (vy < -.35 && up > 12 || up > innerHeight * .24 && vy < .25)) { openFull(vy < -.5 ? clamp((top - up) / -vy * 1.8, 200, 420) : 0); return; }
       const y = Math.max(0, top - up), o = clamp(up / 110, 0, 1); f.style.transform = f.style.opacity = '';
       glide(f, {...px(0, y), opacity: o}, {...px(0, top), opacity: 0}, 260);
+    },
+    // Opens as the finger lifts, without waiting for the click (which sometimes never comes). The two buttons keep theirs.
+    tap(g, e) {
+      const t = e.changedTouches[0]; if (e.type !== 'touchend' || !e.cancelable || inFull() || !nowKey || e.target.closest('button') || Math.hypot(t.clientX - g.x, t.clientY - g.y) > 12) return;
+      e.preventDefault(); openFull();
     }
   });
   m.addEventListener('click', e => { if (!e.target.closest('button')) openFull(); });
@@ -3913,6 +3918,7 @@ async function impOne(job, x) {
 }
 function impStop() { impFlush(); const p = IMP && plById(IMP.pl); IMP = null; impBuf = []; impStore(); if (p) saveLib(); drawImp(); }
 function impDone(p, n, miss) {
+  AHEAD.first = p.id;
   toast(n ? `Imported ${plural(n, 'song')}` + (miss ? ` · ${miss} not found` : '') : miss ? `${plural(miss, 'song')} couldn’t be found` : 'Nothing new to add');
   drawImp();
 }
@@ -4027,7 +4033,7 @@ $('saveBtn').addEventListener('click', () => askName('Save these settings as', S
 async function drawSettings() {
   const tog = (k, i, l, s) => `<button class="act" data-set="${k}" role="switch" aria-checked="${SET[k]}">${ic(i)}<span>${l}<small>${s}</small></span><span class="tog" style="flex:none" aria-hidden="true" aria-checked="${SET[k]}"></span></button>`;
   const act = (a, i, l, s = '') => `<button class="act" data-do="${a}">${ic(i)}<span>${l}${s ? `<small>${s}</small>` : ''}</span></button>`;
-  $('setBody').innerHTML = (FULL ? tog('radio', 'radio', 'Play similar songs', 'After a song you pick from search') : '') + (KEEPS() ? tog('keep', 'circle-arrow-down', 'Keep songs on this phone', 'Liked songs and playlists play offline') : '') + (NATIVE ? act('clear', 'hard-drive', 'Clear temporary songs', '<span id="stTx">Checking storage…</span>') : '')
+  $('setBody').innerHTML = (FULL ? tog('radio', 'radio', 'Play similar songs', 'After a song you pick from search') : '') + (FULL && !NATIVE ? aheadTog() : '') + (KEEPS() ? tog('keep', 'circle-arrow-down', 'Keep songs on this phone', 'Liked songs and playlists play offline') : '') + (NATIVE ? act('clear', 'hard-drive', 'Clear temporary songs', '<span id="stTx">Checking storage…</span>') : '')
     + act('eq', 'sliders-vertical', 'Equalizer', 'One setting for every song')
     + act('copy', 'copy', 'Copy library', 'Playlists and EQ, to back up or move to another device') + act('restore', 'clipboard-paste', 'Restore a library')
     + (NATIVE ? '' : act('dl', 'download', 'EQ for songs only YouTube has', 'Takes a free app and a few steps'))
@@ -4146,6 +4152,67 @@ if (NATIVE) {
   });
 } else { restoreLast(); drawHome(); restoreSpot(); syncKeep(); impResume(); hostUp.then(() => { if (!FULL) probePiped(); }); }
 function hostChanged() { drawHome(); drawKeep(); syncKeep(); if (!$('setSheet').hidden) drawSettings(); impResume(); }
+
+/* ---------- songs ready before the tap ---------- */
+// A quiet worker: finds the EQ stand-in (what lookUp keeps in REAL) for songs the person will probably play, ONE at a time,
+// only when nothing more important runs. A tap always wins (aheadTap): its song takes over, any other one is stopped.
+// Gentle: 2 s between songs, at most 150 an hour; the playlists stop at 25 a day (about 100 MB, it can be mobile data); 3 refusals in a row pause it for 10 minutes.
+const AHEAD = {gap: 2000, hourMax: 150, dayMax: 25, idle: 4000, pause: 6e5, strikes: 3, mb: 4, cur: null, curKey: '', last: 0, quiet: 0, bad: 0, first: '', keep: 0, running: false, tried: new Map(), day: '', n: 0, hours: []};
+const aheadSleep = ms => new Promise(r => setTimeout(r, ms));
+const aheadOn = () => SET.ahead !== false && !NATIVE && FULL && !!OAC && online();
+const aheadTime = id => parseInt(String(id).slice(1), 36) || 0;                        // playlists' ids begin with the time they were made
+// The songs in the order they're wanted: the next 3 in the queue (always), the open playlist, the playlist of the last import,
+// recently played, liked, then the other playlists, newest first. Only songs that have no answer yet and need a stand-in.
+function aheadList() {
+  const out = [], seen = new Set(), ok = t => t && t.yt && !t.local && !SAVED.has(t.key) && !REAL.has(t.key) && !noSound.has(t.key) && t.full !== false && !(Date.now() - (AHEAD.tried.get(t.key) || 0) < 6e6);
+  const add = (l, free) => { for (const t of l || []) if (ok(t) && !seen.has(t.key)) { seen.add(t.key); out.push({t, free}); } };
+  add(queue.slice(idx + 1, idx + 4), true);
+  if (openPl) add(plById(openPl)?.songs, false);
+  if (AHEAD.first) add(plById(AHEAD.first)?.songs, false);
+  add(RECENT, false); add(likedPl()?.songs, false);
+  add(LIB.pls.filter(p => p.id !== 'liked').sort((a, b) => aheadTime(b.id) - aheadTime(a.id)).flatMap(p => p.songs), false);
+  return out;
+}
+function aheadDay() { const d = new Date().toDateString(); if (AHEAD.day !== d) { AHEAD.day = d; AHEAD.n = 0; } return AHEAD.day; }
+function aheadSave() { store.set('eqp-ahead', {day: AHEAD.day, n: AHEAD.n, hours: AHEAD.hours}); }
+// Songs the worker may take now: none while a tap is loading or playing a song that isn't ready, nor an import, nor a lookup.
+function aheadBusy() {
+  const now = Date.now();
+  return !aheadOn() || now < AHEAD.quiet || !!IMP || BUSY.size > 0 || AHEAD.keep > 0 || !!AHEAD.cur || document.hidden && !HP.on || HP.on && (!HP.w || HP.wait)
+    || now - AHEAD.last < AHEAD.gap || (AHEAD.hours = AHEAD.hours.filter(x => now - x < 36e5)).length >= AHEAD.hourMax;
+}
+function aheadNext() {
+  aheadDay(); for (const c of aheadList()) if (c.free || AHEAD.n < AHEAD.dayMax) return c;
+  return null;
+}
+// A tap: the worker's song is stopped at once, unless it is the tapped song (then it's taken over, see lookUp's BUSY).
+function aheadTap(t) { const s = AHEAD.cur; if (s && AHEAD.curKey !== t.key) { s.dead = true; s.stop.abort(); } }
+async function aheadOne({t, free}) {
+  const s = AHEAD.cur = newSong(t); AHEAD.curKey = t.key; AHEAD.tried.set(t.key, Date.now()); let counted = false;
+  CHECKING.add(t.key); markEq();
+  // Its own lookup, so that stopping s stops the downloads. A tap on this very song joins it (lookUp takes what's in BUSY).
+  const p = lookUpNow(t, s).finally(() => BUSY.delete(t.key)); BUSY.set(t.key, p);
+  try { await p; AHEAD.bad = 0; counted = true; }
+  catch (e) {
+    if (!s.dead) { counted = true; if (/429|403|no preview now/.test(String(e?.message)) || [429, 403].includes(e?.status)) { if (++AHEAD.bad >= AHEAD.strikes) { AHEAD.quiet = Date.now() + AHEAD.pause; AHEAD.bad = 0; } } else if (t.yt) isNo(t, e); }
+  } finally { AHEAD.cur = null; CHECKING.delete(t.key); markEq(); AHEAD.last = Date.now(); }
+  if (counted) { aheadDay(); if (!free) AHEAD.n++; AHEAD.hours.push(Date.now()); aheadSave(); }
+}
+async function aheadLoop() {
+  if (AHEAD.running) return; AHEAD.running = true;
+  try { for (;;) {
+    const busy = aheadBusy(), c = busy ? null : aheadNext();
+    if (!c) { await aheadSleep(busy ? 250 : AHEAD.idle); continue; }
+    await aheadOne(c);
+  } } finally { AHEAD.running = false; }
+}
+// "Keep songs on this phone" (host.js keepOne) looks up library songs and saves them whole. The worker waits for it, so the two
+// never look up at the same time. Wrapped here, so host.js stays as it is.
+const keepNow = keepOne; keepOne = async t => { AHEAD.keep++; try { return await keepNow(t); } finally { AHEAD.keep--; } };
+// The switch on the settings page, in the style of the others.
+const aheadTog = () => `<button class="act" data-set="ahead" role="switch" aria-checked="${SET.ahead !== false}">${ic('download')}<span>Get songs ready ahead<small>Finds the EQ version of your playlist songs before you play them. Uses about ${AHEAD.mb} MB per song, up to ${AHEAD.mb * AHEAD.dayMax} MB a day.</small></span><span class="tog" style="flex:none" aria-hidden="true" aria-checked="${SET.ahead !== false}"></span></button>`;
+{ const a = store.json('eqp-ahead', null); if (a) { AHEAD.day = a.day || ''; AHEAD.n = a.n || 0; AHEAD.hours = a.hours || []; } }
+if (!NATIVE) setTimeout(aheadLoop, 3000);
 
 /* ---------- a new version of the page ---------- */
 // An iPhone keeps the app asleep in the background, for days sometimes, so opening it again often shows the page as it was.
