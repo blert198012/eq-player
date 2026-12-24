@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="87f4ecb41edc">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 13 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="bf4750901918">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 14 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -1717,8 +1717,8 @@ const HP = {s: null, w: null, cur: raw, base: 0, on: false, live: false, wait: f
 let READY = null;                                          // what comes next, finished: {key, s, w}, or the rest of a long mix
 const SONGS = new Map(), PRE = new Map();                  // PRE: addresses of songs that were looked up before the tap
 // Songs only YouTube's own player has. Remembered for a week, so a long playlist isn't looked up again every time.
-const noSound = new Map(jsonArr('eqp-nosound4').filter(x => Array.isArray(x) && Date.now() - x[1] < 6048e5));
-const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; if (MINE.has(t.key) || TRY.has(t.key)) return true; if (SAVED.has(t.key)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound4', [...noSound].slice(-600)); markEq(); return true; };
+const noSound = new Map(jsonArr('eqp-nosound5').filter(x => Array.isArray(x) && Date.now() - x[1] < 6048e5));
+const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; if (MINE.has(t.key) || TRY.has(t.key)) return true; if (SAVED.has(t.key)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound5', [...noSound].slice(-600)); markEq(); return true; };
 // Songs an upload on SoundCloud stands in for, because it was found to sound the same: key -> [the upload, where the song ends in it]
 const REAL = new Map(jsonArr('eqp-real').filter(x => Array.isArray(x) && Array.isArray(x[1])));
 const setReal = (t, x) => { if (MINE.has(t.key) && x?.[0] !== MINE.get(t.key).sc) return; if (x) REAL.set(t.key, x); else REAL.delete(t.key); store.set('eqp-real', [...REAL].slice(-900)); markEq(); };
@@ -1839,18 +1839,22 @@ async function preview(r, s) {
   const hit = await appleHit(r, r.artist + ' ' + r.title, s) || await appleHit(r, r.title, s);     // the title alone: the artist's name can be written differently
   return hit ? {dur: hit.trackTimeMillis / 1000, ...await previewOf(await pull(hit.previewUrl, s))} : null;
 }
+// An iPhone that asks for "media=music" is sent to the Music app instead of getting an answer, so that isn't asked for.
+// Apple also turns people away who ask a lot: then our own host asks, and after that the phone once more.
 async function appleHit(r, term, s) {
-  let a = null;
-  for (let i = 0; !a?.ok; i++) {
-    if (i) await new Promise(r => setTimeout(r, 900)); if (i > 2 || s.dead) throw new Error('no preview now');
-    a = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=15&term=' + encodeURIComponent(term), {signal: s.stop.signal}).catch(() => null);
-  }
-  const by = flat(r.artist), name = x => flat(String(x).replace(/\s*[(\[](feat|ft|with|from)\b[^)\]]*[)\]]/gi, '')), l = ((await a.json()).results || []).filter(x => x.previewUrl && (' ' + flat(x.artistName) + ' ').includes(' ' + by + ' '));
+  const mine = () => fetch('https://itunes.apple.com/search?entity=song&limit=15&term=' + encodeURIComponent(term), {signal: s.stop.signal}).then(a => a.ok ? a.json() : null);
+  let l = null;
+  for (const ask of [mine, () => svc('apple', {q: term}), mine]) { l = (await ask().catch(() => null))?.results; if (s.dead) throw new Error('gone'); if (Array.isArray(l)) break; }
+  if (!Array.isArray(l)) throw new Error('no preview now');
+  const by = [r.artist, ...(r.artists || [])].map(flat).filter(Boolean), name = x => flat(String(x).replace(/\s*[(\[](feat|ft|with|from)\b[^)\]]*[)\]]/gi, ''));
+  l = l.filter(x => x.previewUrl && by.some(b => (' ' + flat(x.artistName) + ' ').includes(' ' + b + ' ')));
   return l.find(x => name(x.trackName) === name(r.title)) || l.find(x => name(x.trackName).startsWith(name(r.title) + ' ') && !ALTERED.test(x.trackName)) || null;
 }
 async function standIn(t, r, s) {
   const none = () => new Error('not on SoundCloud'); if (!r.tries?.length && !r.same?.length && !r.slow?.length) throw none();
-  const p = await preview(r, s); if (!p) { const x = await vote(t, r, s); if (x) return x; throw none(); }
+  let lost = null; r.artists = String(t.artist || '').split(/,| & | x /);          // several artists: the official one can be under any of them
+  const p = await preview(r, s).catch(e => { if (s.dead) throw e; lost = e; return null; });
+  if (!p) { const x = await vote(t, r, s); if (x) return x; throw lost || none(); }        // no preview: do several people's uploads agree?
   // Real copies that were squeezed or made louder come out between .2 and .3. Altered ones (other voice, other beat) near .4,
   // other songs near .47. Those up to .27 are only taken when there's no exact one.
   const NEAR = .27, close = []; let oops = null;
@@ -2262,7 +2266,7 @@ function hpQuick() {
 const MINE = new Map((store.json('eqp-mine', []) || []).filter(x => Array.isArray(x) && x[1]?.sc)), TRY = new Map(), VERS = new Map(), LEN = new Map();
 const webEq = () => !NATIVE && FULL && !!OAC;
 for (const [k, v] of MINE) { noSound.delete(k); if (REAL.get(k)?.[0] !== v.sc) REAL.set(k, [v.sc, 0]); }
-const saveMine = () => { if (!store.set('eqp-mine', [...MINE])) toast('Couldn’t save: this browser’s storage is full or blocked'); store.set('eqp-nosound3', [...noSound].slice(-600)); };
+const saveMine = () => { if (!store.set('eqp-mine', [...MINE])) toast('Couldn’t save: this browser’s storage is full or blocked'); store.set('eqp-nosound5', [...noSound].slice(-600)); };
 const canPick = t => webEq() && !!t && !t.local && !!(t.yt || MINE.has(t.key) || TRY.has(t.key) || t.key === nowKey && mode === 'yt');
 
 /* -- what there is -- */
@@ -2281,16 +2285,18 @@ function verLabel(t, v) {
 }
 // The uploads on SoundCloud that may be this song, the best guess first.
 async function findVersions(t) {
-  const strip = s => String(s).replace(/\s*[(\[]?\b(feat|ft|prod)\b[^)\]]*[)\]]?/gi, ' '), title = strip(t.title), ws = flat(title).split(' '), need = ws.filter(w => !PLAIN.test(w)), who = flat(String(t.artist || '').split(/,| & | x /)[0]).split(' ').filter(w => w && !PLAIN.test(w));
+  const strip = s => String(s).replace(/\s*[(\[]?\b(feat|ft|prod)\b[^)\]]*[)\]]?/gi, ' '), title = strip(t.title), ws = flat(title).split(' '), need = ws.filter(w => !PLAIN.test(w)), acts = String(t.artist || '').split(/,| & | x /).map(a => flat(a).split(' ').filter(w => w && !PLAIN.test(w))).filter(a => a.length), who = acts[0] || [];
   if (!need.length) need.push(...ws);
   const got = new Map(), look = async q => { for (const v of await svc('search', {src: 'sc', q})) if (v.sc && v.full !== false && v.dur > 30) got.set(v.sc, v); };
   const share = (l, h) => l.length ? l.filter(w => h.includes(' ' + w + ' ')).length / l.length : 1, mine = kindsOf(t.title);
   const rank = () => {
     const seen = new Set(), l = [...got.values()].map(v => {
-      const h = ' ' + flat(v.title + ' ' + v.artist) + ' ', fits = share(need, h), by = share(who, h), k = kindsOf(v.title), off = Math.min(...[t.dur, LEN.get(t.key)].filter(Boolean).map(d => Math.abs(v.dur - d) / d), 1);
-      return {v, fits, by, n: fits * 4 + by * 2.5 + (off < .015 ? 3 : off < .05 ? 1.5 : off < .15 ? .5 : 0) - k.filter(x => !mine.includes(x)).length * 1.5 - mine.filter(x => !k.includes(x)).length * 1.5 - (CHANGED.has('sc' + v.sc) ? 2 : 0) + Math.log10((v.heard || 0) + 1) / 4};
+      const h = ' ' + flat(v.title + ' ' + v.artist) + ' ', fits = share(need, h), by = acts.length ? Math.max(...acts.map(a => share(a, h))) : 1, k = kindsOf(v.title), off = Math.min(...[t.dur, LEN.get(t.key)].filter(Boolean).map(d => Math.abs(v.dur - d) / d), 1);
+      const twin = fits === 1 && off < .015 && k.join() === mine.join();
+      return {v, fits, by, twin, n: fits * 4 + (twin ? 1 : by) * 2.5 + (off < .015 ? 3 : off < .05 ? 1.5 : off < .15 ? .5 : 0) - k.filter(x => !mine.includes(x)).length * 1.5 - mine.filter(x => !k.includes(x)).length * 1.5 - (CHANGED.has('sc' + v.sc) ? 2 : 0) + Math.log10((v.heard || 0) + 1) / 4};
     }).filter(x => x.fits > .5 && (x.by > 0 || x.fits === 1)).sort((x, y) => y.n - x.n).filter(x => { const k = flat(x.v.title) + x.v.artist + x.v.dur; return !seen.has(k) && seen.add(k); });
-    const good = l.filter(x => x.fits === 1 && x.by >= .5); return (good.length > 5 ? good : l).slice(0, 15).map(x => x.v);
+    const good = l.filter(x => x.fits === 1 && (x.by >= .5 || x.twin))        // twin: same name and length, put up by the other artist or the label
+     ; return (good.length > 5 ? good : l).slice(0, 15).map(x => x.v);
   };
   const q = [...new Set([...who, ...flat(title).split(' ')])].join(' '); await look(q);
   let l = rank(); const less = [...new Set([...who, ...need])].join(' ');

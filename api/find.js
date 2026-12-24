@@ -2,7 +2,7 @@
 // so a host that can run a small function (for example Vercel's free plan) asks them for the page. The sound itself never
 // passes through here: the page gets it straight from SoundCloud.
 //
-//   GET api/find?c=search&a={"src":"sc","q":"..."}      c: up (is this here?), warm, search, radio or resolve; a: the same as in the app
+//   GET api/find?c=search&a={"src":"sc","q":"..."}      c: up (is this here?), warm, search, radio, resolve or apple (official previews, when Apple turns the phone away); a: the same as in the app
 const EQR = require('../ios/EQPlayer/resolver.js');
 
 // Only the places the finder needs, so this can't be used to fetch anything else.
@@ -43,6 +43,7 @@ const num = x => Number.isFinite(+x) ? +x : 0;
 // What the page may ask, rebuilt from its parts.
 function ask(c, a) {
   if (c === 'warm') return {};
+  if (c === 'apple') return a.q ? {q: text(a.q, 300)} : null;
   if (c === 'radio') return a.yt ? {yt: word(a.yt)} : {sc: num(a.sc)};
   if (c === 'resolve') return {yt: word(a.yt) || undefined, sc: num(a.sc) || undefined, title: text(a.title, 300), artist: text(a.artist, 300), dur: num(a.dur), only: true};
   if (c === 'search' && /^(yt|sc|find|artist|list|cards|link|match)$/.test(a.src)) return {src: a.src, at: a.at === 'sc' ? 'sc' : 'yt', kind: /^(artist|album|playlist)$/.test(a.kind) ? a.kind : '', q: text(a.q, 500), id: word(a.id),
@@ -65,6 +66,12 @@ module.exports = async (req, res) => {
     let a; try { a = JSON.parse(p.get('a') || '{}'); } catch {}
     const q = a && typeof a === 'object' && ask(c, a);
     if (!q) return send(400, {error: 'unknown question'});
+    if (c === 'apple') {
+      const r = await fetch('https://itunes.apple.com/search?entity=song&limit=15&term=' + encodeURIComponent(q.q), {signal: AbortSignal.timeout(6000)});
+      if (!r.ok) throw new Error('Apple said ' + r.status);
+      const l = ((await r.json()).results || []).map(x => ({trackName: x.trackName, artistName: x.artistName, trackTimeMillis: x.trackTimeMillis, previewUrl: x.previewUrl}));
+      return send(200, {results: l}, 'public, max-age=300, s-maxage=86400');
+    }
     const slow = new Promise((_, no) => { clock = setTimeout(() => no(new Error('took too long')), LIMIT); });
     const r = JSON.parse(await Promise.race([EQR.call(c, JSON.stringify(q)), slow]));
     // The same search is answered from Vercel's cache for a while. An address of a song only works for a time, so that isn't kept.
