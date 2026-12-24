@@ -284,6 +284,10 @@ var EQR = (function () {
       t = {title: self.title, artist: (self.publisher_metadata || {}).artist || (self.user || {}).username || '', dur: self.full_duration / 1000};
     }
     var channel = function (a) { return plain(String(a || '').replace(/ - Topic$|\s*VEVO$/i, '')); };
+    // Spotify writes "Song - Slowed" and "Song - 2011 Remaster": what's behind the dash is the version, not the song.
+    var tail = String(t.title).match(/^(.+?)\s[-\u2013\u2014]\s([^-\u2013\u2014]+)$/), SAME = /^((the|\d{4}|digital(ly)?|remaster(ed)?|single|album|radio|original|mono|stereo|version|edit|mix|explicit|bonus|track|deluxe|edition|main)\s*)+$/i;
+    var KIND = /^((super|ultra|extra|over|slightly|slowed|slow|slower|sped|speed|up|down|spedup|nightcore|reverb|and|version|edit|remix|instrumental|acoustic|live|extended|x|\+|&|\d+(\.\d+)?x?)\s*)+$/i;
+    if (tail && !self) { if (SAME.test(tail[2].trim())) t = Object.assign({}, t, {title: tail[1]}); else if (KIND.test(tail[2].trim())) t = Object.assign({}, t, {title: tail[1] + ' (' + tail[2].trim() + ')'}); }
     var split = String(t.title).match(/^(.+?)\s[-\u2013\u2014]\s(.+)$/), by = String(t.artist || '').replace(/ - Topic$|\s*VEVO$/i, '').split(/,| & | x /)[0], title = t.title;
     if (split && !self) { by = split[1].split(/,| & | x /)[0]; title = split[2]; }           // "Artist - Song", put up by anyone
     title = noGuests(title).replace(/\s*[\(\[][^\)\]]*\b(official|lyrics?|audio|video|visuali[sz]er|explicit|hd|hq|4k)\b[^\)\]]*[\)\]]/gi, '').trim() || t.title;

@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="8f96bcf3e1d5">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 11 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="97f24997bd6c">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 12 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -1470,8 +1470,12 @@ $('pos').addEventListener('input', () => { seeking = nowKey; const f = $('pos').
 $('pos').addEventListener('change', () => { const d = P.dur(), other = seeking && seeking !== nowKey; seeking = false; if (d) { if (!other) P.seek($('pos').value / 1000 * d); tick(); } });      // other: the next song began meanwhile, that one isn't moved
 if (!NATIVE && 'mediaSession' in navigator) {
   const ms = navigator.mediaSession, on = (a, f) => { try { ms.setActionHandler(a, f); } catch {} };
-  on('play', () => P.paused() && togglePlay()); on('pause', () => P.pause());
+  // Said again whenever a song starts: iOS otherwise can go on showing "10 seconds" buttons, or those of the YouTube player before.
+  const set = () => {
+  on('seekforward', null); on('seekbackward', null); on('play', () => P.paused() && togglePlay()); on('pause', () => P.pause());
   on('nexttrack', () => $('next').click()); on('previoustrack', () => $('prev').click()); on('seekto', d => P.seek(d.seekTime));
+  };
+  set(); for (const a of [fx, raw, raw2]) a.addEventListener('playing', set);
 }
 function drawModes() {
   $('fShuf').classList.toggle('act', PP.shuffle); $('fShuf').setAttribute('aria-pressed', PP.shuffle); $('plShuffle').classList.toggle('act', PP.shuffle); $('plShuffle').classList.add('sm');
@@ -1711,8 +1715,8 @@ const HP = {s: null, w: null, cur: raw, base: 0, on: false, live: false, wait: f
 let READY = null;                                          // what comes next, finished: {key, s, w}, or the rest of a long mix
 const SONGS = new Map(), PRE = new Map();                  // PRE: addresses of songs that were looked up before the tap
 // Songs only YouTube's own player has. Remembered for a week, so a long playlist isn't looked up again every time.
-const noSound = new Map(jsonArr('eqp-nosound2').filter(x => Array.isArray(x) && Date.now() - x[1] < 6048e5));
-const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; if (MINE.has(t.key) || TRY.has(t.key)) return true; if (SAVED.has(t.key)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound2', [...noSound].slice(-600)); markEq(); return true; };
+const noSound = new Map(jsonArr('eqp-nosound3').filter(x => Array.isArray(x) && Date.now() - x[1] < 6048e5));
+const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; if (MINE.has(t.key) || TRY.has(t.key)) return true; if (SAVED.has(t.key)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound3', [...noSound].slice(-600)); markEq(); return true; };
 // Songs an upload on SoundCloud stands in for, because it was found to sound the same: key -> [the upload, where the song ends in it]
 const REAL = new Map(jsonArr('eqp-real').filter(x => Array.isArray(x) && Array.isArray(x[1])));
 const setReal = (t, x) => { if (MINE.has(t.key) && x?.[0] !== MINE.get(t.key).sc) return; if (x) REAL.set(t.key, x); else REAL.delete(t.key); store.set('eqp-real', [...REAL].slice(-900)); markEq(); };
@@ -2251,7 +2255,7 @@ function hpQuick() {
 const MINE = new Map((store.json('eqp-mine', []) || []).filter(x => Array.isArray(x) && x[1]?.sc)), TRY = new Map(), VERS = new Map(), LEN = new Map();
 const webEq = () => !NATIVE && FULL && !!OAC;
 for (const [k, v] of MINE) { noSound.delete(k); if (REAL.get(k)?.[0] !== v.sc) REAL.set(k, [v.sc, 0]); }
-const saveMine = () => { if (!store.set('eqp-mine', [...MINE])) toast('Couldn’t save: this browser’s storage is full or blocked'); store.set('eqp-nosound2', [...noSound].slice(-600)); };
+const saveMine = () => { if (!store.set('eqp-mine', [...MINE])) toast('Couldn’t save: this browser’s storage is full or blocked'); store.set('eqp-nosound3', [...noSound].slice(-600)); };
 const canPick = t => webEq() && !!t && !t.local && !!(t.yt || MINE.has(t.key) || TRY.has(t.key) || t.key === nowKey && mode === 'yt');
 
 /* -- what there is -- */
