@@ -19,14 +19,18 @@ Search once for YouTube and SoundCloud together, tap a song, and it plays with y
 
 ### The easy way on an iPhone: no install, no Apple ID, no computer
 
-Open https://eq-player.vercel.app in Safari. SoundCloud songs have your EQ right away and play on when the phone is locked. For YouTube songs too, once:
+Open https://eq-player.vercel.app in Safari, then Share → **Add to Home Screen**, with **Open as Web App** on. It opens like an app, without Safari's bar. Songs found on SoundCloud have your EQ and play on when the phone is locked. Songs that only YouTube has play in YouTube's own player, without the EQ.
+
+### Extra: the EQ on YouTube songs in Safari
+
+This works only in Safari itself, so Safari's bar stays on the screen, and the phone has more to do. Once:
 
 1. Install [Userscripts](https://apps.apple.com/app/id1463298887) from the App Store (free, open source).
 2. iPhone Settings → Apps → Safari → Extensions → Userscripts: turn on **Allow Extension** and set **All Websites** to **Allow**.
 3. In Safari open https://eq-player.vercel.app/eq-youtube.user.js, tap the icon at the left end of the address bar → **Userscripts** → **Install**.
 4. In EQ Player: Settings → **EQ on YouTube songs** → **Check if it works**.
 
-Use it in Safari, or add the icon with **Open as Web App** turned off: Safari's add-ons don't run in Home Screen web apps. How it works is written at the top of `eq-youtube.user.js`. It answers only this page. YouTube can change at any time; then songs go on in YouTube's own player.
+Safari's add-ons don't run in Home Screen web apps. Safari's bar can be hidden for a while: tap the icon at the left end of the address bar, then **Hide Toolbar** (it may be under **More**). How it works is written at the top of `eq-youtube.user.js`. It answers only this page. YouTube can change at any time; then songs go on in YouTube's own player.
 
 ### Installing the full app
 
@@ -38,7 +42,7 @@ The app below does the same without Safari, but it's more work: you need a free 
 
 1. On Windows, install [iTunes from Apple](https://www.apple.com/itunes/download/win64), not from the Microsoft Store.
 2. Install [iloader](https://github.com/nab138/iloader/releases), plug in the iPhone and tap **Trust**.
-3. Sign in to iloader with your Apple ID and install **SideStore**.
+3. Sign in to iloader with your Apple ID and install **SideStore**. If Apple's 6-digit code doesn't show up: on an iPhone signed in to that Apple ID, open Settings → your name → **Sign-In & Security** → **Get Verification Code** ([Apple's guide](https://support.apple.com/102606)), or choose *Didn't get a code?* for a text message.
 4. On the iPhone, install **LocalDevVPN** (it has left the App Store; in the EU, AltStore PAL has it), and turn on Settings → Privacy & Security → **Developer Mode**.
 5. In SideStore, add this source and install EQ Player from it:
    `https://github.com/blert198012/eq-player/releases/download/ios-latest/source.json`
@@ -67,7 +71,7 @@ Open the page in Safari, then Share → Add to Home Screen.
 
 - A song is fetched, put through your EQ and handed to the phone as one finished sound, so it can go on with the screen locked. While you move the EQ you hear the change live.
 - Most hits from big labels are only previews on SoundCloud. Those play in YouTube's own player, without the EQ, and stop when you leave the page.
-- On a computer with Chrome or Edge, a small add-on (`eq-player-addon.zip`) puts the EQ, bass, treble and sound mode on songs in YouTube's own player. Settings → *EQ on YouTube songs* has the download and the steps. In Safari on an iPhone the same script (`eq-youtube.user.js`) is meant for the free **Userscripts** app; that hasn't been tried on a real iPhone.
+- On a computer with Chrome or Edge, a small add-on (`eq-player-addon.zip`) puts the EQ, bass, treble and sound mode on songs in YouTube's own player. Settings → *EQ on YouTube songs* has the download and the steps. In Safari on an iPhone the same script (`eq-youtube.user.js`) is meant for the free **Userscripts** app; it has been tried on a real iPhone.
 
 There are no accounts: the library lives in the browser. Settings → *Back up* saves playlists, artists and EQ as a file, and *Restore a backup* loads it on another device or in the app.
 
