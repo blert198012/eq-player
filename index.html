@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="156c5b039ec8">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 34 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="bb4e91f1a57e">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 35 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -2732,6 +2732,8 @@ function hpFailed(t, e, at) {
   const m = String(e?.message || e);
   if (HP.on && (e?.net || !online() && !t.local)) return hpLost(at);                               // not the song's fault: it's tried again
   if (TRY.has(t.key) && online()) return undoVersion(t, 'That version can’t be played');
+  // SoundCloud took too long: the song you tapped gets a second chance before the next one is played.
+  if (HP.on && t.sc && !away() && HP.slowly !== t.key && /time[d ]*-? ?out|aborted/i.test(m)) { HP.slowly = t.key; return hpLost(at, 'SoundCloud is slow. Trying again…'); }
   if (!hpOff(t, m, at)) return;
   if (t.yt) { isNo(t, m); HP.on = false; if (away()) return advance(); if (passOver(t)) return; return startYT(t, at); }
   if (t.sc && /not on SoundCloud/.test(m) && online()) {                                          // a song SoundCloud keeps for its own app: YouTube has it
@@ -2743,10 +2745,10 @@ function hpFailed(t, e, at) {
 }
 // Nothing can be fetched now, and it's not the song's fault. It's tried again after a while (and at once when the phone is
 // back online or the screen comes back). The play button does the same at any time.
-function hpLost(at) {
+function hpLost(at, why) {
   const w = HP.w; clearTimeout(HP.t); HP.job++; HP.w = HP.s = HP.meta = null; drop(w);
   HP.lost = true; HP.at = at; HP.wait = HP.live = HP.on = false; setLoading(false); setPlayIcon(false); hpPos();
-  setMsg(online() ? 'No connection. Retrying…' : 'You’re offline. It plays when you’re back');
+  setMsg(why || online() ? why || 'No connection. Retrying…' : 'You’re offline. It plays when you’re back');
   HP.tries = (HP.tries || 0) + 1; if (HP.tries < 13) HP.t = setTimeout(() => { if (HP.lost && mode === 'host') hpP.play(); }, Math.min(15e3, 1e3 * 2 ** HP.tries));
 }
 addEventListener('online', () => { if (mode === 'host' && HP.lost) { HP.back = Date.now(); hpP.play(); } });
