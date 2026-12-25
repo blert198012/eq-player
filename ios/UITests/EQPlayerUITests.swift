@@ -51,10 +51,26 @@ final class EQPlayerUITests: XCTestCase {
         return p.reduce(0) { $0 * 60 + $1 }
     }
 
+    /// Types into the search box. The words of the last search are still there, also after the app was closed.
+    private func search(_ words: String) {
+        let q = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Search songs'")).firstMatch
+        tap(q)
+        sleep(1)
+        let clear = button("Clear search")
+        if clear.exists { tap(clear); sleep(1); tap(q); sleep(1) }
+        q.typeText(words + "\n")
+    }
+
     /// Says what was missing and what was on the screen instead.
     private func lost(_ what: String, file: StaticString, line: UInt) {
-        shot("x-missing")
-        for l in app.debugDescription.split(separator: "\n") where l.contains("label:") { print("[screen] \(l.trimmingCharacters(in: .whitespaces))") }
+        shot("x-missing-\(line)")
+        // Only what's in view: a long list would push the rest out of the log.
+        let high = app.frame.height
+        for l in app.debugDescription.split(separator: "\n") where l.contains("label:") {
+            let place = String(l).components(separatedBy: "{{").last ?? "", corner = place.components(separatedBy: "}").first ?? ""
+            let y = CGFloat(Double(corner.components(separatedBy: ", ").last ?? "") ?? 0)
+            if y >= 0 && y < high { print("[screen] " + String(l.trimmingCharacters(in: .whitespaces).prefix(170))) }
+        }
         XCTFail("Not on screen: \(what)", file: file, line: line)
     }
 
@@ -64,10 +80,7 @@ final class EQPlayerUITests: XCTestCase {
         sleep(3)
         shot("1-home-first")
         tap(button("Search"))
-        let q = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Search songs'")).firstMatch
-        tap(q)
-        sleep(1)
-        q.typeText("daft punk\n")
+        search("daft punk")
         let like = button("Save to Liked Songs")
         see(like, 40, "a heart")
         sleep(3)
@@ -136,6 +149,7 @@ final class EQPlayerUITests: XCTestCase {
         // Close the app completely: the library, the EQ and the last song are still there.
         app.terminate()
         app.launch()
+        tap(button("Home"), 60)          // it opens on the page it was closed on
         see(text("Your sound: Hip-Hop"), 40, "the EQ is kept")
         sleep(4)
         shot("9-home")
@@ -154,10 +168,7 @@ final class EQPlayerUITests: XCTestCase {
         defer { try? FileManager.default.removeItem(atPath: refuse) }
         app.launch()
         tap(button("Search"), 60)
-        let q = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Search songs'")).firstMatch
-        tap(q)
-        sleep(1)
-        q.typeText("fleetwood mac\n")          // nothing the first test saved: a saved song plays without asking anyone
+        search("fleetwood mac")          // nothing the first test saved: a saved song plays without asking anyone
         see(button("Save to Liked Songs"), 40, "a heart")
         sleep(3)
         tap(inView(app.webViews.buttons.matching(NSPredicate(format: "label MATCHES %@", "(?s).* · [2-4]:[0-5][0-9]"))))
@@ -185,10 +196,7 @@ final class EQPlayerUITests: XCTestCase {
     func testVisitArtistAndPlaylist() {
         app.launch()
         tap(button("Search"), 60)
-        let q = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Search songs'")).firstMatch
-        tap(q)
-        sleep(1)
-        q.typeText("daft punk\n")
+        search("daft punk")
         let artist = app.webViews.buttons.matching(NSPredicate(format: "label ENDSWITH ', Artist'")).firstMatch
         see(artist, 40, "an artist")
         sleep(3)

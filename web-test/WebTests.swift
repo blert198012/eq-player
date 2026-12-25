@@ -34,7 +34,7 @@ final class WebTests: XCTestCase {
     }
     private func open(_ url: String) {
         safari.launch()
-        for l in ["Continue", "Not Now", "Close"] where any(safari, l).waitForExistence(timeout: 2) { any(safari, l).tap() }
+        for l in ["Continue", "Not Now", "Close"] { let e = any(safari, l); if e.waitForExistence(timeout: 2) && e.isHittable { e.tap() } }          // the page has a "Close" too, out of sight
         XCUIDevice.shared.system.open(URL(string: url)!)
         sleep(4)
     }

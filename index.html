@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="bb4e91f1a57e">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 35 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="d8f82c039058">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 36 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -2240,7 +2240,7 @@ $('fEq').addEventListener('click', () => { closeFull(); showView('eq'); });
 // The small EQ curve on the player (bands plus the bass and treble), and the EQ name on Home.
 function drawEqBits() {
   // the same bars as on the home page
-  const b = heroBars().map(h => h * .46), c = S.eqOn || S.bassOn && (S.bass || S.treble) ? '#ff7f32' : '#8d837c', w = 200 / b.length;
+  const b = heroBars(1.5).map(h => h * .46), c = S.eqOn || S.bassOn && (S.bass || S.treble) ? '#ff7f32' : '#8d837c', w = 200 / b.length;
   $('fCurve').innerHTML = b.map((h, i) => `<rect x="${(i * w + w * .2).toFixed(1)}" y="${(23 - h / 2).toFixed(1)}" width="${(w * .6).toFixed(1)}" height="${h.toFixed(1)}" rx="${(w * .3).toFixed(1)}" fill="${c}"/>`).join('');
   drawReach();
   drawHero();
@@ -4244,12 +4244,12 @@ if (PC) {
 // The card on top shows the equalizer as bars, like the app's icon: how high each one is comes from the sliders, bass and
 // treble, and the louder the sound mode, the taller all of them. They move while a song plays.
 const HBARS = 25;
-function heroBars() {
+function heroBars(k = 1) {          // k: how much the shape stands out
   const v = eqValues(), g = v.g.slice(), lv = modeNow() === 'custom' ? loudNow() : LOUD[modeNow()] ?? LOUD.airpods;
   g[0] += v.bass * .8; g[1] += v.bass * .45; g[6] += v.treble * .45; g[7] += v.treble * .8;
   return Array.from({length: HBARS}, (_, i) => {
     const x = i / (HBARS - 1) * 7, a = Math.floor(x), t = x - a, s = t * t * (3 - 2 * t), y = g[a] + (g[Math.min(7, a + 1)] - g[a]) * s;
-    return Math.round(clamp(30 + lv * .36 + y * 2, 7, 100));
+    return Math.round(clamp(30 + lv * .36 + Math.sign(y) * Math.abs(y) ** .75 * 4.2 * k, 7, 100));      // a small change is seen too
   });
 }
 function heroHtml() {
