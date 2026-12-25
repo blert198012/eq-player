@@ -7,15 +7,16 @@
   const r = e => { const b = e.getBoundingClientRect(); return Math.round(b.top) + '-' + Math.round(b.bottom); }, vv = window.visualViewport;
   const how = () => `inner ${innerHeight} screen ${screen.height} client ${document.documentElement.clientHeight} fixed ${r(box)} seen ${Math.round(vv.height)}+${Math.round(vv.offsetTop)} scroll ${Math.round(scrollY)} safe ${getComputedStyle(box).paddingTop}/${getComputedStyle(box).paddingBottom} dock ${r(document.querySelector('.dock'))} mini ${r(document.getElementById('mini'))} nav ${r(document.querySelector('.nav'))}`;
   let got = [];
-  document.addEventListener('touchstart', e => { const t = e.touches[0], b = e.target.closest('.nav button,#mini,#full,input'); got.push({id: b?.id || e.target.className || e.target.tagName, y: Math.round(t.clientY), sy: Math.round(t.screenY), py: Math.round(t.pageY)}); }, {capture: true, passive: true});
+  document.addEventListener('touchstart', e => { const t = e.touches[0], b = e.target.closest('.nav button,#mini,#full,input'); got.push({id: b?.id || e.target.className || e.target.tagName, y: Math.round(t.clientY), sy: Math.round(t.screenY), py: Math.round(t.pageY)}); const x = got[got.length - 1]; setTimeout(() => x.view = E('inFull()') ? 'THE SONG' : E('view'), 500); }, {capture: true, passive: true});
   const vp = document.querySelector('meta[name=viewport]'); new MutationObserver(() => say('     viewport: ' + vp.content.slice(-40))).observe(vp, {attributes: true});
   addEventListener('resize', () => say('     resize: ' + how())); addEventListener('error', e => say('ERROR ' + e.message));
   const nav = async (n, what) => {
     say(`     ${what}: ${how()}`); got = []; step('NAV' + n); await until(() => got.length >= 4 || E('inFull()'), 25000); await wait(700);
-    const full = E('inFull()'), hit = got.map(g => g.id); say(`${!full && hit.join() === NAV.join() ? 'ok  ' : 'FAIL'} ${what}: touched ${got.map(g => `${g.id} (at ${g.y}, on the screen ${g.sy}, page ${g.py})`).join(', ')}${full ? ', THE SONG OPENED' : ''}, view ${E('view')}`);
+    const full = E('inFull()'); say(`${!full && got.length === 4 && got.every((g, i) => g.view === ['home', 'search', 'lib', 'eq'][i]) ? 'ok  ' : 'FAIL'} ${what}: touched ${got.map(g => `${g.id} -> ${g.view} (at ${g.y}, on the screen ${g.sy}, page ${g.py})`).join(', ')}${full ? ', THE SONG OPENED' : ''}, view ${E('view')}`);
     if (full) { E('closeFull()'); await wait(900); }
   };
   (async () => {
+    if (!navigator.standalone) return say('     this is Safari, waiting for the Home Screen');
     document.body.append(box); await until(() => E('FULL'), 15000); const go = +localStorage.tapsRun || 1; localStorage.tapsRun = go + 1;
     say(`     run ${go} standalone=${navigator.standalone} ` + how());
     let s = []; for (let i = 0; i < 4 && !s?.length; i++) try { s = await E(`(async () => (await svc('search', {src: 'sc', q: 'phonk'})).filter(t => t.full).map(tidy).slice(0, 3))()`); } catch (e) { say('search: ' + e.message); await wait(2000); }

@@ -134,10 +134,15 @@ final class WebTests: XCTestCase {
     }
     private func fromHome(_ then: (XCUIElement) -> Void) {
         forget(); open("http://localhost:8099/")
-        guard let menu = bar("Share") ?? bar("More") ?? bar("Page Menu") else { list("no menu"); return XCTFail("no menu in Safari's bar") }
-        let direct = menu.label == "Share"; menu.tap()
-        if !direct { guard let s = wait(["Share"], 10) else { list("no Share"); return XCTFail("no Share") }; s.tap() }
-        guard var add = wait(["Add to Home Screen", "View More", "Edit Actions…"], 40) else { shot("add-none"); list("no share sheet"); return XCTFail("the share sheet didn't open") }
+        var sheet: XCUIElement?
+        for n in 1...4 where sheet == nil {          // on a slow Mac the menu or the sheet sometimes doesn't come
+            if n > 1 { shot("add-none\(n)"); list("no share sheet, try \(n)"); safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap(); sleep(3) }
+            guard let menu = bar("Share") ?? bar("More") ?? bar("Page Menu") else { continue }
+            let direct = menu.label == "Share"; menu.tap(); sleep(1)
+            if !direct { guard let s = wait(["Share"], 10) else { continue }; s.tap() }
+            sheet = wait(["Add to Home Screen", "View More", "Edit Actions…"], 40)
+        }
+        guard var add = sheet else { shot("add-none"); return XCTFail("the share sheet didn't open") }
         shot("add-sheet")
         for _ in 0..<5 where add.label.lowercased() != "add to home screen" {
             add.tap(); sleep(2)
