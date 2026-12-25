@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="a2e84189cf0d">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 44 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="84c64cebb968">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 45 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -1039,7 +1039,22 @@ body.kb .dock{visibility:visible}
     </ol>
     <button class="btn big press" id="yhCheck" style="width:100%">Check if it works</button>
     <p id="yhSay" role="status" hidden></p>
+    <button class="btn big ghost press" id="yhBar" data-bar style="width:100%;margin-top:10px" hidden>Hide Safari’s bar</button>
     <p class="fine">Want an icon? In Safari tap <b>Share → Add to Home Screen</b> and turn <b>Open as Web App</b> off, or the EQ can’t reach YouTube songs.</p>
+    </div>
+  </div>
+</div>
+<div class="scrim" id="barSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Hide Safari’s bar">
+    <h3>Hide Safari’s bar <button class="ib" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></h3>
+    <div class="pad">
+    <p>Then EQ Player fills the whole screen like a normal app, and your EQ still works on every song.</p>
+    <ol class="steps big">
+      <li>Tap the <b>small icon at the left end</b> of Safari’s address bar.</li>
+      <li>Tap <b>Hide Toolbar</b>. If you don’t see it, tap <b>More</b> (the three dots) first.</li>
+    </ol>
+    <p class="fine">Need the bar again? Tap the very bottom edge of the screen.</p>
+    <button class="btn big press" data-close style="width:100%">Got it</button>
     </div>
   </div>
 </div>
@@ -5114,11 +5129,12 @@ function openAddon() {
   $('addDo').hidden = YTX; $('addTx').textContent = YTX ? 'It’s on. Songs that only YouTube has play with your EQ, bass and sound mode too.' : 'A few big songs are only on YouTube. This small free add-on lets your EQ, bass and sound mode work on those too. It takes about 2 minutes, once.';
   $('addCopy').textContent = /Edg\//.test(navigator.userAgent) ? 'edge://extensions' : 'chrome://extensions'; open('addSheet');
 }
-document.addEventListener('click', e => { if (e.target.closest('[data-addon]')) openAddon(); if (e.target.closest('[data-noeqc]')) { store.set('eqp-eqcard', '1'); drawHome(); } });
+document.addEventListener('click', e => { if (e.target.closest('[data-addon]')) openAddon(); if (e.target.closest('[data-noeqc]')) { store.set('eqp-eqcard', '1'); drawHome(); }
+  if (e.target.closest('[data-bar]')) { close('ytHelp'); open('barSheet'); } if (e.target.closest('[data-nobar]') || e.target.closest('#barSheet .big[data-close]')) { store.set('eqp-barcard', '1'); drawHome(); } });
 /* -- the iPhone's steps: they end with a real try -- */
 const yhSay = (t, good) => { $('yhSay').hidden = !t; $('yhSay').textContent = t || ''; $('yhSay').classList.toggle('good', !!good); };
 function drawYh() {
-  $('yhHome').hidden = !homeApp(); $('yhSteps').hidden = $('yhCheck').hidden = homeApp();
+  $('yhHome').hidden = !homeApp(); $('yhSteps').hidden = $('yhCheck').hidden = homeApp(); $('yhBar').hidden = !YTS || homeApp();
   $('yhCheck').textContent = YTS ? 'Check again' : 'Check if it works'; yhSay(YTS && !homeApp() ? 'It’s on. Every song has your EQ.' : '', true);
 }
 async function yhTry(quiet) {
@@ -5128,7 +5144,7 @@ async function yhTry(quiet) {
     if (!YTS) ytHelperOff();
     if (!await ytHelper()) return quiet ? 0 : yhSay(YTX ? 'An older version of the add-on is installed. Do step 3 again to update it, then check once more.' : 'The add-on doesn’t answer yet. Go through step 2 and 3 again, then check once more.');
     // A real song: its list of pieces and the first piece.
-    try { const r = await ytSound('dQw4w9WgXcQ'), b = await ytPiece(r.parts[1]); if (!(b?.byteLength > 1e4)) throw new Error('empty'); YTS = true; markEq(); yhSay('It works. YouTube songs have your EQ now too.', true); }
+    try { const r = await ytSound('dQw4w9WgXcQ'), b = await ytPiece(r.parts[1]); if (!(b?.byteLength > 1e4)) throw new Error('empty'); YTS = true; markEq(); yhSay('It works. YouTube songs have your EQ now too.', true); $('yhBar').hidden = homeApp(); }
     catch (e) { yhSay('The add-on is on, but YouTube didn’t give the test song’s sound out: ' + String(e?.message || e).slice(0, 160) + '. YouTube songs still get your EQ in YouTube’s own player.'); }
   } finally { yhTry.on = false; $('yhCheck').disabled = false; $('yhCheck').textContent = 'Check again'; }
 }
@@ -5178,7 +5194,8 @@ addEventListener('appinstalled', () => { instEv = null; drawInst(); if (view ===
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 const MACSAF = PC && /Macintosh.*Version\/\d+.*Safari/.test(navigator.userAgent) && !IOS;
 // On an iPhone: how to get the EQ on YouTube songs too.
-const eqCard = () => !IOS || !FULL || NATIVE || YTS || store.get('eqp-eqcard') === '1' ? '' : `<div class="addcard"><span class="tx"><b>Your EQ on every song</b><small>YouTube songs too, also with the phone locked. Free, 3 minutes, no computer.</small></span><button class="btn sm press" data-addon>Set up</button><button class="ib press" data-noeqc aria-label="Hide this">${ic('x')}</button></div>`;
+const barCard = () => !IOS || NATIVE || !YTS || homeApp() || store.get('eqp-barcard') === '1' ? '' : `<div class="addcard"><span class="tx"><b>Hide Safari’s bar</b><small>2 taps, then this looks like a normal app.</small></span><button class="btn sm press" data-bar>Show me</button><button class="ib press" data-nobar aria-label="Hide this">${ic('x')}</button></div>`;
+const eqCard = () => barCard() || (!IOS || !FULL || NATIVE || YTS || store.get('eqp-eqcard') === '1' ? '' : `<div class="addcard"><span class="tx"><b>Your EQ on every song</b><small>YouTube songs too, also with the phone locked. Free, 3 minutes, no computer.</small></span><button class="btn sm press" data-addon>Set up</button><button class="ib press" data-noeqc aria-label="Hide this">${ic('x')}</button></div>`);
 function addCard() {
   if (NATIVE || !FULL || navigator.standalone || matchMedia('(display-mode: standalone)').matches || !(IOS || instEv || MACSAF) || store.get('eqp-add') === '1') return '';
   return `<div class="addcard"><span class="tx"><b>${PC ? 'Get it as a desktop app' : 'Get the app'}</b><small>${instEv ? PC ? 'Free. It gets its own window and icon, like Spotify.' : 'Free, and it opens like any other app.' : MACSAF ? 'In Safari’s menu at the top: <b>File</b>, then <b>Add to Dock</b>. It gets its own window and icon.' : 'In Safari tap <b>•••</b> or <b>Share</b>, then <b>Add to Home Screen</b>.' + (YTS ? ' Turn <b>Open as Web App</b> off, or YouTube songs lose the EQ.' : '')}</small></span>${instEv ? '<button class="btn sm press" data-inst>Install</button>' : ''}<button class="ib press" data-noadd aria-label="Hide this">${ic('x')}</button></div>`;
