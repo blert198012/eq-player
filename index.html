@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="0420c24c09e3">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 40 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="1fd27d61bd54">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 41 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -164,7 +164,13 @@ body.hasnow:not(.paused):not(.loading) .hbars i{animation:hb var(--t) ease-in-ou
 .bars i{width:3px;height:16px;background:var(--or);border-radius:1px;animation:eqb .8s ease-in-out infinite alternate;transform-origin:center}
 .bars i:nth-child(2){animation-delay:-.35s}.bars i:nth-child(3){animation-delay:-.6s}
 @keyframes eqb{from{transform:scaleY(.25)}}
-body.paused .bars i{animation-play-state:paused}
+/* the bars are only there while the song is heard: not when it's paused, and faint while it loads */
+body.paused .row.on .bars{display:none}
+body.loading .row.on .bars{display:flex}
+body.loading .bars i{animation:none;opacity:.45}         /* still, on purpose: an animation here makes the song start later */
+.wNow{font-style:normal}.wNow::before{content:"Now playing"}
+body.paused .wNow::before{content:"Paused"}
+body.loading .wNow::before{content:"Loading"}
 .li .ib{width:44px;height:52px;color:var(--dim)}
 .li .ib .i{width:21px;height:21px}
 .like[aria-pressed=true]{color:var(--or)!important}
@@ -287,6 +293,7 @@ body.stuck #vPage .plbar .ib,#vPage.plain .plbar .ib{background:none}
 .about b{display:block;margin-top:8px;color:#fff;font-size:14px;font-weight:600}
 .num{position:relative;width:30px;height:50px;display:grid;place-items:center;flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums}
 .row.on .num{color:transparent}
+body.paused:not(.loading) .row.on .num{color:var(--or)}
 .row.on .num .bars{background:none}
 .pgh{padding:calc(var(--safe-t) + 62px) 16px 4px}
 .pgh h1{font-size:28px;font-weight:700;letter-spacing:-.015em;line-height:1.15}
@@ -1512,6 +1519,7 @@ const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { 
 const theirs = (up, artist) => { const a = flat(up).replace(/\b(official|music|channel|tv|band)\b/g, ' ').replace(/ /g, ''), b = flat(artist).replace(/ /g, ''); return !b || a === b || a.length > 2 && b.startsWith(a) || b.length > 2 && a.startsWith(b) && /^(tv|vevo|music|official|band|channel)$/.test(a.slice(b.length)); };
 // "Artist - Song (Official Video)" by "ArtistVEVO"  ->  Song, Artist
 const VERSION = /^(\d{4}\s+)?([\p{L}\d'’]+\s+)?(mix|remix|edit|version|live|remaster(ed)?|acoustic|instrumental|demo|slowed|sped up|reverb)(\s+(version|mix|edit|session))?(\s+\d{4})?$/iu;
+let knowUp = t => t;                                       // see known.js
 function tidy(t) {
   if (!t.yt && !t.sc || t.raw === false) return t;
   let title = t.title.replace(/\s*[(\[]([^()\[\]]*)[)\]]/g, (all, x) =>
@@ -1526,7 +1534,7 @@ function tidy(t) {
   }
   // by: whoever put it up, if that's not the artist. sure: YouTube says it's the artist's own channel ("Santan Dave" for Dave), or the title names them too.
   const mine = theirs(up, artist) || !!t.yt && !!t.known && [artist, up].some((x, i, l) => (' ' + flat(l[1 - i]) + ' ').includes(' ' + flat(x) + ' ') || norm(l[1 - i]).includes(norm(x)) || flat(x).split(' ').sort().join() === flat(l[1 - i]).split(' ').sort().join());
-  return {...t, title, artist, by: mine ? '' : up, sure: mine && (!!t.known || !!m && norm(m[1]) === norm(up)), raw: false};
+  return knowUp({...t, title, artist, by: mine ? '' : up, sure: mine && (!!t.known || !!m && norm(m[1]) === norm(up)), raw: false});
 }
 
 // Covers. YouTube: a small clean frame everywhere, and the big one on the player if it exists.
@@ -1854,6 +1862,7 @@ function guessSong(q, l) {
 
 /* ---------- playback ---------- */
 let mode = 'audio', nowKey = null, playId = 0, playCtx = {from: '', name: ''}, failRun = 0;
+let askNat = null;          // {i, key}: the song the app was last asked to play. Its reports about another song are older than that tap.
 let restored = null;        // {t, dur}: last session's song, shown but not started yet
 let yt = null, ytReady = false, ytPending = null;
 
@@ -1949,7 +1958,7 @@ function startAudio(t, url, at) {
   fx.play().catch(err => { if (err.name === 'NotAllowedError') { setLoading(false); setPlayIcon(false); } });
 }
 function startYT(t, at = 0) {
-  tell('stop');
+  tell('stop'); startYT.used = true;
   startYT.own = !$('full').classList.contains('open');
   mode = 'yt'; ytSlow = false; setLoading(true); showVideo(true); if (!(YTX && PC)) openFull(); loadYT();
   if (ytEq !== 'on') ytEq = ytEq ? 'waiting' : ''; if (YTX) sendYtEq();
@@ -2020,13 +2029,15 @@ function queueAt() { const to = inFull() && DESK.matches ? $('fUp') : $('queueSh
 function drawQueue() {
   if (QDRAG) return;
   const n = queue[idx], up = queue.slice(idx + 1, idx + 51);
-  $('queueList').innerHTML = (n ? `<div class="song" style="border:0;padding-bottom:4px">${tcv(n)}<span class="tx"><b class="cut" style="color:var(--or)">${esc(n.title)}</b><small class="cut">Now playing · ${esc(n.artist || srcName(n))}</small></span></div>` : '')
-    + (up.length ? `<ul class="list">${up.map((t, j) => `<li class="li"><button class="row" data-j="${idx + 1 + j}">${tcv(t)}<span class="tx"><span class="t cut">${esc(t.title)}</span><span class="a"><span class="cut">${esc(t.artist || srcName(t))}</span></span></span></button><button class="ib press" data-rm="${idx + 1 + j}" aria-label="Remove from queue">${ic('x')}</button><span class="ib grip" data-grip aria-hidden="true">${ic('menu')}</span></li>`).join('')}</ul>`
+  $('queueList').innerHTML = (n ? `<div class="song" style="border:0;padding-bottom:4px">${tcv(n)}<span class="tx"><b class="cut" style="color:var(--or)">${esc(n.title)}</b><small class="cut"><i class="wNow"></i> · ${esc(n.artist || srcName(n))}</small></span></div>` : '')
+    + (up.length ? `<ul class="list">${up.map((t, j) => `<li class="li" data-key="${esc(t.key)}"><button class="row" data-j="${idx + 1 + j}">${tcv(t)}<span class="tx"><span class="t cut">${esc(t.title)}</span><span class="a"><span class="cut">${esc(t.artist || srcName(t))}</span></span></span></button><button class="ib press" data-rm="${idx + 1 + j}" aria-label="Remove from queue">${ic('x')}</button><span class="ib grip" data-grip aria-hidden="true">${ic('menu')}</span></li>`).join('')}</ul>`
       : `<div class="empty" style="padding:28px 32px">${playCtx.busy ? 'Finding similar songs…' : PP.repeat === 'all' ? 'This list starts again after this song.' : 'Nothing else is queued. Use ⋮ on any song to add it here.'}</div>`);
 }
 $('queueList').addEventListener('click', e => {
-  const r = e.target.closest('[data-rm]'); if (r) { queueDrop(+r.dataset.rm); return; }
-  const b = e.target.closest('[data-j]'); if (b) { ownNext = 0; playIdx(+b.dataset.j); }
+  // The row's song, wherever it is by now: the order can change behind an open panel.
+  const k = e.target.closest('[data-key]')?.dataset.key, at = j => queue[j]?.key === k ? j : queue.findIndex((x, i) => i > idx && x.key === k);
+  const r = e.target.closest('[data-rm]'); if (r) { const i = at(+r.dataset.rm); if (i > idx) queueDrop(i); else drawQueue(); return; }
+  const b = e.target.closest('[data-j]'); if (b) { const i = at(+b.dataset.j); if (i < 0) return drawQueue(); ownNext = 0; playIdx(i); }
 });
 $('fQueue').addEventListener('click', () => { if (!$('queueSheet').hidden) { close('queueSheet'); return; } drawQueue(); open('queueSheet'); });
 
@@ -2064,6 +2075,7 @@ async function playIdx(i, at = 0) {
   if (NATIVE) {
     mode = 'native'; showVideo(false); setEqNote('');
     NS = {playing: false, time: at, dur: t.dur || 0};
+    askNat = {i, key: t.key, on: Date.now()};
     tell('play', {queue: queue.map(slim), index: i, at, radio: !!playCtx.radio});
     return;
   }
@@ -2144,7 +2156,9 @@ window.eqpNative = e => {
     return;
   }
   if (e.type === 'state') {
-    if (e.i >= 0 && e.i !== idx && queue[e.i]?.key === e.key) { moved(e.i); setNow(queue[e.i]); }
+    // Until the app reports the song it was last asked for, its reports about other songs are older than that tap: they don't count.
+    if (askNat) { if ((e.i !== askNat.i || e.key !== askNat.key) && Date.now() - askNat.on < 4000) return; askNat = null; }
+    if (e.i >= 0 && e.i !== idx && queue[e.i]?.key === e.key) { NS = {playing: false, time: 0, dur: 0}; moved(e.i); setNow(queue[e.i]); }
     if (e.key !== nowKey) return;
     NS = {playing: !!e.playing, time: +e.time || 0, dur: +e.dur || NS.dur};
     setPlayIcon(NS.playing); setLoading(!!e.loading, e.p);
@@ -2155,7 +2169,7 @@ window.eqpNative = e => {
     if (e.offline) { setLoading(false); setPlayIcon(false); setMsg('You’re offline and this isn’t saved'); if (!$('full').classList.contains('open')) toast('You’re offline, and this song isn’t saved'); }
     else if (t.yt && document.visibilityState === 'visible') startYT(t);
     else skipSoon(t.local ? `That file isn’t on this ${HERE} anymore` : 'Couldn’t play “' + t.title + '”');
-  } else if (e.type === 'ended') { NS.playing = false; setLoading(false); setPlayIcon(false); }
+  } else if (e.type === 'ended') { askNat = null; NS.playing = false; setLoading(false); setPlayIcon(false); }
 };
 
 // YouTube's official embedded player. Safari needs it ready before a tap; the app only as a last resort.
@@ -2215,7 +2229,7 @@ function setShuffle(on) {
   PP.shuffle = on; savePP(); drawModes();
   if (!queueOrig || !queue[idx]) return;
   const cur = queue[idx]; ownNext = 0;
-  if (on) { queue = [cur, ...shuffled(queueOrig.filter(x => x.key !== cur.key))]; idx = 0; }
+  if (on) { const rest = queueOrig.slice(), at = rest.findIndex(x => x.key === cur.key); if (at >= 0) rest.splice(at, 1); queue = [cur, ...shuffled(rest)]; idx = 0; }      // only this copy: a list with the same song twice keeps the other
   else { queue = queueOrig.slice(); idx = Math.max(0, queue.findIndex(x => x.key === cur.key)); }
   queueChanged();
 }
@@ -2238,6 +2252,7 @@ function restoreLast() {
   queue = x.q; queueOrig = x.o?.length === queue.length ? x.o.map(i => queue[i]) : queue.slice(); idx = x.i; nowKey = queue[idx].key; playCtx = x.ctx || playCtx;
   restored = {t: x.t || 0, dur: x.dur || queue[idx].dur || 0};
   setNow(queue[idx], true); showPos(restored.t, restored.dur);
+  const n = queue[idx]; $('npA').textContent = 'Last played · ' + (n.artist || srcName(n));       // nothing is heard yet
 }
 const goingAway = () => { if (!restored) saveLast(); saveSpot(); store.flush(); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') goingAway(); });
@@ -2519,15 +2534,43 @@ async function lookAhead(items, my) {
   if (NATIVE || !FULL || !OAC) return;
   const look = [...items.slice(0, 8), ...items.slice(items.ytAt ?? 8).filter(t => t.yt && !t.by).slice(0, 2)].filter(t => (t.sc || t.yt) && t.full !== false && !noSound.has(t.key) && !PRE.has(t.key));
   const tapped = () => mode === 'host' && HP.on && (!HP.w || HP.wait || HP.w.to - HP.w.from <= QUICK && HP.w.to < HP.s?.n);      // that song goes first
-  const run = async l => { for (const t of l) {
+  coolDown(); const first = items.filter((t, i) => !folded.has(i)).slice(0, 2);
+  const run = async l => { for (const t of l) for (let n = 0; n < 2; n++) {
     while (tapped() && my === searchId) await new Promise(r => setTimeout(r, 300));
     if (my !== searchId || document.hidden) return;
-    if (t.yt) { CHECKING.add(t.key); markEq(); }
-    try { PRE.set(t.key, {...await lookUp(t, newSong(t), true), on: Date.now()}); if (PRE.size > 30) PRE.delete(PRE.keys().next().value); } catch (e) { if (t.yt) isNo(t, e); }
-    CHECKING.delete(t.key); markEq();
-    await new Promise(r => setTimeout(r, 250));
+    if (t.yt && !REAL.has(t.key)) { CHECKING.add(t.key); markEq(); } const s = newSong(t);
+    try { PRE.set(t.key, {...await lookUp(t, s, true, s), on: Date.now()}); if (PRE.size > 30) PRE.delete(PRE.keys().next().value); if (first.includes(t) && my === searchId && !tapped()) warmUp(t); } catch (e) { if (t.yt && !s.dead) isNo(t, e); }
+    CHECKING.delete(t.key); markEq(); if (s.dead) continue;                // stopped for a song that was tapped: once more after that
+    await new Promise(r => setTimeout(r, 250)); break;
   } };
   await Promise.all([run(look.filter(t => t.yt)), run(look.filter(t => !t.yt).slice(0, 4))]);
+}
+
+// The first seconds of a song that will probably be tapped are finished before the tap (about 300 KB), so it starts at once.
+// That's the first two results, the first song of a playlist and the one from last time. Not when the phone saves data.
+const WARM = new Map(), LINE = {ms: 0, on: 0};             // song -> {key, s, w}. LINE: how long one piece takes on this connection
+async function warmUp(t, at = 0) {
+  if (navigator.connection?.saveData || WARM.has(t.key) || t.local || t.dur > LONG || t.key === nowKey && mode === 'host') return;
+  const me = {key: t.key, s: null, w: null}, gone = () => WARM.get(t.key) !== me; WARM.set(t.key, me);
+  try {
+    const s = await openSong(t); if (gone() || !s.parts) return;
+    const i = pieceAt(s, at), [, b] = winOf(s, i), n = b - i > QUICK + 2 ? await quickly(s, i, b) : b - i; if (gone() || n > QUICK + 2) return;
+    const w = await finish(s, i, i + n, gone); if (gone()) return URL.revokeObjectURL(w.url);
+    me.s = s; me.w = w;
+  } catch { if (!gone()) WARM.delete(t.key); }
+}
+function coolDown() { for (const [k, x] of WARM) { if (x.w) drop(x.w); if (k !== nowKey && k !== READY?.key) { SONGS.get(k)?.stop(); SONGS.delete(k); } } WARM.clear(); }
+// The song from last time, from the place where it was.
+const warmLast = () => { const t = queue[idx]; if (restored && t && OAC && !document.hidden && (t.sc || REAL.has(t.key) || SAVED.has(t.key)) && !noSound.has(t.key)) warmUp(t, restored.t); };
+// The songs at the top of a list that was opened: where their sound is, and the beginning of the first one. Only those that need no search.
+let topJob = 0;
+async function warmList(l) {
+  if (NATIVE || !FULL || !OAC || YTS) return; const my = ++topJob, ok = () => my === topJob && !document.hidden && !(HP.on && (!HP.w || HP.wait)) && mode !== 'yt';
+  await new Promise(r => setTimeout(r, 500)); if (!ok()) return; coolDown();
+  for (const t of l.filter(t => !t.local && (t.sc || REAL.has(t.key)) && t.full !== false).slice(0, 5)) {
+    if (!ok()) return; if (SAVED.has(t.key) || PRE.has(t.key) && Date.now() - PRE.get(t.key).on < 18e5) { if (t === l[0]) warmUp(t); continue; }
+    const s = newSong(t); try { PRE.set(t.key, {...await lookUp(t, s, true, s), on: Date.now()}); if (PRE.size > 30) PRE.delete(PRE.keys().next().value); if (t === l[0] && ok()) warmUp(t); } catch {}
+  }
 }
 
 /* -- the file: SoundCloud's pieces are fragments of an MP4. They're put together as a normal one that can be decoded -- */
@@ -2584,7 +2627,7 @@ let pulls = [], pulling = 0;
 function pull(url, s) { return new Promise((ok, no) => { pulls.push({url, s, ok, no, n: 0}); pullMore(); }); }
 function pullMore() {
   while (pulling < 6 && pulls.length) {
-    const p = pulls.shift(); if (p.s.dead) { p.no(new Error('gone')); continue; }
+    const i = pulls.findIndex(p => p.s.key === nowKey), [p] = pulls.splice(Math.max(0, i), 1); if (p.s.dead) { p.no(new Error('gone')); continue; }
     pulling++;
     (async () => {
       if (/^ytx:/.test(p.url)) return ytPiece(p.url);
@@ -2597,18 +2640,19 @@ function pullMore() {
 }
 // Where a song's sound is at SoundCloud. An upload that was tapped is played as it is. For a song from YouTube, or one that
 // SoundCloud keeps for its own app, an upload stands in, but only one that sounds just like the official preview.
-const BUSY = new Map();
-function lookUp(t, s, only) {                              // only: SoundCloud only, not YouTube through the add-on
+const BUSY = new Map(), WEAK = new Map();                  // WEAK: lookups nobody waits for yet. A tap on another song stops them.
+function lookUp(t, s, only, weak) {                        // only: SoundCloud only, not YouTube through the add-on
   const sc = () => {
-    if (!BUSY.has(t.key)) BUSY.set(t.key, lookUpNow(t, newSong(t)).finally(() => BUSY.delete(t.key)));
+    if (!weak) WEAK.delete(t.key);
+    if (!BUSY.has(t.key)) { if (weak) WEAK.set(t.key, weak); const p = lookUpNow(t, weak || newSong(t)).finally(() => { if (BUSY.get(t.key) === p) BUSY.delete(t.key); if (WEAK.get(t.key) === weak) WEAK.delete(t.key); }); BUSY.set(t.key, p); }
     return BUSY.get(t.key).then(r => { if (s.dead) throw new Error('gone'); return r; });
   };
   return only || !YTS || TRY.has(t.key) || MINE.has(t.key) ? sc() : anySound(t, s, sc);
 }
 async function lookUpNow(t, s) {
   if (TRY.has(t.key)) { const r = await svc('resolve', {sc: TRY.get(t.key).sc}); if (!r.parts) throw new Error('not given out'); return r; }          // picked by hand, see pick.js
-  const was = REAL.get(t.key);
-  if (was) try { const r = await svc('resolve', {sc: was[0]}); if (r.parts) return {...r, cut: was[1], speed: was[2] || 1}; } catch (e) { if (!online() || s.dead) throw e; }
+  const kn = knows(t), was = REAL.get(t.key) || kn?.[1] && kn.slice(1); if (!was && kn) throw new Error('not on SoundCloud');
+  if (was) try { const r = await svc('resolve', {sc: was[0]}); if (r.parts) { if (!REAL.has(t.key)) setReal(t, was); return {...r, cut: was[1], speed: was[2] || 1}; } } catch (e) { if (!online() || s.dead) throw e; }
   const r = await svc('resolve', {yt: t.yt, sc: t.sc, sid: /^\w{22}$/.test(t.sid) ? t.sid : undefined, title: t.title, artist: t.artist, dur: t.dur});
   if (r.parts) { if (t.yt && r.from) setReal(t, [r.from, 0]); return r; }          // the artist's own upload
   if (r.dur) LEN.set(t.key, r.dur);
@@ -2670,7 +2714,7 @@ function openSong(t) {
   SONGS.set(t.key, p); p.catch(() => { if (SONGS.get(t.key) === p) SONGS.delete(t.key); });
   return p;
 }
-const keepSongs = keys => { for (const [k, p] of SONGS) if (!keys.includes(k)) { p.stop(); SONGS.delete(k); } };
+const keepSongs = keys => { for (const [k, p] of SONGS) if (!keys.includes(k) && !WARM.get(k)?.w) { WARM.delete(k); p.stop(); SONGS.delete(k); } };      // what's finished ahead needs no line anymore
 const piece = (s, i) => s.seg[i] ||= (typeof s.parts[i] === 'string' ? pull(s.parts[i], s) : Promise.resolve(s.parts[i])).then(b => mp4Frames(s.head, new Uint8Array(b))).catch(e => { s.seg[i] = null; throw e; });
 const pieces = (s, a, b) => Promise.all(Array.from({length: b - a}, (_, i) => piece(s, a + i)));
 const pieceAt = (s, t) => { let i = s.starts.findIndex(x => x > t); return i < 0 ? s.n - 1 : Math.max(0, i - 1); };
@@ -2705,15 +2749,17 @@ const drop = w => { if (w && w !== HP.w && w !== READY?.w) URL.revokeObjectURL(w
 /* -- playing it -- */
 function hpStart(t, at) {
   mode = 'host'; showVideo(false); setEqNote(''); note(askRight(t));
-  const job = ++HP.job, gone = () => job !== HP.job; clearTimeout(HP.t); aheadTap(t);
+  const job = ++HP.job, gone = () => job !== HP.job; clearTimeout(HP.t); aheadTap(t); for (const [k, s] of WEAK) if (k !== t.key) { s.dead = true; s.stop.abort(); WEAK.delete(k); BUSY.delete(k); }
+  if (startYT.used) { startYT.used = false; try { yt?.stopVideo?.(); } catch {} }                  // not only paused: the lock screen could go on showing YouTube's last song
   HP.on = true; HP.at = at; HP.live = HP.bad = HP.lost = false; HP.meta = null;
-  const has = [HP, READY].find(x => x?.s && x.s.key === t.key && x.w?.sig === eqSig() && at >= x.w.at && at < x.w.at + x.w.len);
-  if (has) { HP.s = has.s; const w = has.w; if (has === READY) READY = null; hpUse(w, at); keepSongs([t.key]); HP.t = setTimeout(hpSettle, 400); return; }     // at once: the phone may be locked
+  const has = [HP, READY, WARM.get(t.key)].find(x => x?.s && x.s.key === t.key && x.w?.sig === eqSig() && at >= x.w.at && at < x.w.at + x.w.len);
+  if (has) { HP.s = has.s; const w = has.w; if (has === READY) READY = null; else if (has !== HP) WARM.delete(t.key); hpUse(w, at); keepSongs([t.key]); HP.t = setTimeout(hpSettle, 400); return; }     // at once: the phone may be locked
   const w = HP.w; HP.w = HP.s = null; drop(w);
   keepSongs([t.key, READY?.key]);
   (async () => {
     try {
-      const s = await openSong(t); if (gone()) return;
+      const p = openSong(t), s = t.yt && !sure(t) && !away() ? await Promise.race([p, new Promise(ok => setTimeout(ok, 7000))]) : await p; if (gone()) return;
+      if (!s) return tooLong(t, p, at);
       HP.s = s;
       if (s.file && t.dur > LONG) { if (s.url || t.local) return startAudio(t, t.local ? await localUrlFor(t) : s.url, at); throw new Error('too long'); }
       await hpGo(gone);
@@ -2724,7 +2770,9 @@ function hpStart(t, at) {
 // So two only when the connection is quick enough for that: two pieces that aren't here yet are timed.
 async function quickly(s, i, b) {
   const T = performance.now(), l = Array.from({length: b - i}, (_, k) => i + k), have = l.filter(k => s.seg[k]).length, get = l.filter(k => !s.seg[k]).slice(0, 2);
+  if (have > 1 && Date.now() - LINE.on < 6e4) { await pieces(s, i, i + 2); return LINE.ms * (b - i - have) < 9000 ? 2 : QUICK; }
   await Promise.all([pieces(s, i, i + 2), ...get.map(k => piece(s, k))]);
+  if (get.length) { LINE.ms = (performance.now() - T) / get.length; LINE.on = Date.now(); }
   return (performance.now() - T) / Math.max(1, get.length) * (b - i - have - get.length) < 9000 ? 2 : QUICK;
 }
 // From HP.at on: a few pieces first, then the rest.
@@ -2745,6 +2793,11 @@ function hpOff(t, m, at) {
   if (!online() && !t.local) { stop(); setMsg('You’re offline'); return false; }
   if (away() && t.yt && !/not on SoundCloud/.test(m)) { skipSoon('Couldn’t play “' + t.title + '”'); return false; }      // no answer: don't run through the whole queue
   return true;
+}
+// It's still being looked for after 7 seconds: YouTube's player starts, and as soon as the song is found it goes on from there with the EQ.
+function tooLong(t, p, at) {
+  HP.job++; HP.on = false; if (passOver(t)) return; startYT(t, at);
+  const id = playId; p.then(() => { if (id === playId && mode === 'yt' && nowKey === t.key && yt?.getPlayerState?.() !== 2 && !away()) { playIdx(idx, Math.max(at, P.time() || 0)); toast('Your EQ is on now'); } }, e => { if (t.yt) isNo(t, e); });
 }
 function hpFailed(t, e, at) {
   const m = String(e?.message || e);
@@ -2806,6 +2859,8 @@ const hpP = {
     hpGo(gone).catch(e => { if (!gone()) hpFailed(song, e, t); });
   }
 };
+// While the first part is being opened nothing heavy runs next to it: on an iPhone it opens a second later otherwise. The rest is fetched meanwhile.
+const opened = () => new Promise(ok => { const a = HP.cur, end = () => { clearTimeout(x); a.removeEventListener('playing', end); ok(); }, x = setTimeout(end, 1500); a.addEventListener('playing', end); });
 // Brings the finished sound up to date with the EQ and the place in the song, then gets the next one ready.
 async function hpSettle() {
   const job = ++HP.job, gone = () => job !== HP.job, s = HP.s, t = queue[idx]; clearTimeout(HP.t);
@@ -2815,6 +2870,7 @@ async function hpSettle() {
     await HP.quick; if (gone()) return;
     const [a, b] = winOf(s, pieceAt(s, hpTime())), w = HP.w;
     if (!w || HP.wait || HP.live || w.from !== a || w.to !== b || w.part || w.sig !== eqSig()) {
+      if (w && !HP.wait && HP.on && HP.cur !== fx && HP.cur.readyState < 3 && !away()) { if (s.parts) pieces(s, a, b).catch(() => {}); await opened(); if (gone()) return; }
       const next = await finish(s, a, b, gone); if (gone()) return drop(next);
       if (next.sig !== eqSig()) { drop(next); return hpSettle(); }
       await hpSwap(next, gone); if (gone()) return;
@@ -3305,6 +3361,15 @@ function passOver(t) {
   AUTO = null; goNext(nextIdx(true)); return true;
 }
 
+/* ---------- popular songs the app knows already ---------- */
+// Which upload on SoundCloud is really the song takes seconds to find out, because its sound is compared. For songs a lot of
+// people look for that was done before, with the same check. A song's name and first artist -> [[length, upload, where it ends
+// in it, speed]]. Upload 0: nobody has it, so YouTube's player can start inside the tap (believed for a while only).
+const KN = {"gods plan|drake":[[357,478113714,199.5]],"fein|travis scott":[[194,1627254540,192.1]],"kill bill|sza":[[276,0]],"location|dave":[[253,0]],"lose yourself|eminem":[[328,1966974907,322.4,0.7987]],"drip too hard|lil baby":[[147,507917439,0,0.7889]],"praise the lord da shine|asap rocky":[[207,0]],"pink white|frank ocean":[[185,279166871]],"the spins|mac miller":[[197,1445531827,0,1.097]],"in da club|50 cent":[[248,2394581472]],"juicy|the notorious b i g":[[253,207995057,0,0.999]],"drop it like its hot|snoop dogg":[[264,0]],"halo|beyonce":[[225,1497064975,237]],"locked out of heaven|bruno mars":[[235,70709284]],"espresso|sabrina carpenter":[[176,2438851080,0,1.0799]],"drivers license|olivia rodrigo":[[243,966665869,0,0.9187]],"say so|doja cat":[[208,0]],"as it was|harry styles":[[166,1445889643,0,1.1595]],"yellow|coldplay":[[273,900362902,0,0.8958]],"numb 4k upgrade|linkin park":[[188,239564117,0,1.1364]],"daisies|justin bieber":[[177,2133126021,176.9]],"calm down|rema":[[217,1998750399,220.1]],"essence|wizkid":[[250,0]],"rush|ayra starr":[[186,1734243768,185.5]],"water|tyla":[[194,1962042787,0,1.065]],"vossi bop|stormzy":[[197,0]],"woi|digga d":[[181,0]],"ladbroke grove|aj tracey":[[193,0]],"summer|calvin harris":[[221,296632598,0,1.2056]],"levels|avicii":[[199,54728377]],"latch|disclosure":[[257,2108562255,257.5]],"girls|dom dolla":[[211,1994091947,210]],"dont you worry child feat john martin pete tong radio 1 exclusive 10 08 12|swedish house mafia":[[317,0]],"phonky town|playaphonk":[[142,1202899858,0,1.1042]],"dont explicit version|bryson tiller":[[224,171442160]],"prblms|6lack":[[247,277419061]],"telepatia|kali uchis":[[161,994608442,0,0.9493]],"redbone|childish gambino":[[328,0]],"summertime sadness|lana del rey":[[266,1458541915,0,1.2]],"stick season|noah kahan":[[183,1642949688,0,1.1944]],"starburster|fontaines d c":[[222,2321934143]],"bohemian rhapsody|queen":[[359,0]],"smells like teen spirit|nirvana":[[279,1168885378,0,1.1434]],"creep|radiohead":[[237,1370263858,0,1.1024]],"dancing queen from abba in concert|abba":[[226,0]],"africa|toto":[[272,2460058851,261.3,1.004]],"feel good inc|gorillaz":[[255,948986680]],"despacito|luis fonsi":[[282,0]],"first class|jack harlow":[[155,1253831776]],"rapstar|polo g":[[169,1034586154,166.6]],"shotta flow|nle choppa":[[173,0]],"overseas|ken carson":[[142,1803173052]],"faucet failure|ski mask the slump god":[[146,0]],"ice spice munch|nle choppa":[[233,0]],"good luck babe|chappell roan":[[219,1814006586,0,1.15]],"beautiful things|benson boone":[[181,0]],"stargazing|myles smith":[[173,0]],"like jennie|jennie":[[125,2414506839,0,0.8948]],"golden|huntr":[[195,2176131651,195]],"little dark age|mgmt":[[311,1470721840,0,1.2]],"i like the way you kiss me|artemas":[[143,1778945865,0,0.9]],"fast car|luke combs":[[266,1937842457]],"lonely|akon":[[264,1372739452,0,1.15]],"yeah|usher":[[253,1460543119,0,1.2342]],"temperature|sean paul":[[217,0]],"lollipop|lil wayne":[[302,324849421,302.3]],"cant hold us|macklemore":[[424,1349826496,0,1.0995]],"family|popcaan":[[196,348678714]],"one dance|drake":[[175,2308955120,175.5]],"snooze|sza":[[202,2219081132,202.4]],"starlight|dave":[[213,1235075770,0,1.0886]],"without me|eminem":[[298,1272258601,0,0.8]],"juice wrld all girls are the same|juice wrld":[[170,447693552,0,0.9412]],"too many nights|metro boomin":[[201,1548966670,0,1.0992]],"young thug best friend|young thug":[[214,231571660,0,1.101]],"everyday|asap rocky":[[263,1278649417,262.1]],"lost|frank ocean":[[235,1647150384,234.5]],"candy shop|50 cent":[[250,0]],"big poppa|the notorious b i g":[[262,1336848052,0,1.2]],"gin and juice|snoop dogg":[[265,1302850654,0,1.0941]],"crazy in love|beyonce":[[237,2194796583,236.4]],"thats what i like|bruno mars":[[211,1453513588,0,1.1048]],"please please please|sabrina carpenter":[[187,1963853319,0,1.1]],"paint the town red|doja cat":[[232,0]],"watermelon sugar|harry styles":[[174,0]],"viva la vida|coldplay":[[243,748517191,0,0.9077]],"in the end|linkin park":[[217,1396274539,0,1.0664]],"sorry|justin bieber":[[199,1678348791,0,1.15]],"ojuelegba|wizkid":[[217,232408043]],"energy|digga d":[[175,1504213066,0,1.1347]],"rain|aitch":[[184,778868983,0,1.0449]],"this is what you came for|calvin harris":[[240,271320315,0,1.1909]],"you me|disclosure":[[297,0]],"one|swedish house mafia":[[350,0]],"enough|eternxlkz":[[91,0]],"slow dancing in the dark|joji":[[210,537589767,209.7]],"break from toronto|partynextdoor":[[179,1715614200,99.6]],"girls need love|summer walker":[[143,528135699,0,0.8215]],"softcore|the neighbourhood":[[211,1966972191,0,0.7]],"something to someone|dermot kennedy":[[197,0]],"favourite|fontaines d c":[[256,0]],"dont stop me now|queen":[[211,275828731,0,1.195]],"come as you are|nirvana":[[225,1260350314,0,1.11]],"no surprises|radiohead":[[228,1763052867,229]],"abba gimme gimme gimme|the maestro":[[334,0]],"clint eastwood|gorillaz":[[267,0]],"industry baby|lil nas":[[212,1129974493,212.4]],"laugh now cry later|drake":[[302,1135289980,0,0.825]],"sorry bout that|yeat":[[187,1061010121]],"i like it|cardi b":[[254,429834897,0,1.061]],"brokey|latto":[[218,2207362123,218.2]],"sports car|tate mcrae":[[167,0]],"electric feel|mgmt":[[229,162577963,0,0.8]],"i remember everything|zach bryan":[[228,0]],"because of you|ne yo":[[237,1268501305,0,1.3]],"whistle|flo rida":[[225,44196718]],"a milli|lil wayne":[[246,0]],"thrift shop|macklemore":[[233,94497567,0,0.9606]],"silence|popcaan":[[222,488255745]],"hotline bling|drake":[[296,1891363686,267.6]],"sicko mode|travis scott":[[315,482706351,0,0.8791]],"saturn|sza":[[188,1939627772,0,0.85]],"blinding lights|the weeknd":[[204,1316258221,200.4]],"not like us|kendrick lamar":[[274,1816482105,274.6]],"sprinter|central cee":[[230,1557089023,0,1.1103]],"circles|post malone":[[216,0]],"sad|xxxtentacion":[[167,0]],"mask off|future":[[205,444368940,205.3]],"dior|pop smoke":[[173,0]],"see you again|tyler":[[181,2089148922,0,1.1]],"day n nite|kid cudi":[[167,0]],"no role modelz|j cole":[[293,1011563983,293.5]],"hit em up single version|2pac":[[313,1357130695,0,1.11]],"still d r e|dr dre":[[271,1564417183,0,1.2002]],"umbrella orange version|rihanna":[[255,0]],"under the influence|chris brown":[[177,2375329151,0,0.9995]],"birds of a feather|billie eilish":[[212,2176769064,210.8]],"cruel summer|taylor swift":[[179,0]],"7 rings|ariana grande":[[180,561111657,0,1.37]],"levitating|dua lipa":[[210,787363624,0,1.3]],"i wanna be yours|arctic monkeys":[[185,1287393634,0,1.3]],"believer|imagine dragons":[[205,326713666,204.4]],"stay|the kid laroi":[[157,1082469490,0,0.8608]],"last last|burna boy":[[174,1361559355,0,1.1486]],"aint it different|headie one":[[202,0]],"warm|k trap":[[161,0]],"titanium|david guetta":[[246,119277507,0,1.25]],"get lucky|daft punk":[[249,88335161]],"where you are|john summit":[[236,0]],"slay|eternxlkz":[[108,2029269100]],"glimpse of us|joji":[[235,1285714750,0,0.9494]],"come and see me|partynextdoor":[[226,271348711]],"playing games|summer walker":[[142,1924979159,0,1.12]],"bad habit|steve lacy":[[243,1327591066,0,1.0903]],"sweater weather|the neighbourhood":[[241,1427477404,0,1.3005]],"take me to church|hozier":[[241,240682159,0,1.0292]],"someone you loved|lewis capaldi":[[186,0]],"zombie|the cranberries":[[307,0]],"wonderwall|oasis":[[278,0]],"billie jean|michael jackson":[[295,2454806262,294.8,1.002]],"dreams|fleetwood mac":[[258,1424197078,0,1.2005]],"take on me|a ha":[[244,132940638,0,1.2701]],"mr brightside|the killers":[[228,2312982830,0,0.836]],"provenza|karol g":[[210,1501048387,0,1.2179]],"old town road|lil nas":[[158,539018871]],"ransom|lil tecca":[[132,951004213,131.6]],"idgaf|drake":[[261,1634268453,260.5]],"greedy|tate mcrae":[[132,2333508029,137.2]],"ordinary|alex warren":[[187,2156843574,187.4]],"toxic till the end|rose":[[234,1975146191,157.1]],"how you like that|blackpink":[[178,848867944,0,0.851]],"back to friends|sombr":[[200,2304949370,0,1.1011]],"the less i know the better|tame impala":[[218,372442949,0,0.8516]],"m83 midnight city|m83":[[244,19087066]],"last night|morgan wallen":[[162,1477006915,0,0.9008]],"something in the orange|zach bryan":[[263,1515963493,0,1.2]],"buy u a drank shawty snappin|t pain":[[231,0]],"so sick|ne yo":[[208,18360790]],"beautiful girls|sean kingston":[[242,2103202707,242.5]],"timber|pitbull":[[215,0]],"black and yellow|wiz khalifa":[[232,36519053]],"fever|vybz kartel":[[481,262726075]],"lick|shenseea":[[167,1203022618,0,1.151]],"starboy|the weeknd":[[231,1810278834,0,0.8311]],"humble|kendrick lamar":[[177,326718302]],"doja|central cee":[[98,1344478207,0,1.1978]],"stronger|kanye west":[[267,1352120950,0,0.7998]],"rockstar|post malone":[[242,1959962763,0,0.8645]],"jocelyn flores|xxxtentacion":[[121,967897048]],"just wanna rock|lil uzi vert":[[124,1364922028,0,0.9039]],"ambitionz az a ridah|2pac":[[279,1411770502,0,0.7626]],"the next episode|dr dre":[[162,0]],"diamonds|rihanna":[[226,61225832]],"no guidance|chris brown":[[263,1919787875,261.9]],"bad guy|billie eilish":[[206,1265109946,194.5]],"shake it off|taylor swift":[[242,0]],"thank u next|ariana grande":[[208,2313500045,209.1]],"dont start now|dua lipa":[[182,0]],"perfect|ed sheeran":[[264,1015463914,263.8]],"do i wanna know|arctic monkeys":[[266,2434326204,273.5]],"demons|imagine dragons":[[175,171091755,0,1.2043]],"city boys|burna boy":[[154,1600607814,0,1.1492]],"joha|asake":[[149,2394633528]],"shutdown|skepta":[[171,193594938]],"martins sofa|headie one":[[199,0]],"mobsters|k trap":[[140,0]],"leavemealone|fred again":[[223,0]],"im good blue|david guetta":[[177,1403276152,0,1.1996]],"one more time|daft punk":[[321,65944337,0,0.9]],"atmosphere|fisher":[[183,0]],"ex calling|6lack":[[210,333293285]],"moonlight|kali uchis":[[188,1482405874,0,1.0978]],"this is america|childish gambino":[[226,0]],"young and beautiful from the great gatsby soundtrack|lana del rey":[[236,222882735,0,0.785]],"linger|the cranberries":[[275,1227830929,0,0.8]],"dont look back in anger|oasis":[[288,158384437]],"beat it|michael jackson":[[299,2454806283,258.8,1.002]],"under the bridge|red hot chili peppers":[[268,27020023]],"the chain|fleetwood mac":[[272,0]],"titi me pregunto|bad bunny":[[244,1395537979,0,1.1868]],"si antes te hubiera conocido|karol g":[[275,0]],"lovin on me|jack harlow":[[140,1673467884,0,1.2]],"slut me out|nle choppa":[[124,1485428455,0,1.1218]],"starships|nicki minaj":[[211,77149414]],"whatchu kno about me|glorilla":[[167,0]],"in ha mood|ice spice":[[129,1409971393,0,1.1968]],"let it happen|tame impala":[[257,516559011,0,0.92]],"i had some help|post malone":[[179,0]],"smack that|akon":[[252,1453494025,0,1.2]],"burn|usher":[[268,0]],"get busy|sean paul":[[212,1120973524,0,0.8691]],"give me everything|pitbull":[[258,2403781050]],"see you again|wiz khalifa":[[230,202631934]],"clarks|vybzkartelradio":[[184,0]],"hit run|shenseea":[[189,0]],"save your tears|the weeknd":[[217,1744041315,0,1.2995]]}, KN_NO = Date.now() < 1802093707000;
+const knKey = t => flat(String(t.title).replace(/\s*[(\[](feat|ft|featuring|with)\b[^)\]]*[)\]]/gi, '').replace(/\s+(feat|ft)\.?\s[^()\[\]]*$/i, '')) + '|' + flat(String(t.artist || '').split(/,|&|\bx\b|\bfeat\b|\bft\b/i)[0]);
+const knows = t => { if (NATIVE || !t.yt || !t.dur) return null; const x = KN[knKey(t)]?.find(x => Math.abs(x[0] - t.dur) <= 1.5); return x && (x[1] || KN_NO) ? x : null; };
+knowUp = t => { const x = knows(t); if (x && !REAL.has(t.key) && !noSound.has(t.key) && !MINE.has(t.key)) x[1] ? REAL.set(t.key, x.slice(1)) : noSound.set(t.key, Date.now()); return t; };
+
 /* ---------- artists, albums and playlists ---------- */
 // A card stands for one of them: {kind: artist | album | playlist, id, name, art, type, by, info, pop, top, list}.
 // In the app they come from YouTube Music and SoundCloud (resolver.js). A web page can't ask those, so it asks open servers (WEB).
@@ -3476,7 +3541,7 @@ async function loadPage(d) {
   d.state = 'wait'; redraw(d);
   try { await LOAD[d.kind](d); d.state = 'ok'; d.at = Date.now(); } catch (e) { d.state = 'err'; d.none = /no artist page/.test(e?.message || e); }
   redraw(d);
-  if (d.state === 'ok') { if (d.kind === 'artist') allSongs(d); if (d.next) d.rest = restOf(d); }
+  if (d.state === 'ok') { if (d.songs.length && pageNow()?.d === d) warmList(d.songs); if (d.kind === 'artist') allSongs(d); if (d.next) d.rest = restOf(d); }
 }
 const redraw = d => { const p = pageNow(); if (p && p.d === d) { drawPage(p); onScroll(); } };
 const LOAD = {
@@ -4631,6 +4696,7 @@ function showPl(id) {
   const go = moveFrom(), was = openPl; if (id && !openPl) { scrolls.libHome = window.scrollY; pushed(); }
   openPl = id; plFrom = ''; if (PILE.lib.length) { PILE.lib = []; showTab(); } else drawLib();
   window.scrollTo(0, id ? 0 : scrolls.libHome || 0); onScroll(); go(id === was ? 0 : id ? 1 : -1);
+  if (id && plById(id)) warmList(plById(id).songs);
 }
 function drawPlPlay() {
   const here = openPl && playCtx.pl === openPl && !document.body.classList.contains('paused');
@@ -5033,7 +5099,7 @@ if (NATIVE) {
     } else restoreLast();
     drawHome(); restoreSpot(); syncKeep(); impResume();
   });
-} else { restoreLast(); drawHome(); restoreSpot(); syncKeep(); impResume(); hostUp.then(() => { if (!FULL) probePiped(); }); }
+} else { restoreLast(); drawHome(); restoreSpot(); syncKeep(); impResume(); hostUp.then(() => { if (!FULL) probePiped(); else setTimeout(warmLast, 700); }); }
 function hostChanged() { if (view === 'search' ? !$('q').value : !lastQ) drawSearchHome(); drawHome(); drawKeep(); syncKeep(); if (!$('setSheet').hidden) drawSettings(); impResume(); }
 
 /* ---------- the loudness slider (Custom) ---------- */
