@@ -17,9 +17,20 @@ A personal music player with an 8-band equalizer and a bass booster. Set your EQ
 
 Search once for YouTube and SoundCloud together, tap a song, and it plays with your EQ. Similar songs follow by themselves. A search also shows artists, albums and playlists: an artist's page has their top songs, albums and playlists, and a playlist's page has all its songs and saves them to your library in one tap. Tap the heart to save a song: Liked Songs and playlists are downloaded to the phone and play without a connection (Library → *Keep songs on this phone*).
 
-### Installing
+### The easy way on an iPhone: no install, no Apple ID, no computer
 
-You need a free Apple ID. A spare one, without a card or devices on it, is the safer choice: every installer below asks for it, and none of them is made by Apple.
+Open https://eq-player.vercel.app in Safari. SoundCloud songs have your EQ right away and play on when the phone is locked. For YouTube songs too, once:
+
+1. Install [Userscripts](https://apps.apple.com/app/id1463298887) from the App Store (free, open source).
+2. iPhone Settings → Apps → Safari → Extensions → Userscripts: turn on **Allow Extension** and set **All Websites** to **Allow**.
+3. In Safari open https://eq-player.vercel.app/eq-youtube.user.js, tap the icon at the left end of the address bar → **Userscripts** → **Install**.
+4. In EQ Player: Settings → **EQ on YouTube songs** → **Check if it works**.
+
+Use it in Safari, or add the icon with **Open as Web App** turned off: Safari's add-ons don't run in Home Screen web apps. How it works is written at the top of `eq-youtube.user.js`. It answers only this page. YouTube can change at any time; then songs go on in YouTube's own player.
+
+### Installing the full app
+
+The app below does the same without Safari, but it's more work: you need a free Apple ID. A spare one, without a card or devices on it, is the safer choice: every installer below asks for it, and none of them is made by Apple.
 
 **On the iPhone alone (iOS 27 or later).** An iPhone can pair with itself since iOS 27. [siboot](https://github.com/FrizzleM/siboot) uses that from [a-Shell mini](https://apps.apple.com/app/id1543537943), a free terminal on the App Store. Follow its README, choose *any IPA from a link* and give it `https://github.com/blert198012/eq-player/releases/download/ios-latest/EQPlayer.ipa`. `siboot refresh` renews the app. This way hasn't been tried with EQ Player on a real iPhone yet.
 

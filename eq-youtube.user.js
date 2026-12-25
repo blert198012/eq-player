@@ -1,22 +1,28 @@
 // ==UserScript==
 // @name         EQ Player – EQ on YouTube songs
 // @description  Puts EQ Player's equalizer, bass, treble and sound mode on songs that play in YouTube's embedded player.
-// @version      2.0
+// @version      3.0
 // @match        *://www.youtube.com/embed/*
 // @match        *://www.youtube-nocookie.com/embed/*
 // @run-at       document-start
 // @grant        none
+// @downloadURL  https://eq-player.vercel.app/eq-youtube.user.js
+// @updateURL    https://eq-player.vercel.app/eq-youtube.user.js
 // ==/UserScript==
 
-// How it works: EQ Player sends its settings into the YouTube player on its page (postMessage), and this builds the same sound
-// chain on the player's <video>. It does nothing on any other page, asks for nothing and sends nothing anywhere else. Only
-// videos that stream through MediaSource (a blob: address) are touched, because browsers let a page work on their sound.
+// How it works: EQ Player opens a small hidden YouTube frame and asks this script for a song's sound. The script asks YouTube
+// for it and hands it to the app on the same page, which puts the EQ on it and plays it, also when the phone is locked.
+// If YouTube doesn't give the sound out, the song plays in YouTube's own player, and this builds the same sound chain on that
+// player's <video> (only when it streams through MediaSource, a blob: address, because browsers let a page work on that sound).
+// It answers EQ Player only, does nothing on any other page and sends nothing anywhere else.
 // This file is made from the app's own sound code (v3/audio.js), so both sound the same.
 (() => {
   'use strict';
-  const HOSTS = /^https:\/\/(eq-player\.vercel\.app|raw\.githack\.com|rawcdn\.githack\.com)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+  const HOSTS = /^https:\/\/eq-player\.vercel\.app$/;                    // only the app itself, no shared or local address
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC || window.parent === window || document.documentElement?.dataset.eqp) return;
+  if (window.parent === window) return;
+  if (/[?&]eqp=1\b/.test(location.search)) return helper();
+  if (!AC || document.documentElement?.dataset.eqp) return;
   if (document.documentElement) document.documentElement.dataset.eqp = '1';
   const FREQS = [65, 125, 300, 750, 2000, 4000, 8000, 16000];
   const MODES = {
@@ -113,4 +119,72 @@
   for (const ev of ['touchend', 'click', 'play', 'playing', 'loadeddata']) document.addEventListener(ev, attach, true);
   setInterval(attach, 700);
   report('here');                                            // so EQ Player knows it's there before a song is tapped
+
+  /* The hidden frame: gives EQ Player the sound of a song.
+     asked: {eqp: 'ask', n, id}  a song: how long, its head, and where its pieces are      {eqp: 'ask', n, id, from, to}  one piece */
+  function helper() {
+    if (window.__eqpHelp) return; window.__eqpHelp = true;
+    try { window.stop(); } catch {}                          // the player itself isn't needed here
+    const YT = location.origin, songs = new Map(); let app = '', visitor = null, good = 0;
+    const say = (m, move) => window.parent.postMessage({eqp: 'help', v: 3, ...m}, app || '*', move || []);
+    const plain = {credentials: 'omit', referrerPolicy: 'strict-origin-when-cross-origin'}, late = s => ({signal: AbortSignal.timeout(s * 1000)});
+    // The kinds of player YouTube gives plain sound to, the same as in the iPhone app.
+    const KINDS = [
+      [101, {clientName: 'VISIONOS', clientVersion: '1.02', deviceMake: 'Apple', deviceModel: 'RealityDevice17,1', osName: 'visionOS', osVersion: '26.5.23O471'}],
+      [28, {clientName: 'ANDROID_VR', clientVersion: '1.65.10', deviceMake: 'Oculus', deviceModel: 'Quest 3', androidSdkVersion: 32, osName: 'Android', osVersion: '12L'}],
+      [5, {clientName: 'IOS', clientVersion: '21.26.4', deviceMake: 'Apple', deviceModel: 'iPhone16,2', osName: 'iPhone', osVersion: '18.3.2.22D82'}]
+    ];
+    const u32 = (b, o) => (b[o] << 24 | b[o + 1] << 16 | b[o + 2] << 8 | b[o + 3]) >>> 0;
+    const load = async (url, a, b) => {
+      const r = await fetch(url + '&range=' + a + '-' + b, {...plain, ...late(20)});
+      if (!r.ok) throw new Error('sound ' + r.status);
+      const x = await r.arrayBuffer(); if (x.byteLength !== b - a + 1) throw new Error('sound cut off'); return x;
+    };
+    // The list of pieces at the front of the file ("sidx"): how many bytes and how many seconds each one is.
+    function list(b, o, next) {
+      if (String.fromCharCode(b[o + 4], b[o + 5], b[o + 6], b[o + 7]) !== 'sidx') throw new Error('no list of pieces');
+      const wide = b[o + 8] ? 8 : 4, scale = u32(b, o + 16); let p = o + 20 + wide, at = next + u32(b, p + wide - 4); p += wide + 2;
+      const cuts = [], secs = []; let n = b[p] << 8 | b[p + 1]; p += 2;
+      for (; n--; p += 12) { if (b[p] >> 7) throw new Error('nested list'); const size = u32(b, p) & 0x7fffffff; cuts.push([at, at + size - 1]); secs.push(u32(b, p + 4) / scale); at += size; }
+      if (!cuts.length || !secs.every(x => x > 0)) throw new Error('empty list'); return {cuts, secs};
+    }
+    async function ask([num, kind], id) {
+      if (visitor === null) visitor = await fetch(YT + '/sw.js_data', {...plain, ...late(5)}).then(r => r.text()).then(t => JSON.parse(t.replace(/^\)\]\}'/, ''))[0][2][0][0][13]).then(v => typeof v === 'string' ? v : '').catch(() => '');
+      const r = await fetch(YT + '/youtubei/v1/player?prettyPrint=false', {...plain, ...late(12), method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-YouTube-Client-Name': String(num), 'X-YouTube-Client-Version': kind.clientVersion, ...(visitor ? {'X-Goog-Visitor-Id': visitor} : {})},
+        body: JSON.stringify({context: {client: {hl: 'en', gl: 'US', ...kind, ...(visitor ? {visitorData: visitor} : {})}}, videoId: id, playbackContext: {contentPlaybackContext: {html5Preference: 'HTML5_PREF_WANTS'}}, contentCheckOk: true, racyCheckOk: true})});
+      if (!r.ok) throw new Error('asked ' + r.status);
+      const j = await r.json(), ps = j.playabilityStatus || {}; if (ps.status !== 'OK') throw new Error((ps.status || 'no answer') + ' ' + (ps.reason || ''));
+      // The original language and the untouched volume first, then quality.
+      const odd = f => (f.audioTrack && !f.audioTrack.audioIsDefault ? 2 : 0) + (f.isDrc ? 1 : 0);
+      const f = (j.streamingData?.adaptiveFormats || []).filter(f => f.url && f.initRange && f.indexRange && /^audio\/mp4.*mp4a/.test(f.mimeType || '')).sort((a, b) => odd(a) - odd(b) || b.bitrate - a.bitrate)[0];
+      if (!f) throw new Error('no plain sound');
+      const end = +f.indexRange.end, b = new Uint8Array(await load(f.url, 0, end));
+      return {url: f.url, on: Date.now(), size: +f.contentLength || 0, init: b.slice(0, +f.initRange.end + 1).buffer, ...list(b, +f.indexRange.start, end + 1)};
+    }
+    function song(id) {
+      const old = songs.get(id); if (old && !(Date.now() - old.on > 36e5)) return old.p;
+      const e = {on: Date.now()}; songs.set(id, e); if (songs.size > 60) songs.delete(songs.keys().next().value);
+      return e.p = (async () => {
+        const errs = [];
+        for (const k of [good, 0, 1, 2].filter((x, i, a) => a.indexOf(x) === i)) try { const s = await ask(KINDS[k], id); good = k; return s; } catch (x) { errs.push(KINDS[k][1].clientName + ': ' + (x?.message || x)); }
+        songs.delete(id); throw new Error(errs.join('; '));
+      })();
+    }
+    async function answer(d) {
+      if (d.from == null) { const s = await song(d.id); return {init: s.init, cuts: s.cuts, secs: s.secs}; }
+      const from = +d.from, to = +d.to; if (!(from >= 0 && to >= from && to - from < 2e7)) throw new Error('bad piece');
+      let s = await song(d.id);
+      try { return {part: await load(s.url, from, to)}; }
+      catch (x) {                                            // the address ran out: a new one for the same file
+        if (!/^sound 4/.test(x.message)) throw x;
+        const size = s.size; songs.delete(d.id); s = await song(d.id); if (s.size !== size) throw new Error('another file'); return {part: await load(s.url, from, to)};
+      }
+    }
+    window.addEventListener('message', e => {
+      const d = e.data; if (e.source !== window.parent || !d || d.eqp !== 'ask' || !HOSTS.test(e.origin) || !/^[\w-]{6,20}$/.test(d.id || '')) return;
+      app = e.origin; answer(d).then(a => say({n: d.n, ...a}, a.part ? [a.part] : []), x => say({n: d.n, err: String(x?.message || x).slice(0, 300)}));
+    });
+    say({here: 1});
+  }
 })();

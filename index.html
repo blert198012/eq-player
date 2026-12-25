@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="d8f82c039058">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 36 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="79dd2a5e0dea">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 37 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -507,6 +507,10 @@ textarea.fld{height:120px;padding:12px 14px;resize:none}
 .acts{display:flex;gap:8px;justify-content:flex-end;padding:0 20px}
 .steps{margin:6px 0 14px;padding-left:22px;font-size:15px;line-height:1.5}
 .steps li{margin-bottom:9px;padding-left:4px}
+.steps.big{margin-top:14px}.steps.big li{margin-bottom:16px}.steps.big .btn{display:flex;width:max-content;margin-top:8px;text-decoration:none}
+.homebox{margin:14px 0 2px;padding:14px 16px 6px;border-radius:14px;background:#2b1f15}.homebox p{margin-top:4px}
+#yhSay{margin-top:12px;padding:12px 14px;border-radius:12px;background:#2b1f15;color:#f6f1ec}#yhSay.good{background:#f08433;color:#1b0f05;font-weight:600}
+.sheet .fine{margin:16px 0 4px;font-size:13px;color:var(--dim)}
 .sub2{margin:18px 0 6px;font-weight:700;font-size:16px;color:var(--ink)!important}
 .cmd{display:inline-block;background:#0c0a09;border-radius:4px;padding:3px 8px;font:13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
 .chk{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:600}
@@ -1001,19 +1005,28 @@ body.kb .dock{visibility:visible}
   </div>
 </div>
 <div class="scrim" id="ytHelp" hidden>
-  <div class="sheet" role="dialog" aria-label="EQ for YouTube songs on an iPhone">
-    <h3>EQ on YouTube songs <button class="ib" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></h3>
+  <div class="sheet" role="dialog" aria-label="Your EQ on every song">
+    <h3>Your EQ on every song <button class="ib" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></h3>
     <div class="pad">
-    <p><b>Best:</b> the full iPhone app. It has your EQ on every song, YouTube too, and keeps playing when the screen is off. It’s put on once from a computer.</p>
-    <p style="margin-top:14px"><b>In Safari</b>, without a computer:</p>
-    <ol class="steps">
-      <li>Install the free <b>Userscripts</b> app from the App Store.</li>
-      <li>Open <b>Settings → Apps → Safari → Extensions → Userscripts</b>, turn it on, and set <b>All Websites</b> to <b>Allow</b>.</li>
-      <li>In Safari, open the script link below, tap the page menu button in the address bar → <b>Userscripts</b> → <b>Install</b>.</li>
-      <li>Use EQ Player in a <b>Safari tab</b> (Safari extensions don’t run in Home Screen apps). Play a YouTube song and tap the video once.</li>
+    <p>One free App Store app for Safari does it. No computer, no extra login, nothing to renew. YouTube songs then have your EQ, bass and sound mode too, and play on when the phone is locked. It takes about 3 minutes, once.</p>
+    <div class="homebox" id="yhHome" hidden>
+      <b>First: move to Safari</b>
+      <p>You opened EQ Player from the Home Screen. Safari’s add-ons only work in Safari itself, and your playlists don’t come along by themselves.</p>
+      <ol class="steps">
+        <li><button class="link" data-do="yhcopy">Save a backup</button> of your playlists to Files.</li>
+        <li>Open <b>Safari</b> and go to <button class="link sel" data-do="yhlink">eq-player.vercel.app</button>.</li>
+        <li>There, open <b>Settings → Restore a backup</b>, then <b>EQ on YouTube songs</b> for the steps below.</li>
+      </ol>
+    </div>
+    <ol class="steps big" id="yhSteps">
+      <li><b>Install Userscripts.</b> It’s free, and its code is public. <a class="btn sm press" href="https://apps.apple.com/app/id1463298887" target="_blank" rel="noopener">Open the App Store</a></li>
+      <li><b>Allow it in Safari.</b> In the iPhone’s Settings: <b>Apps → Safari → Extensions → Userscripts</b>. Turn on <b>Allow Extension</b> and set <b>All Websites</b> to <b>Allow</b>.</li>
+      <li><b>Add the EQ.</b> On the page that opens, tap the small icon at the left end of the address bar, then <b>Userscripts</b>, then <b>Install</b>. <a class="btn sm press" id="yhScript" href="https://eq-player.vercel.app/eq-youtube.user.js" target="_blank" rel="noopener">Open the page</a></li>
+      <li><b>Come back here</b> and check it.</li>
     </ol>
-    <p>Script link:<br><a class="link sel" href="https://eq-player.vercel.app/eq-youtube.user.js" target="_blank" rel="noopener">eq-player.vercel.app/eq-youtube.user.js</a></p>
-    <p style="margin-top:12px">When it’s working, the player says “Your EQ is on”. These songs stop when you leave Safari or lock the phone.</p>
+    <button class="btn big press" id="yhCheck" style="width:100%">Check if it works</button>
+    <p id="yhSay" role="status" hidden></p>
+    <p class="fine">Want an icon? In Safari tap <b>Share → Add to Home Screen</b> and turn <b>Open as Web App</b> off, or the EQ can’t reach YouTube songs.</p>
     </div>
   </div>
 </div>
@@ -1867,7 +1880,7 @@ function setEqNote(html) { $('eqNote').hidden = !html; $('eqNote').innerHTML = h
 // The add-on (yteq.js: for Chrome and Edge on a computer, or as a userscript in Safari) runs inside YouTube's player and
 // applies these settings there. ytEq: '' (not heard from), here, waiting, needtap, on, unsupported. YTX: it's there, so every
 // song from YouTube has the EQ. ytFirst: on a computer that's better than an upload at another speed, or than searching for one.
-let ytEq = '', YTX = false;
+let ytEq = '', YTX = false, YTS = false;            // YTS: the add-on also hands out YouTube's sound (ytsound.js), so those songs play like any other here
 const NOYT = new Set();                                    // the owner doesn't let other pages play these
 const ytFirst = t => YTX && !!t.yt && !t.sc && PC && !NOYT.has(t.key) && !SAVED.has(t.key) && !MINE.has(t.key) && !TRY.has(t.key) && !(REAL.has(t.key) && !(Math.abs((REAL.get(t.key)[2] || 1) - 1) > .002));
 function sendYtEq() {
@@ -1882,7 +1895,7 @@ function ytEqMsg() {
     setEqNote('This song is playing in YouTube’s own player because its audio couldn’t be fetched, so the EQ can’t reach it. The next song uses your EQ again.');
     return;
   }
-  const ver = FULL && !ytEq ? (PC ? '<button class="btn sm press" data-addon>Get the EQ here too</button>' : '<button class="btn sm press" data-ver>Versions with EQ</button>') : '', say = (ytSlow && st !== 1 ? `${TAP} the ${it} to start the song.` : st === 1 && ytMute ? `${TAP} the ${it} to turn the sound on.` : {
+  const ver = FULL && !ytEq ? (PC ? '<button class="btn sm press" data-addon>Get the EQ here too</button>' : `<button class="btn sm press" data-ver>Versions with EQ</button>${IOS ? '<button class="btn sm press" data-addon>EQ on every song</button>' : ''}`) : '', say = (ytSlow && st !== 1 ? `${TAP} the ${it} to start the song.` : st === 1 && ytMute ? `${TAP} the ${it} to turn the sound on.` : {
     on: 'Your EQ is on.',
     here: 'Connecting the EQ…',
     needtap: `${TAP} the ${it} once to switch the EQ on.`,
@@ -1890,7 +1903,7 @@ function ytEqMsg() {
     waiting: 'Connecting the EQ…'
   }[ytEq] || (FULL ? 'This plays from YouTube, without your EQ.' : 'In Safari, YouTube songs play without your EQ and stop when you leave. The iPhone app fixes both.'));
   note(ver ? `${say}<span class="nb">${ver}${vid.replace('"link"', '"btn ghost sm press"')}</span>` : say + ' ' + vid);
-  setEqNote(ytEq === 'on' ? '' : FULL ? 'This song plays in YouTube’s own player, which the EQ can’t reach' + (PC ? ' without the free add-on. <button class="link" data-addon>Get the add-on</button>' : '. <button class="link" data-ver>Choose a version with EQ</button>') : 'In Safari, YouTube songs play in YouTube’s own player, which the EQ can’t reach. The installed iPhone app plays them with your EQ. <button class="link" data-dl>Other ways</button>');
+  setEqNote(ytEq === 'on' ? '' : FULL ? 'This song plays in YouTube’s own player, which the EQ can’t reach' + (PC ? ' without the free add-on. <button class="link" data-addon>Get the add-on</button>' : '. <button class="link" data-ver>Choose a version with EQ</button>' + (IOS ? ' or <button class="link" data-addon>get it on every song</button>' : '')) : 'In Safari, YouTube songs play in YouTube’s own player, which the EQ can’t reach. The installed iPhone app plays them with your EQ. <button class="link" data-dl>Other ways</button>');
 }
 addEventListener('message', e => {
   if (NATIVE || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
@@ -2017,7 +2030,7 @@ $('queueList').addEventListener('click', e => {
 $('fQueue').addEventListener('click', () => { if (!$('queueSheet').hidden) { close('queueSheet'); return; } drawQueue(); open('queueSheet'); });
 
 // Locked, YouTube's own player can't start: songs that only play there are passed over.
-const noLock = t => FULL && !NATIVE && away() && noSound.has(t.key);
+const noLock = t => FULL && !NATIVE && away() && noWay(t.key);
 function lockNext() { for (let i = 1; i < queue.length; i++) { const n = (idx + i) % queue.length; if (n < idx && PP.repeat !== 'all') break; if (!noLock(queue[n])) return n; } return -1; }
 function nextIdx(manual) {
   if (away() && FULL && !NATIVE && (manual || PP.repeat !== 'one') && lockNext() >= 0) return lockNext();
@@ -2060,7 +2073,7 @@ async function playIdx(i, at = 0) {
     if (!u) return skipSoon('That song isn’t in this browser anymore');
     return startAudio(t, u, at);
   }
-  if (FULL && OAC && (t.sc || t.yt && !noSound.has(t.key) && !ytFirst(t))) return hpStart(t, at);
+  if (FULL && OAC && (t.sc || t.yt && (YTS || !noSound.has(t.key) && !ytFirst(t)))) return hpStart(t, at);
   if (!t.yt && !t.url) return skipSoon('That song only plays in the iPhone app');
   if (!t.yt) return startAudio(t, t.url, at);
   if (pipedAudio !== false && !FULL) {
@@ -2509,7 +2522,7 @@ async function lookAhead(items, my) {
     while (tapped() && my === searchId) await new Promise(r => setTimeout(r, 300));
     if (my !== searchId || document.hidden) return;
     if (t.yt) { CHECKING.add(t.key); markEq(); }
-    try { PRE.set(t.key, {...await lookUp(t, newSong(t)), on: Date.now()}); if (PRE.size > 30) PRE.delete(PRE.keys().next().value); } catch (e) { if (t.yt) isNo(t, e); }
+    try { PRE.set(t.key, {...await lookUp(t, newSong(t), true), on: Date.now()}); if (PRE.size > 30) PRE.delete(PRE.keys().next().value); } catch (e) { if (t.yt) isNo(t, e); }
     CHECKING.delete(t.key); markEq();
     await new Promise(r => setTimeout(r, 250));
   } };
@@ -2573,6 +2586,7 @@ function pullMore() {
     const p = pulls.shift(); if (p.s.dead) { p.no(new Error('gone')); continue; }
     pulling++;
     (async () => {
+      if (/^ytx:/.test(p.url)) return ytPiece(p.url);
       let r; try { r = await fetch(p.url, {signal: AbortSignal.any([p.s.stop.signal, AbortSignal.timeout(20e3)])}); } catch (e) { throw netErr(e.message); }      // no answer in 20 s: the line is bad
       if (!r.ok) throw Object.assign(new Error('piece ' + r.status), {status: r.status, net: r.status > 499 || r.status === 429 ? 'line' : ''});
       try { return await r.arrayBuffer(); } catch (e) { throw netErr(e.message); }
@@ -2583,9 +2597,12 @@ function pullMore() {
 // Where a song's sound is at SoundCloud. An upload that was tapped is played as it is. For a song from YouTube, or one that
 // SoundCloud keeps for its own app, an upload stands in, but only one that sounds just like the official preview.
 const BUSY = new Map();
-function lookUp(t, s) {
-  if (!BUSY.has(t.key)) BUSY.set(t.key, lookUpNow(t, newSong(t)).finally(() => BUSY.delete(t.key)));
-  return BUSY.get(t.key).then(r => { if (s.dead) throw new Error('gone'); return r; });
+function lookUp(t, s, only) {                              // only: SoundCloud only, not YouTube through the add-on
+  const sc = () => {
+    if (!BUSY.has(t.key)) BUSY.set(t.key, lookUpNow(t, newSong(t)).finally(() => BUSY.delete(t.key)));
+    return BUSY.get(t.key).then(r => { if (s.dead) throw new Error('gone'); return r; });
+  };
+  return only || !YTS || TRY.has(t.key) || MINE.has(t.key) ? sc() : anySound(t, s, sc);
 }
 async function lookUpNow(t, s) {
   if (TRY.has(t.key)) { const r = await svc('resolve', {sc: TRY.get(t.key).sc}); if (!r.parts) throw new Error('not given out'); return r; }          // picked by hand, see pick.js
@@ -2638,7 +2655,7 @@ async function findSong(t, s) {
   if (t.local || kept?.file) { const b = kept?.file || await getBlob(t.key).catch(() => null); if (!b) throw new Error('no file'); s.file = async () => b.slice(0).arrayBuffer?.() ?? b.slice(0); }
   else {
     const pre = PRE.get(t.key), r = pre && Date.now() - pre.on < 36e5 ? pre : await lookUp(t, s);
-    if (r.secs && r.ext === 'mp4') { if (r.seg) s.seg = r.seg; return mp4(await pull(r.parts[0], s), r.parts.slice(1), r.secs, r.cut, r.speed); }
+    if (r.secs && r.ext === 'mp4') { if (r.seg) s.seg = r.seg; return mp4(r.init || await pull(r.parts[0], s), r.parts.slice(1), r.secs, r.cut, r.speed); }
     s.file = async () => new Blob(await Promise.all(r.parts.map(u => pull(u, s)))).arrayBuffer(); s.url = r.parts.length === 1 ? r.parts[0] : '';
   }
   s.n = 1; s.starts = [0, t.dur || 0]; s.total = t.dur || 0;
@@ -2870,7 +2887,7 @@ async function hpAhead(gone) {
   for (const t of hpNext()) {
     if (t.key === s.key) return;
     if (READY?.key === t.key && READY.w.sig === eqSig()) return;
-    if (noSound.has(t.key) || !(t.sc || t.yt && FULL || t.local) || t.full === false) continue;
+    if (noWay(t.key) || !(t.sc || t.yt && FULL || t.local) || t.full === false) continue;
     keepSongs([s.key, t.key]);
     try {
       const n = await openSong(t); if (gone()) return; if (n.file && t.dur > LONG) return;
@@ -2973,13 +2990,13 @@ function webKeep(retry) {
       if (SAVED.has(t.key) || FAILED.has(t.key)) continue;
       if (my !== keepJob || !online() || noRoom) return;
       if (await dbDo('readonly', st => st.count('s:' + t.key)).catch(() => 0)) { say(t, 'saved'); continue; }          // another tab did it
-      if (noSound.has(t.key) || TRY.has(t.key)) { say(t, 'failed'); continue; }
+      if (noWay(t.key) || TRY.has(t.key)) { say(t, 'failed'); continue; }
       say(t, 'loading');
       try { await keepOne(t); say(t, 'saved'); }
       catch (e) { SAVING.delete(t.key); if (!online()) return; isNo(t, e); if (/Quota/.test(e?.name)) noRoom = true; say(t, 'failed'); }
     }
     // What failed for another reason than that nobody has it (Apple and SoundCloud only answer so often) is tried again by itself.
-    const again = want.filter(t => FAILED.has(t.key) && !noSound.has(t.key)); if (!again.length) webKeep.n = 0;
+    const again = want.filter(t => FAILED.has(t.key) && !noWay(t.key)); if (!again.length) webKeep.n = 0;
     else if (!noRoom) webKeep.r = setTimeout(() => { again.forEach(t => FAILED.delete(t.key)); syncKeep(); }, 6e4 * Math.min(15, 2 ** (webKeep.n = (webKeep.n || 0) + 1) / 2));
   }).catch(() => {});
 }
@@ -3015,6 +3032,66 @@ for (const a of [fx, raw, raw2]) {
     if (mine()) { const at = hpTime(); HP.job++; hpFailed(queue[idx], 'broken', at); }
   });
 }
+
+/* ---------- the sound of YouTube songs, through the add-on ---------- */
+// Only YouTube's own pages may ask YouTube for a song's sound. So the add-on (yteq.js) runs in a small hidden frame from there
+// and hands the sound over in pieces of about 10 seconds, like SoundCloud's. From there on it's a song like any other here:
+// it has the EQ, plays on when the phone is locked, and can be saved.
+const YH = {el: null, on: null, ok: null, n: 0, wait: new Map(), bad: 0};
+const homeApp = () => IOS && (navigator.standalone || matchMedia('(display-mode: standalone)').matches);       // Safari's add-ons don't run in there
+const noWay = k => noSound.has(k) && !YTS;                 // nothing can put the EQ on this song
+// Starts the frame. true: the add-on answered.
+function ytHelper() {
+  if (NATIVE || !FULL || homeApp()) return Promise.resolve(false);
+  return YH.on ||= new Promise(ok => {
+    const f = YH.el = document.createElement('iframe'); f.src = 'https://www.youtube.com/embed/?eqp=1'; f.title = 'YouTube sound'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
+    f.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;border:0;opacity:0;pointer-events:none;z-index:-1'; document.body.append(f);
+    YH.ok = ok; YH.t = setTimeout(() => ytHelperOff(), 9000);              // no add-on: YouTube's page isn't kept
+  });
+}
+function ytHelperOff() {
+  clearTimeout(YH.t); YH.el?.remove(); YH.el = YH.on = null; YH.ok?.(false); YH.ok = null;
+  for (const w of YH.wait.values()) w.no(new Error('the add-on is gone')); YH.wait.clear(); if (YTS) { YTS = false; markEq(); }
+}
+addEventListener('message', e => {
+  const d = e.data; if (!d || d.eqp !== 'help' || !YH.el || e.source !== YH.el.contentWindow || e.origin !== 'https://www.youtube.com') return;
+  if (d.here) {
+    clearTimeout(YH.t); const first = !YTS; YTS = YTX = true; store.set('eqp-ytx', '1'); YH.ok?.(true); YH.ok = null;
+    if (first) { markEq(); drawReach(); if (view === 'home') drawHome(); if (!$('setSheet').hidden) drawSettings(); } return;
+  }
+  const w = YH.wait.get(d.n); if (!w) return; YH.wait.delete(d.n); clearTimeout(w.t);
+  if (d.err) w.no(new Error(d.err)); else w.ok(d);
+});
+async function ytAsk(a, secs) {
+  if (!await ytHelper()) throw new Error('no add-on');
+  return new Promise((ok, no) => {
+    const n = ++YH.n; YH.wait.set(n, {ok, no, t: setTimeout(() => { YH.wait.delete(n); no(Object.assign(new Error('YouTube timed out'), {net: 'line'})); }, secs * 1000)});
+    YH.el.contentWindow.postMessage({eqp: 'ask', n, ...a}, 'https://www.youtube.com');
+  });
+}
+// The same answer as the finder gives for SoundCloud, only that the pieces are fetched through the add-on.
+async function ytSound(id) {
+  try {
+    const r = await ytAsk({id}, 25); if (!r.init || r.cuts?.length !== r.secs?.length || !r.cuts.length) throw new Error('no pieces');
+    YH.bad = 0; return {via: 'yt', ext: 'mp4', init: r.init, parts: ['', ...r.cuts.map(c => `ytx:${id}:${c[0]}-${c[1]}`)], secs: r.secs};
+  } catch (e) { if (online() && !/UNPLAYABLE|: ERROR/.test(e.message) && ++YH.bad > 3) { YTS = false; markEq(); } throw e; }        // YouTube gives nothing out today: its own player it is
+}
+const ytPiece = async u => { const [, id, from, to] = /^ytx:([\w-]+):(\d+)-(\d+)$/.exec(u); return (await ytAsk({id, from: +from, to: +to}, 30)).part; };
+// SoundCloud goes first. YouTube's own sound is taken when SoundCloud doesn't have the song, only has it at another speed, or takes long.
+async function anySound(t, s, sc) {
+  const no = () => new Error('not on SoundCloud'), slow = Math.abs((REAL.get(t.key)?.[2] || 1) - 1) > .002; let why = null;
+  if (t.yt && (slow || noSound.has(t.key))) try { return await ytSound(t.yt); } catch (e) { if (s.dead) throw e; if (!slow) throw no(); }
+  const p = sc().catch(e => { why = e; if (t.yt) isNo(t, e); return null; });
+  const r = await (t.yt ? Promise.race([p, new Promise(ok => setTimeout(ok, 4000))]) : p); if (r) return r;
+  if (s.dead) throw why || new Error('gone');
+  try {
+    if (t.yt) return await Promise.any([ytSound(t.yt), p.then(x => x || Promise.reject(why))]);
+    if (!/not on SoundCloud/.test(why?.message)) throw why;                                            // a song SoundCloud keeps for its own app: YouTube has it
+    return await ytSound([].concat(await svc('search', {src: 'match', title: t.title, artist: t.artist, dur: t.dur}) || [])[0].yt);
+  } catch { throw why || no(); }
+}
+// Known from the last time: it's started right away.
+if (!NATIVE && store.get('eqp-ytx') === '1') { let n = 0; const go = () => { if (FULL) ytHelper(); else if (++n < 20) setTimeout(go, 500); }; setTimeout(go, 300); }
 
 /* ---------- an EQ change is heard at once, where the live player doesn't take over ---------- */
 // The few seconds from the current place on are finished first and played, again and again while the EQ is being changed
@@ -3151,7 +3228,7 @@ function saveAgain(t) {
 }
 
 /* -- the Equalizer button says so when a song plays without it -- */
-const noReach = () => !NATIVE && (mode === 'yt' ? ytEq !== 'on' : mode === 'audio' && (restored ? noSound.has(nowKey) : el === raw));
+const noReach = () => !NATIVE && (mode === 'yt' ? ytEq !== 'on' : mode === 'audio' && (restored ? noWay(nowKey) : el === raw));
 function drawReach() {
   const off = !!queue[idx] && noReach(); $('fEq').classList.toggle('na', off);
   $('fEqName').textContent = off ? 'Off for this song' : S.eqOn ? S.names[S.slot] || 'Custom' : 'Off'; $('fEq').setAttribute('aria-label', off ? 'Equalizer: off for this song' : 'Open the equalizer');
@@ -3160,7 +3237,7 @@ function drawReach() {
 /* -- similar songs: only ones the EQ works on, as long as there are any -- */
 // A song from YouTube is checked before its turn comes. Songs the person put in the queue are never passed over.
 const HAZY = new Map();                                    // asked about, but there was no clear answer
-const radioWeb = () => !!playCtx.radio && webEq(), sure = t => YTX && PC && !!t.yt || !noSound.has(t.key) && !!(t.sc || t.local || REAL.has(t.key)), unsure = t => !!t.yt && !sure(t) && !noSound.has(t.key) && !(Date.now() - HAZY.get(t.key) < 3e5);
+const radioWeb = () => !!playCtx.radio && webEq(), sure = t => (YTS || YTX && PC) && !!t.yt || !noSound.has(t.key) && !!(t.sc || t.local || REAL.has(t.key)), unsure = t => !!t.yt && !sure(t) && !noSound.has(t.key) && !(Date.now() - HAZY.get(t.key) < 3e5);
 function nextSure() {
   const r = READY?.key ? queue.findIndex((t, i) => i > idx && t.key === READY.key) : -1; if (r > 0) return r;
   return queue.findIndex((t, i) => i > idx && sure(t));
@@ -3223,7 +3300,7 @@ async function findNext() {
 }
 // A similar song turned out to have no copy with the EQ: on to the next one instead of YouTube's player.
 function passOver(t) {
-  if (!radioWeb() || YTX && PC || AUTO !== t.key || ++failRun > 3) return false;
+  if (!radioWeb() || YTS || YTX && PC || AUTO !== t.key || ++failRun > 3) return false;
   AUTO = null; goNext(nextIdx(true)); return true;
 }
 
@@ -4504,7 +4581,7 @@ function keepText(songs) {
   if (n === all.length) return 'Saved on this ' + HERE + (long ? `, except ${long} long mix${long > 1 ? 'es' : ''}` : '');
   if (noRoom) return `${n} of ${all.length} saved · this ${HERE}’s storage is full`;
   if (!online()) return `${n} of ${all.length} saved · waiting for a connection`;
-  const never = NATIVE ? 0 : all.filter(t => !SAVED.has(t.key) && noSound.has(t.key)).length;                                  // only YouTube has those
+  const never = NATIVE ? 0 : all.filter(t => !SAVED.has(t.key) && noWay(t.key)).length;                                  // only YouTube has those
   if (bad && !all.some(t => SAVING.has(t.key))) return `${n} of ${all.length} saved` + (never ? ` · ${never} only play${never > 1 ? '' : 's'} online` : '') + (bad > never ? ` · ${bad - never} couldn’t be saved${NATIVE ? '' : ' yet'}` : '');
   return {n, of: all.length};
 }
@@ -4794,7 +4871,7 @@ async function drawSettings() {
   const act = (a, i, l, s = '') => `<button class="act" data-do="${a}">${ic(i)}<span>${l}${s ? `<small>${s}</small>` : ''}</span></button>`;
   const grp = (name, l) => { const x = l.filter(Boolean).join(''); return x ? `<div class="sgrp">${name}</div>${x}` : ''; };
   $('setBody').innerHTML = act('eq', 'sliders-vertical', 'Equalizer', 'One setting for every song')
-    + grp('Playing', [FULL && !NATIVE && act('addon', 'audio-lines', 'EQ on YouTube songs', YTX ? 'On. Every song has your EQ' : PC ? 'Free add-on for this browser, 2 minutes' : 'For the few songs only YouTube has'), FULL && tog('radio', 'radio', 'Play similar songs', 'After a song you pick from search'), FULL && !NATIVE && aheadTog()])
+    + grp('Playing', [FULL && !NATIVE && act('addon', 'audio-lines', 'EQ on YouTube songs', YTX ? 'On. Every song has your EQ' : PC ? 'Free add-on for this browser, 2 minutes' : 'Free, about 3 minutes, no computer'), FULL && tog('radio', 'radio', 'Play similar songs', 'After a song you pick from search'), FULL && !NATIVE && aheadTog()])
     + grp('Storage', [KEEPS() && tog('keep', 'circle-arrow-down', 'Keep songs on this ' + HERE, 'Liked songs and playlists play offline'), NATIVE && act('clear', 'hard-drive', 'Clear temporary songs', '<span id="stTx">Checking storage…</span>')])
     + grp('Your library', [act('copy', 'download', 'Back up', BAK.at ? `Last one: ${new Date(BAK.at).toLocaleDateString(undefined, {day: 'numeric', month: 'long'})}, ${plural(BAK.n || 0, 'song')}` : 'Saves your playlists and EQ as a file'), act('restore', 'clipboard-paste', 'Restore a backup', 'Also moves everything to a new phone or laptop'),
       NATIVE || FULL ? '' : act('dl', 'download', 'EQ for songs only YouTube has', 'Needs a free app')])
@@ -4817,14 +4894,35 @@ $('setBody').addEventListener('click', async e => {
 });
 // The EQ inside YouTube's player: on a computer a small add-on, on an iPhone the app or a script in Safari.
 function openAddon() {
-  if (!PC) return open('ytHelp');
+  if (!PC) return drawYh(), open('ytHelp');
   $('addDo').hidden = YTX; $('addTx').textContent = YTX ? 'It’s on. Songs that only YouTube has play with your EQ, bass and sound mode too.' : 'A few big songs are only on YouTube. This small free add-on lets your EQ, bass and sound mode work on those too. It takes about 2 minutes, once.';
   $('addCopy').textContent = /Edg\//.test(navigator.userAgent) ? 'edge://extensions' : 'chrome://extensions'; open('addSheet');
 }
-document.addEventListener('click', e => { if (e.target.closest('[data-addon]')) openAddon(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-addon]')) openAddon(); if (e.target.closest('[data-noeqc]')) { store.set('eqp-eqcard', '1'); drawHome(); } });
+/* -- the iPhone's steps: they end with a real try -- */
+const yhSay = (t, good) => { $('yhSay').hidden = !t; $('yhSay').textContent = t || ''; $('yhSay').classList.toggle('good', !!good); };
+function drawYh() {
+  $('yhHome').hidden = !homeApp(); $('yhSteps').hidden = $('yhCheck').hidden = homeApp();
+  $('yhCheck').textContent = YTS ? 'Check again' : 'Check if it works'; yhSay(YTS && !homeApp() ? 'It’s on. Every song has your EQ.' : '', true);
+}
+async function yhTry(quiet) {
+  if (yhTry.on) return; yhTry.on = true; $('yhCheck').disabled = true; if (!quiet) yhSay('Checking…');
+  try {
+    if (!online()) return yhSay('You’re offline. Try again when you’re connected.');
+    if (!YTS) ytHelperOff();
+    if (!await ytHelper()) return quiet ? 0 : yhSay(YTX ? 'An older version of the add-on is installed. Do step 3 again to update it, then check once more.' : 'The add-on doesn’t answer yet. Go through step 2 and 3 again, then check once more.');
+    // A real song: its list of pieces and the first piece.
+    try { const r = await ytSound('dQw4w9WgXcQ'), b = await ytPiece(r.parts[1]); if (!(b?.byteLength > 1e4)) throw new Error('empty'); YTS = true; markEq(); yhSay('It works. YouTube songs have your EQ now too.', true); }
+    catch (e) { yhSay('The add-on is on, but YouTube didn’t give the test song’s sound out: ' + String(e?.message || e).slice(0, 160) + '. YouTube songs still get your EQ in YouTube’s own player.'); }
+  } finally { yhTry.on = false; $('yhCheck').disabled = false; $('yhCheck').textContent = 'Check again'; }
+}
+$('yhCheck').addEventListener('click', () => yhTry());
+$('yhScript').addEventListener('click', () => { yhTry.back = true; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && yhTry.back && !$('ytHelp').hidden) setTimeout(yhTry, 600, true); });          // back from step 3
+$('ytHelp').addEventListener('click', e => { const d = e.target.closest('[data-do]')?.dataset.do; if (d === 'yhcopy') saveBackup(); if (d === 'yhlink') copyText('https://eq-player.vercel.app', 'Link copied. Paste it in Safari'); });
 $('addCopy').addEventListener('click', () => copyText($('addCopy').textContent, 'Copied. Paste it into a new tab'));
 $('addTry').addEventListener('click', () => { saveLast(); try { sessionStorage.setItem('eqp-addon', '1'); } catch {} location.reload(); });
-try { if (sessionStorage.getItem('eqp-addon')) { sessionStorage.removeItem('eqp-addon'); setTimeout(() => { if (YTX) toast('Your EQ now works on YouTube songs too'); else { openAddon(); toast('The add-on isn’t on yet'); } }, 4500); } } catch {}
+try { if (sessionStorage.getItem('eqp-addon')) { sessionStorage.removeItem('eqp-addon'); setTimeout(async () => { if (await ytHelper().catch(() => 0) || YTX) toast('Your EQ now works on YouTube songs too'); else { openAddon(); toast('The add-on isn’t on yet'); } }, 1500); } } catch {}
 $('moveForm').addEventListener('submit', e => { e.preventDefault(); restoreFrom($('moveIn').value); });
 function restoreFrom(txt) {
   let x; try { x = JSON.parse(txt.trim()); } catch {}
@@ -4863,16 +4961,18 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; d
 addEventListener('appinstalled', () => { instEv = null; drawInst(); if (view === 'home') drawHome(); toast('Installed. You can open EQ Player like any other app now'); });
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 const MACSAF = PC && /Macintosh.*Version\/\d+.*Safari/.test(navigator.userAgent) && !IOS;
+// On an iPhone: how to get the EQ on YouTube songs too.
+const eqCard = () => !IOS || !FULL || NATIVE || YTS || store.get('eqp-eqcard') === '1' ? '' : `<div class="addcard"><span class="tx"><b>Your EQ on every song</b><small>YouTube songs too, also with the phone locked. Free, 3 minutes, no computer.</small></span><button class="btn sm press" data-addon>Set up</button><button class="ib press" data-noeqc aria-label="Hide this">${ic('x')}</button></div>`;
 function addCard() {
   if (NATIVE || !FULL || navigator.standalone || matchMedia('(display-mode: standalone)').matches || !(IOS || instEv || MACSAF) || store.get('eqp-add') === '1') return '';
-  return `<div class="addcard"><span class="tx"><b>${PC ? 'Get it as a desktop app' : 'Get the app'}</b><small>${instEv ? PC ? 'Free. It gets its own window and icon, like Spotify.' : 'Free, and it opens like any other app.' : MACSAF ? 'In Safari’s menu at the top: <b>File</b>, then <b>Add to Dock</b>. It gets its own window and icon.' : 'In Safari tap <b>•••</b> or <b>Share</b>, then <b>Add to Home Screen</b>.'}</small></span>${instEv ? '<button class="btn sm press" data-inst>Install</button>' : ''}<button class="ib press" data-noadd aria-label="Hide this">${ic('x')}</button></div>`;
+  return `<div class="addcard"><span class="tx"><b>${PC ? 'Get it as a desktop app' : 'Get the app'}</b><small>${instEv ? PC ? 'Free. It gets its own window and icon, like Spotify.' : 'Free, and it opens like any other app.' : MACSAF ? 'In Safari’s menu at the top: <b>File</b>, then <b>Add to Dock</b>. It gets its own window and icon.' : 'In Safari tap <b>•••</b> or <b>Share</b>, then <b>Add to Home Screen</b>.' + (YTS ? ' Turn <b>Open as Web App</b> off, or YouTube songs lose the EQ.' : '')}</small></span>${instEv ? '<button class="btn sm press" data-inst>Install</button>' : ''}<button class="ib press" data-noadd aria-label="Hide this">${ic('x')}</button></div>`;
 }
 function drawHome() {
   const pls = [likedPl(), ...LIB.pls.filter(p => p.id !== 'liked'), LOCALPL].filter(p => p.songs.length);
   const fresh = !RECENT.length && !pls.length, x = [...document.querySelectorAll('#home .hsc')].map(e => e.scrollLeft);
   $('home').innerHTML = (fresh
     ? `<div class="welcome"><h2>Your music, with your EQ${NATIVE ? ' on every song' : ''}</h2><p>${NATIVE || FULL ? `Search ${FULL ? 'YouTube or SoundCloud' : 'for a song'}, ${tap} it, and it plays with the sound you set. ${TAP} the heart to save it${KEEPS() ? ' to your ' + HERE : ''}.` : 'Search for a song and tap it. If SoundCloud has it, it plays with your EQ. If not, it plays from YouTube without it.'}</p><button class="btn press" data-go="search">Find a song</button>${FULL ? '<button class="btn ghost press" data-go="link">Import a playlist</button>' : ''}</div>` + heroHtml()
-    : heroHtml()) + (addCard() || bakCard())
+    : heroHtml()) + (eqCard() || addCard() || bakCard())
     + shelf('Recently played', RECENT.slice(0, 15).map((t, i) => songCard(t, i, 'ri')).join(''))
     + shelf('Your playlists', pls.slice(0, 15).map(p => `<button class="card press" data-pl="${esc(p.id)}">${cover(p)}<b class="cut">${esc(p.name)}</b><small>${plural(p.songs.length, 'song')}</small></button>`).join(''))
     + `<div id="simBox">${simHtml()}</div>`
