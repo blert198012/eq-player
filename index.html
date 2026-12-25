@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="03b9aeb30f75">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 55 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="7020603c83a0">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 56 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -4692,14 +4692,23 @@ function lit(el) { clearTimeout(litT); if (litEl && litEl !== el) litEl.classLis
 for (const n of ['gesturestart', 'dragstart']) document.addEventListener(n, e => { if (!(n === 'gesturestart' && e.target.closest('.yt'))) e.preventDefault(); }, {passive: false});
 
 /* the whole screen. iOS now and then tells an app on the Home Screen that the screen is as much shorter as the status bar is
-   high, and leaves a stripe at the bottom. It's asked to look again. Nothing is moved by hand: iOS can be right on the screen and
-   still say the wrong height here, and then the tab bar would end up below the edge. The colours just run on below (css.css). */
-setTimeout(() => {
-  let asked = 0; const vp = document.querySelector('meta[name=viewport]'), whole = vp.content, box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;visibility:hidden;pointer-events:none';
-  const short = () => { const d = screen.height - innerHeight, r = box.getBoundingClientRect(); return !NATIVE && innerWidth === screen.width && !document.body.classList.contains('kb') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && d >= 20 && d <= 70 && r.height < screen.height - 19; };
-  const see = () => { if (asked < 3 && short()) { asked++; vp.content = whole.replace(',viewport-fit=cover', ''); setTimeout(() => { vp.content = whole; setTimeout(see, 400); }, 60); } };
-  if (homeApp()) { document.body.append(box); see(); addEventListener('resize', () => setTimeout(see, 50)); addEventListener('pageshow', see); document.addEventListener('visibilitychange', () => { if (!document.hidden) { asked = 0; setTimeout(see, 300); } }); setTimeout(see, 1200); }
-}, 0);
+   high. Nothing is done about that here: the colours just run on below (css.css). (Moving the bar by hand put it below the edge,
+   and asking iOS to look again, by changing the viewport, left the bar where it was and its taps one status bar higher.)
+   When that happens anyway, a finger on the tab bar seems to be on the small player above it. Where the finger is on the glass
+   tells them apart: on the lowest stretch of the screen, as high as the tab bar, there is never anything else. */
+if (!NATIVE) {
+  const TABS = ['navHome', 'navSearch', 'navLib', 'navEq'], dock = document.querySelector('.dock'), nav = document.querySelector('.nav'); let g = null;
+  const off = t => { const d = t.screenY - t.clientY; return homeApp() && innerWidth === screen.width && t.screenY > screen.height - nav.offsetHeight && t.screenY <= screen.height && d > 20 && d < 90; };
+  document.addEventListener('touchstart', e => {
+    const t = e.touches[0]; g = null; if (e.touches.length > 1 || inFull() || !dock.contains(e.target) || nav.contains(e.target) || !off(t)) return;
+    g = {id: t.identifier, x: t.clientX, y: t.clientY, to: $(TABS[clamp(Math.floor(t.clientX / innerWidth * 4), 0, 3)])}; e.stopPropagation(); g.to.classList.add('pr');
+  }, {capture: true, passive: true});
+  document.addEventListener('touchend', e => {
+    const x = g; if (!x) return; g = null; x.to.classList.remove('pr'); const t = [...e.changedTouches].find(t => t.identifier === x.id); e.stopPropagation(); if (e.cancelable) e.preventDefault();
+    if (t && Math.hypot(t.clientX - x.x, t.clientY - x.y) < 14) x.to.click();
+  }, {capture: true, passive: false});
+  document.addEventListener('touchcancel', () => { g?.to.classList.remove('pr'); g = null; }, {capture: true, passive: true});
+}
 
 /* the keyboard: it goes away when the results are scrolled, and the tab bar doesn't climb on top of it */
 {
