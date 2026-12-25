@@ -47,7 +47,7 @@ function ask(c, a) {
   if (c === 'radio') return a.yt ? {yt: word(a.yt)} : {sc: num(a.sc)};
   if (c === 'resolve') return {yt: word(a.yt) || undefined, sc: num(a.sc) || undefined, sid: /^\w{22}$/.test(a.sid) ? a.sid : undefined, title: text(a.title, 300), artist: text(a.artist, 300), dur: num(a.dur), only: true};
   if (c === 'search' && a.src === 'twins') return {src: 'twins', songs: (Array.isArray(a.songs) ? a.songs : []).slice(0, 20).filter(x => x && typeof x === 'object').map(x => ({yt: word(x.yt), title: text(x.title, 200), artist: text(x.artist, 120), dur: num(x.dur)}))};
-  if (c === 'search' && /^(yt|sc|find|artist|list|cards|link|match)$/.test(a.src)) return {src: a.src, at: a.at === 'sc' ? 'sc' : 'yt', kind: /^(artist|album|playlist)$/.test(a.kind) ? a.kind : '', q: text(a.q, 500), id: word(a.id),
+  if (c === 'search' && /^(yt|sc|sug|find|artist|list|cards|link|match)$/.test(a.src)) return {src: a.src, at: a.at === 'sc' ? 'sc' : 'yt', kind: /^(artist|album|playlist)$/.test(a.kind) ? a.kind : '', q: text(a.q, 500), id: word(a.id),
     name: text(a.name, 200), yt: word(a.yt), sc: num(a.sc) || '', next: mark(a.next), alt: word(a.alt), params: mark(a.params), title: text(a.title, 300), artist: text(a.artist, 300), dur: num(a.dur)};
   return null;
 }

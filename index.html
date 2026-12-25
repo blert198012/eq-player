@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="69c2efa4a78b">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 21 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="ead0b8e282f9">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 22 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -1085,14 +1085,21 @@ async function searchAll(q) {
   const got = {}, one = (k, p) => p.then(r => { got[k] = r; });
   // YouTube knows what was meant when it was typed wrong. SoundCloud doesn't, so it's asked again with the right spelling.
   const yt = one('yt', searchYouTube(q)).then(() => { const fix = got.yt[0]?.fix; if (fix && flat(fix) !== flat(q)) { got.asked = fix; return one('sc2', searchSoundCloud(fix)).catch(() => {}); } }), sc = one('sc', searchSoundCloud(q));
-  // What the same people have on SoundCloud, and the search in the spelling that most songs have ("cynmix": "cynmixx").
-  const also = NATIVE ? null : yt.then(() => { const w = respelled(got.asked || q, got.yt); return Promise.allSettled([one('tw', svc('search', {src: 'twins', songs: got.yt.slice(0, 20).filter(t => t.yt && t.dur).map(t => ({yt: t.yt, title: t.title, artist: t.by || t.artist, dur: t.dur}))})), w && one('sc3', searchSoundCloud(w))]); }).catch(() => {});
+  // What the same people have on SoundCloud, and the search with its typos put right. When YouTube didn't get it either, it's asked again.
+  const sug = NATIVE ? null : svc('search', {src: 'sug', q}).then(l => Array.isArray(l) ? l.filter(x => typeof x === 'string') : [], () => []);
+  const also = NATIVE ? null : yt.catch(() => {}).then(async () => {
+    const said = got.asked || q, w = got.word = respelled(said, got.yt || [], await Promise.race([sug, new Promise(r => setTimeout(r, 900, []))])), has = w && flat(w).split(' ');
+    const again = w && (got.yt || []).slice(0, 8).filter(t => { const h = ' ' + flat(t.title + ' ' + t.artist); return has.every(x => h.includes(x)); }).length < 2, sc3 = w && one('sc3', searchSoundCloud(w));
+    if (again) await searchYouTube(w).then(l => { if (l?.length) got.yt = l; }, () => {});
+    await Promise.allSettled([sc3, got.yt?.length && one('tw', svc('search', {src: 'twins', songs: got.yt.slice(0, 20).filter(t => t.yt && t.dur).map(t => ({yt: t.yt, title: t.title, artist: t.by || t.artist, dur: t.dur}))}))]);
+  }).catch(() => {});
   await Promise.any([yt, sc]);
   await Promise.race([Promise.allSettled([yt, sc]), new Promise(r => setTimeout(r, 3000))]);
-  if (also) await Promise.race([also, new Promise(r => setTimeout(r, 2500))]);
+  if (also) await Promise.race([also, new Promise(r => setTimeout(r, 3000))]);
+  const meant = got.word && (got.sc3?.length || got.yt?.length) ? got.word : got.asked || q;
   const more = [...(got.sc2 || []), ...(Array.isArray(got.sc3) ? got.sc3 : [])], l = [...more, ...(got.sc || [])].filter((t, i, a) => a.findIndex(o => o.key === t.key) === i);
-  const items = (NATIVE ? mix : webMix)((got.yt || []).map(t => tidy(t)), l.map(t => tidy(t)), got.asked || q, new Map((Array.isArray(got.tw) ? got.tw : []).filter(x => x?.[1]?.sc).map(([k, t]) => [k, tidy(t)])));
-  items.asked = got.asked || ''; items.sung = (got.yt || []).slice(0, 8).map(t => tidy(t));
+  const items = (NATIVE ? mix : webMix)((got.yt || []).map(t => tidy(t)), l.map(t => tidy(t)), meant, new Map((Array.isArray(got.tw) ? got.tw : []).filter(x => x?.[1]?.sc).map(([k, t]) => [k, tidy(t)])));
+  items.asked = meant === q ? '' : meant; items.sung = (got.yt || []).slice(0, 8).map(t => tidy(t));
   return {items, all: !!(got.yt && got.sc)};
 }
 // Words that say a song isn't the original.
@@ -1375,11 +1382,33 @@ function webMix(yt, sc, q, tw = new Map()) {
   if (yt.length) { all2.ytAt = a.length; all2.ytTo = a.length + b.length; }
   return all2;
 }
-// A word of the search that hardly any song found has, while many have nearly the same one: the search with that word, or ''.
-function respelled(q, l) {
-  const n = new Map(); for (const t of l) for (const w of new Set(flat(t.title + ' ' + t.artist).split(' '))) n.set(w, (n.get(w) || 0) + 1);
-  const ws = flat(q).split(' '), out = ws.map(w => { if (w.length < 4) return w; const x = [...n].filter(([v]) => v !== w && v !== w + 's' && w !== v + 's' && almost(v, w)).sort((a, b) => b[1] - a[1])[0]; return x && x[1] > 2 && x[1] > 2 * (n.get(w) || 0) ? x[0] : w; }).join(' ');
-  return out === ws.join(' ') ? '' : out;
+// How many letters are wrong: one missing, one too many, another one, or two swapped.
+function typos(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let p2 = null, p = Array.from({length: b.length + 1}, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const r = [i];
+    for (let j = 1; j <= b.length; j++) { r[j] = Math.min(p[j] + 1, r[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) r[j] = Math.min(r[j], p2[j - 2] + 1); }
+    p2 = p; p = r;
+  }
+  return p[b.length];
+}
+// The search with its typos put right, or ''. What the words should be is seen in the songs that YouTube found and in what
+// SoundCloud suggests (sug): a word that's in many of those and nearly the one that was typed. "godsplan" and "cyn mixx" too.
+function respelled(q, l, sug = []) {
+  const n = new Map(), two = new Map(), add = (s, by = 1) => { const w = flat(s).split(' '); for (const x of new Set(w)) n.set(x, (n.get(x) || 0) + by); for (let i = 1; i < w.length; i++) if (w[i - 1].length > 1 && w[i].length > 1) two.set(w[i - 1] + w[i], w[i - 1] + ' ' + w[i]); };
+  for (const t of l) add(t.title + ' ' + t.artist); sug.forEach((s, i) => add(s, i ? 1 : 2));
+  let ws = flat(q).split(' ').filter(Boolean); const has = w => n.get(w) || 0;
+  for (let i = 1; i < ws.length; i++) { const j = ws[i - 1] + ws[i]; if (has(j) > 2 && (!has(ws[i - 1]) || !has(ws[i]))) ws.splice(i - 1, 2, j); }
+  const out = ws.map(w => {
+    const c = has(w); if (w.length < 3 || /^\d+$/.test(w)) return w;
+    const far = w.length < 5 ? 1 : 2, best = [...n].map(([v, x]) => [v, x, v === w || v === w + 's' || w === v + 's' || v.length < 3 || /\d/.test(v) ? 9 : typos(v, w)]).filter(x => x[2] <= (c ? 1 : far) && (w.length > 3 || x[0][0] === w[0]) && (x[2] < 2 || w.length > 6 || x[1] > 3 && x[0].slice(0, 3) === w.slice(0, 3))).sort((a, b) => a[2] - b[2] || b[1] - a[1]);
+    const x = best.sort((a, b) => b[1] / (b[2] * b[2]) - a[1] / (a[2] * a[2]))[0];
+    if (!c && w.length > 5 && !(x && x[1] > 1)) for (const [k, v] of two) if (typos(k, w) <= (k.length > 7 ? 1 : 0)) return v;
+    if (!x) return w;
+    return c ? w.length > 3 && almost(x[0], w) && x[1] > 2 && x[1] > 2 * c ? x[0] : w : x[1] > 1 ? x[0] : w;
+  }).join(' ');
+  return out === flat(q) ? '' : out;
 }
 
 /* ---------- playback ---------- */
@@ -2826,6 +2855,9 @@ async function loadTop(q, my, songs) {
   [first] = await Promise.all([Promise.race([songs.then(r => r.items, () => []), wait(1200)]), Promise.race([sc, wait(1200)])]);
   const early = !!got.yt; await show();
   if (!early || !tops.length) Promise.all([yt, sc]).then(() => { if (got.yt && !early || got.sc && !tops.length) show(); });      // a slow answer still counts
+  // Typed wrong, and nobody was found by that name: once more with the right one.
+  const right = (await songs.catch(() => null))?.items?.asked;
+  if (right && my === searchId && !tops.length) { await Promise.allSettled([Promise.race([yt, wait(3000)]), Promise.race([sc, wait(3000)])]); if (!tops.length && my === searchId) { await Promise.allSettled(['yt', FULL && 'sc'].filter(Boolean).map(at => findCards(at, right).then(r => { got[at] = r; }))); first = (await songs).items; await show(); } }
 }
 $('rTop').addEventListener('click', e => {
   const c = e.target.closest('[data-c]'); if (c) { openCard(tops[+c.dataset.c]); return; }

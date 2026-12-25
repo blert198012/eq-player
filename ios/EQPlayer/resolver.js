@@ -945,6 +945,8 @@ var EQR = (function () {
     if (a.src === 'yt') return searchYouTube(a.q);
     if (a.src === 'sc') return searchSoundCloud(a.q);
     if (a.src === 'twins') return twinsOf(a.songs || []);
+    // What SoundCloud's own search box suggests. It understands typos ("cynmxi": "cynmixx").
+    if (a.src === 'sug') return ((await scGet(SC + '/search/queries?' + qs({q: a.q, limit: 10, offset: 0, linked_partitioning: 1}))).collection || []).map(function (x) { return String(x.query || x.output || ''); }).filter(Boolean);
     throw new Error('unknown source ' + a.src);
   }
   // Songs similar to a track, to play after it.
