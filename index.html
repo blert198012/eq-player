@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="196048584c0c">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 32 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="b66b02f4141b">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 33 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -65,6 +65,7 @@ body.scr .statusbar{opacity:1}
 .hbars{display:flex;align-items:center;justify-content:space-between;height:104px;margin-top:12px}
 .hbars i{flex:none;width:2.4%;height:var(--h,30%);border-radius:9px;background:var(--on);transition:height .35s cubic-bezier(.32,.72,0,1)}
 body.hasnow:not(.paused):not(.loading) .hbars i{animation:hb var(--t) ease-in-out var(--w) infinite alternate}
+@media (max-height:700px){.hbars{height:72px}.htop{padding-top:14px}}
 @keyframes hb{0%{transform:scaleY(1)}100%{transform:scaleY(.62)}}
 .hmodes{display:flex;gap:6px;padding:14px 12px 14px}
 .hmodes button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:58px;padding:9px 0 8px;border-radius:15px;background:rgba(28,15,5,.13);font-size:12px}

@@ -6,7 +6,7 @@ A personal music player with an 8-band equalizer and a bass booster. Set your EQ
 |---|---|---|---|
 | Install | 7 days at a time, see below | open the link, Share → Add to Home Screen | the same |
 | SoundCloud | with your EQ | with your EQ | not available |
-| YouTube | with your EQ | with your EQ when SoundCloud has the same song, otherwise in YouTube's own player without it | YouTube's own player, no EQ |
+| YouTube | with your EQ | on a computer: with your EQ, once the free add-on is installed. On a phone: with your EQ when SoundCloud has the same song, otherwise in YouTube's own player without it | YouTube's own player, no EQ |
 | Artist, album and playlist pages | from YouTube and SoundCloud | from YouTube and SoundCloud | from YouTube |
 | Your playlists from Spotify and SoundCloud | import from a link | import from a link | not available |
 | Your own music files | with your EQ | with your EQ | with your EQ |
@@ -56,14 +56,15 @@ Open the page in Safari, then Share → Add to Home Screen.
 
 - A song is fetched, put through your EQ and handed to the phone as one finished sound, so it can go on with the screen locked. While you move the EQ you hear the change live.
 - Most hits from big labels are only previews on SoundCloud. Those play in YouTube's own player, without the EQ, and stop when you leave the page.
-- To use the EQ on YouTube songs in Safari itself, install the free **Userscripts** app with `eq-youtube.user.js` from this repo (Settings → *YouTube songs with the EQ in Safari*).
+- On a computer with Chrome or Edge, a small add-on (`eq-player-addon.zip`) puts the EQ, bass, treble and sound mode on songs in YouTube's own player. Settings → *EQ on YouTube songs* has the download and the steps. In Safari on an iPhone the same script (`eq-youtube.user.js`) is meant for the free **Userscripts** app; that hasn't been tried on a real iPhone.
 
-The library lives in the browser. Settings → *Copy library* and *Restore a library* move playlists and EQ to another device or into the app.
+There are no accounts: the library lives in the browser. Settings → *Back up* saves playlists, artists and EQ as a file, and *Restore a backup* loads it on another device or in the app.
 
 ## How it's built
 
 - `index.html`: the whole interface, for both the web and the app.
 - `api/find.js`: the same song lookup for the website, on a host. `sw.js` and `manifest.webmanifest` make it open like an app.
+- `eq-youtube.user.js` and `eq-player-addon.zip`: the EQ inside YouTube's own player, as a userscript and as a browser add-on.
 - `ios/EQPlayer/`: the app. `Player.swift` plays songs through the EQ (AVAudioEngine), `Songs.swift` downloads and keeps them, `Store.swift` keeps settings and playlists, `resolver.js` looks up songs, artists and playlists on YouTube and SoundCloud.
 - `ios/Tests`, `ios/UITests`: tests that run on an iPhone simulator for every push outside `main`.
 - `web-test/`: uses the website in Safari and from the Home Screen on an iPhone simulator.
