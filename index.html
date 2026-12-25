@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="1d02dbf952bd">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 20 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="69c2efa4a78b">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 21 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -1085,10 +1085,13 @@ async function searchAll(q) {
   const got = {}, one = (k, p) => p.then(r => { got[k] = r; });
   // YouTube knows what was meant when it was typed wrong. SoundCloud doesn't, so it's asked again with the right spelling.
   const yt = one('yt', searchYouTube(q)).then(() => { const fix = got.yt[0]?.fix; if (fix && flat(fix) !== flat(q)) { got.asked = fix; return one('sc2', searchSoundCloud(fix)).catch(() => {}); } }), sc = one('sc', searchSoundCloud(q));
+  // What the same people have on SoundCloud, and the search in the spelling that most songs have ("cynmix": "cynmixx").
+  const also = NATIVE ? null : yt.then(() => { const w = respelled(got.asked || q, got.yt); return Promise.allSettled([one('tw', svc('search', {src: 'twins', songs: got.yt.slice(0, 20).filter(t => t.yt && t.dur).map(t => ({yt: t.yt, title: t.title, artist: t.by || t.artist, dur: t.dur}))})), w && one('sc3', searchSoundCloud(w))]); }).catch(() => {});
   await Promise.any([yt, sc]);
   await Promise.race([Promise.allSettled([yt, sc]), new Promise(r => setTimeout(r, 3000))]);
-  const more = got.sc2 || [], l = [...more, ...(got.sc || []).filter(t => !more.some(m => m.key === t.key))];
-  const items = (NATIVE ? mix : webMix)((got.yt || []).map(t => tidy(t)), l.map(t => tidy(t)), got.asked || q);
+  if (also) await Promise.race([also, new Promise(r => setTimeout(r, 2500))]);
+  const more = [...(got.sc2 || []), ...(Array.isArray(got.sc3) ? got.sc3 : [])], l = [...more, ...(got.sc || [])].filter((t, i, a) => a.findIndex(o => o.key === t.key) === i);
+  const items = (NATIVE ? mix : webMix)((got.yt || []).map(t => tidy(t)), l.map(t => tidy(t)), got.asked || q, new Map((Array.isArray(got.tw) ? got.tw : []).filter(x => x?.[1]?.sc).map(([k, t]) => [k, tidy(t)])));
   items.asked = got.asked || ''; items.sung = (got.yt || []).slice(0, 8).map(t => tidy(t));
   return {items, all: !!(got.yt && got.sc)};
 }
@@ -1329,7 +1332,7 @@ function turner(names) {
 // On the web only SoundCloud's sound can have the EQ, so its songs come first, originals before remixes, and YouTube's last.
 // On top goes the song that was asked for, as its artist put it out. When SoundCloud keeps that for its own app, an upload
 // that sounds the same stands in for it (standIn in host.js). For an artist's name alone, a few of their own songs.
-function webMix(yt, sc, q) {
+function webMix(yt, sc, q, tw = new Map()) {
   const fq = flat(q), ws = fq.split(' '), fits = fitTo(ws), said = w => (' ' + fq + ' ').includes(' ' + w + ' ');
   // The artists' own videos. Someone whose name isn't in the title or the search is only an uploader.
   const own1 = t => !t.by && (t.sure || people(t.artist).some(n => tight(q).includes(n)));
@@ -1363,8 +1366,20 @@ function webMix(yt, sc, q) {
   const line = l => l.map((t, i) => [rank(t), i, t]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]), restYt = yt.filter(t => !used.has(t));
   const out = [...top, ...line(sc.filter(t => fits(t) >= .5))], at = out.length;
   out.push(...restYt.filter(t => own.includes(t)), ...restYt.filter(t => !own.includes(t)), ...line(sc.filter(t => fits(t) < .5)));
-  if (yt.length) { out.ytAt = at; out.ytTo = at + restYt.length; }
-  return out;
+  if (!tw.size) { if (yt.length) { out.ytAt = at; out.ytTo = at + restYt.length; } return out; }
+  // Songs from YouTube that the same person has on SoundCloud (tw) are shown as that one, up there with the others. One that's
+  // liked or saved already stays what it is, and plays from SoundCloud too.
+  const has = t => t.yt && tw.has(t.yt), real = t => { if (!has(t)) return t; const s = tw.get(t.yt); if (!isLiked(t.key) && !SAVED.has(t.key) && !MINE.has(t.key)) return s; if (!MINE.has(t.key)) { noSound.delete(t.key); setReal(t, [s.sc, 0]); } return {...t, on: s.sc}; };
+  const mid = out.slice(at, at + restYt.length), up = mid.filter(has), full = up.filter(t => fits(t) === 1 && !odd(t)), seen = new Set(), only = l => l.map(real).filter(t => { const k = t.on || t.sc || t.key; delete t.on; return !seen.has(k) && seen.add(k); });
+  const a = only([...top, ...full, ...out.slice(top.length, at), ...up.filter(t => !full.includes(t))]), b = only(mid.filter(t => !has(t))), c = only(out.slice(at + restYt.length)), all2 = [...a, ...b, ...c];
+  if (yt.length) { all2.ytAt = a.length; all2.ytTo = a.length + b.length; }
+  return all2;
+}
+// A word of the search that hardly any song found has, while many have nearly the same one: the search with that word, or ''.
+function respelled(q, l) {
+  const n = new Map(); for (const t of l) for (const w of new Set(flat(t.title + ' ' + t.artist).split(' '))) n.set(w, (n.get(w) || 0) + 1);
+  const ws = flat(q).split(' '), out = ws.map(w => { if (w.length < 4) return w; const x = [...n].filter(([v]) => v !== w && v !== w + 's' && w !== v + 's' && almost(v, w)).sort((a, b) => b[1] - a[1])[0]; return x && x[1] > 2 && x[1] > 2 * (n.get(w) || 0) ? x[0] : w; }).join(' ');
+  return out === ws.join(' ') ? '' : out;
 }
 
 /* ---------- playback ---------- */
@@ -1974,8 +1989,8 @@ const HP = {s: null, w: null, cur: raw, base: 0, on: false, live: false, wait: f
 let READY = null;                                          // what comes next, finished: {key, s, w}, or the rest of a long mix
 const SONGS = new Map(), PRE = new Map();                  // PRE: addresses of songs that were looked up before the tap
 // Songs only YouTube's own player has. Remembered for a week, so a long playlist isn't looked up again every time.
-const noSound = new Map(jsonArr('eqp-nosound7').filter(x => Array.isArray(x) && Date.now() - x[1] < 1728e5));
-const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; if (MINE.has(t.key) || TRY.has(t.key)) return true; if (SAVED.has(t.key)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound7', [...noSound].slice(-600)); markEq(); return true; };
+const noSound = new Map(jsonArr('eqp-nosound8').filter(x => Array.isArray(x) && Date.now() - x[1] < 1728e5));
+const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; if (MINE.has(t.key) || TRY.has(t.key)) return true; if (SAVED.has(t.key)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound8', [...noSound].slice(-600)); markEq(); return true; };
 // Songs an upload on SoundCloud stands in for, because it was found to sound the same: key -> [the upload, where the song ends in it]
 const REAL = new Map(jsonArr('eqp-real').filter(x => Array.isArray(x) && Array.isArray(x[1])));
 const setReal = (t, x) => { if (MINE.has(t.key) && x?.[0] !== MINE.get(t.key).sc) return; if (x) REAL.set(t.key, x); else REAL.delete(t.key); store.set('eqp-real', [...REAL].slice(-900)); markEq(); };
@@ -2498,7 +2513,7 @@ function hpQuick() {
 const MINE = new Map((store.json('eqp-mine', []) || []).filter(x => Array.isArray(x) && x[1]?.sc)), TRY = new Map(), VERS = new Map(), LEN = new Map();
 const webEq = () => !NATIVE && FULL && !!OAC;
 for (const [k, v] of MINE) { noSound.delete(k); if (REAL.get(k)?.[0] !== v.sc) REAL.set(k, [v.sc, 0]); }
-const saveMine = () => { if (!store.set('eqp-mine', [...MINE])) toast('Couldn’t save: this browser’s storage is full or blocked'); store.set('eqp-nosound7', [...noSound].slice(-600)); };
+const saveMine = () => { if (!store.set('eqp-mine', [...MINE])) toast('Couldn’t save: this browser’s storage is full or blocked'); store.set('eqp-nosound8', [...noSound].slice(-600)); };
 const canPick = t => webEq() && !!t && !t.local && !!(t.yt || MINE.has(t.key) || TRY.has(t.key) || t.key === nowKey && mode === 'yt');
 
 /* -- what there is -- */

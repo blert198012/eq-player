@@ -333,7 +333,10 @@ var EQR = (function () {
     var isAct = function (a) { a = channel(a); return !!a && acts.some(function (x) { return channel(x) === a; }); };
     // The release itself: by the artist or the label, with nothing else in its name.
     var named = function (r) { var a = (r.publisher_metadata || {}).artist; return isAct(a) || isAct(String(a || '').split(/,|&/)[0]) || isAct((r.user || {}).username); };
-    var own = await mine, theirs = async function () { if (own) try { var o = await resolveSoundCloud(own.id, null, own); o.from = own.id; return o; } catch (e) { log('own ' + own.id + ': ' + e.message); } own = null; return null; }, o;
+    var own = await mine;
+    // A fan put it up on YouTube, and the title names somebody who is among the uploaders on SoundCloud: then it's their song.
+    if (!own && !self) { var inTitle = asIs.map(function (r) { return (r.user || {}).username || ''; }).filter(function (n, i, l) { var k = tightly(n); return k.length > 4 && k !== tightly(title) && l.indexOf(n) === i && tightly(t.title).indexOf(k) >= 0; }); if (inTitle.length) own = await ownUpload(t, inTitle, function () { return firsts; }).catch(function (e) { log('own: ' + e.message); return null; }); }
+    var theirs = async function () { if (own) try { var o = await resolveSoundCloud(own.id, null, own); o.from = own.id; return o; } catch (e) { log('own ' + own.id + ': ' + e.message); } own = null; return null; }, o;
     if (own && (own.user || {}).verified && (o = await theirs())) return o;
     clip = await clip; var real = clip && clip.dur || 0;
     var release = self || all.filter(function (r) { return !extra(r) && pace(r.title, need) === speed && (!real || Math.abs(secs(r) - real) < real * .03) && (scLocked(r) ? named(r) || (r.user || {}).verified && byIt(r) : named(r) && (r.user || {}).verified); })
@@ -376,17 +379,50 @@ var EQR = (function () {
   var NEUTRAL = /^(remix|rmx|mix|mixx|mash|mashup|edit|flip|bootleg|type|beat|jersey|club|jerseyclub|x|and)$/;
   // Is it a remix? "Gimme More - Jersey Club" is one without saying so, a plain name isn't.
   var remixed = function (s) { s = plain(s).replace(/\bradio edit\b/g, ' '); return /\b(remix|rmx|flip|bootleg|mash ?up|edit)\b/.test(s) ? 2 : /\b(jersey ?club|hoodtrap|mylancore|krushclub|techno|hardstyle|tekk?|drill|dnb|\w+mixx?|\w+rmx)\b/.test(s) ? 1 : 0; };
+  var tightly = function (s) { return plain(s).replace(/ /g, ''); };
+  // The accounts with just this name, the best known one first, and what they put up. Kept for a while: a search and a
+  // playlist ask for the same people again and again.
+  var known = new Map();
+  function accounts(name) {
+    var k = tightly(name), had = known.get(k); if (had && Date.now() - had.on < 6e5) return had.p;
+    var p = (async function () {
+      var j = await scGet(SC + '/search/users?' + qs({q: name, limit: 12, offset: 0, linked_partitioning: 1}));
+      var l = (j.collection || []).filter(function (u) { return u.track_count > 0 && (tightly(u.username) === k || tightly(u.permalink) === k); }).sort(function (a, b) { return (b.followers_count || 0) - (a.followers_count || 0); }).slice(0, 3);
+      return Promise.all(l.map(function (u) { return scGet(SC + '/users/' + u.id + '/tracks?limit=200&linked_partitioning=1').then(function (j) { return j.collection || []; }).catch(function () { return []; }).then(function (l) { return {u: u, l: l}; }); }));
+    })();
+    p.catch(function () { known.delete(k); }); known.set(k, {p: p, on: Date.now()}); if (known.size > 80) known.delete(known.keys().next().value);
+    return p;
+  }
   async function ownUpload(t, whos, found) {
-    var tight = function (s) { return plain(s).replace(/ /g, ''); }, names = whos.map(tight).filter(function (x, i, l) { return x.length > 1 && l.indexOf(x) === i; }).slice(0, 3); if (!names.length || !t.dur) return null;
-    var people = (await Promise.all(whos.filter(function (x, i, l) { return tight(x).length > 1 && l.map(tight).indexOf(tight(x)) === i; }).slice(0, 3).map(function (w) {
-      return scGet(SC + '/search/users?' + qs({q: w, limit: 12, offset: 0, linked_partitioning: 1})).then(function (j) { return j.collection || []; }).catch(function () { return []; });
-    }))).reduce(function (a, b) { return a.concat(b); }, []).filter(function (u, i, l) { return u.track_count > 0 && (names.indexOf(tight(u.username)) >= 0 || names.indexOf(tight(u.permalink)) >= 0) && l.findIndex(function (x) { return x.id === u.id; }) === i; })
-      .sort(function (a, b) { return (b.followers_count || 0) - (a.followers_count || 0); }).slice(0, 3);
-    var lists = await Promise.all(people.map(function (u) { return scGet(SC + '/users/' + u.id + '/tracks?limit=200&linked_partitioning=1').then(function (j) { return j.collection || []; }).catch(function () { return []; }); }));
-    var best = null, more = people.length ? [].concat.apply([], await found().catch(function () { return []; })) : [];
-    lists = lists.map(function (l, n) { return l.concat(more.filter(function (r, i) { return (r.user || {}).id === people[n].id && !l.some(function (x) { return x.id === r.id; }) && more.findIndex(function (x) { return x.id === r.id; }) === i; })); });
-    lists.forEach(function (l, n) {
-      var who = names.concat(tight(people[n].username));
+    whos = whos.filter(function (x, i, l) { return tightly(x).length > 1 && l.map(tightly).indexOf(tightly(x)) === i; }).slice(0, 3); if (!whos.length || !t.dur) return null;
+    var people = [].concat.apply([], await Promise.all(whos.map(function (w) { return accounts(w).catch(function () { return []; }); }))).filter(function (x, i, l) { return l.findIndex(function (y) { return y.u.id === x.u.id; }) === i; }).slice(0, 4);
+    var more = people.length ? [].concat.apply([], await found().catch(function () { return []; })) : [], best = null;
+    people.forEach(function (x) {
+      var l = x.l.concat(more.filter(function (r, i) { return (r.user || {}).id === x.u.id && !x.l.some(function (y) { return y.id === r.id; }) && more.findIndex(function (y) { return y.id === r.id; }) === i; }));
+      var hit = theirSong(t, x.u, l); if (hit && (!best || hit.points < best.points)) best = hit;
+    });
+    return best && best.r;
+  }
+  // For the search: which of these songs from YouTube are on SoundCloud, put up by the same person (or by the one that a fan
+  // names in the title)? Gives [[YouTube id, song]].
+  async function twinsOf(l) {
+    var names = l.map(function (t) { return channelName(t.artist); }).filter(function (x, i, a) { return tightly(x).length > 2 && a.map(tightly).indexOf(tightly(x)) === i; }).slice(0, 6);
+    var there = await Promise.all(names.map(function (n) { return accounts(n).then(function (p) { return p[0] || null; }, function () { return null; }); })), out = [];
+    l.forEach(function (t) {
+      var best = null, by = tightly(channelName(t.artist)), title = tightly(t.title);
+      there.forEach(function (x, i) {
+        var n = tightly(names[i]); if (!x || n !== by && !(n.length > 4 && title.indexOf(n) >= 0)) return;
+        var hit = theirSong(t, x.u, x.l); if (hit && hit.off <= (x.u.verified ? 5 : 3) && (!best || hit.points < best.points)) best = hit;
+      });
+      if (best) out.push([t.yt, scItem(best.r)]);
+    });
+    return out;
+  }
+  // The song t among what somebody (u) has put up (l): {r, off: seconds apart, points: fewer is better}, or null.
+  function theirSong(t, u, l) {
+      var best = null, all4 = [u.username, channelName(t.artist)], who = all4.map(tightly);
+      // "(rio) prodbyCyn", "ATLXS & DJ FKU": the people's own names in a title don't say which song it is.
+      var gone = function (title) { var x = tightly(title); return [].concat.apply([], all4.filter(function (n) { return tightly(n).length > 4 && x.indexOf(tightly(n)) >= 0; }).map(words)); };
       var kind = function (s) { return (plain(s).match(ALIKE) || []).map(function (x) { return x.replace(/^part$/, 'pt').replace(/^(slower|slow)$/, 'slowed').replace(/^speed ?up$/, 'sped').replace('reverbed', 'reverb').replace('looped', 'loop'); }).filter(function (x) { return x !== 'remix' && x !== 'mashup' && x !== 'extended'; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort().join(); };
       var count = {}, all = l.map(function (r) { var w = telling(r.title); w.filter(function (x, i) { return w.indexOf(x) === i; }).forEach(function (x) { count[x] = (count[x] || 0) + 1; }); return {r: r}; });
       var usual = function (w) { return count[w] > 2 && count[w] > l.length * .12; }, tell = function (w) { return w.filter(function (x) { return !usual(x); }); }, nums = function (w) { return w.filter(function (x) { return /^\d{1,2}$/.test(x); }).sort().join(); };
@@ -394,10 +430,10 @@ var EQR = (function () {
       // A title in its parts: all of it, the song's own name (nothing in brackets, no guests), that without "Artist - ", and what's in brackets.
       var parts = function (title) {
         var s = String(title).replace(/(\b(?:pt|part))\.?\s*(\d)/gi, '$1 $2'), out = s.replace(/[\(\[][^\)\]]*[\)\]]/g, ' '), side = (s.match(/[\(\[][^\)\]]*[\)\]]/g) || []).join(' ').replace(/[\(\)\[\]]/g, ' ');
-        var w = function (x, all) { var y = telling(x).filter(function (v) { return who.indexOf(v) < 0 && !NEUTRAL.test(v); }), z = tell(y); return z.length || !all ? z : y; }, cut = out.split(/\s[-\u2013\u2014]\s/);
+        var off = gone(title), w = function (x, all) { var y = telling(x).filter(function (v) { return who.indexOf(v) < 0 && off.indexOf(v) < 0 && !NEUTRAL.test(v); }), z = tell(y); if (!y.length && all) y = telling(x); return z.length || !all ? z : y; }, cut = out.split(/\s[-\u2013\u2014]\s/);
         return {all: w(s, 1), names: [w(out, 1)].concat(cut.length > 1 ? [w(cut.slice(1).join(' '), 1)] : []).filter(function (x) { return x.length; }), side: w(side), sure: w(s).length > 0};
       };
-      var A = parts(t.title), k = kind(t.title); if (!A.all.length) return;
+      var A = parts(t.title), k = kind(t.title); if (!A.all.length) return null;
       all.forEach(function (x) {
         var d = Math.abs((x.r.full_duration || x.r.duration || 0) / 1000 - t.dur + .5); if (x.r.kind !== 'track' || scLocked(x.r) || d > 5 || kind(x.r.title) !== k || Math.abs(remixed(x.r.title) - remixed(t.title)) > 1) return;
         var B = parts(x.r.title), same = equal(A.all, B.all); if (nums(A.all) !== nums(B.all)) return;
@@ -406,10 +442,9 @@ var EQR = (function () {
         var few = A.all.length < B.all.length ? A.all : B.all, lot = few === A.all ? B.all : A.all, near = A.sure && B.sure && few.length > 1 && within(few, lot) && lot.length <= few.length + 3;
         var alike = !same && d <= 1.6 && near || !same && d <= (A.names[0] && A.names[0].length > 1 ? 3 : 1.6) && A.names.some(function (a) { return B.names.some(function (b) { return equal(a, b); }); }) && (!A.side.length || !B.side.length || A.side.some(function (w) { return B.all.indexOf(w) >= 0; }) || B.side.some(function (w) { return A.all.indexOf(w) >= 0; }));
         if (!same && !alike) return;
-        var points = (same ? 0 : 10) + d - (plain(x.r.title) === plain(t.title) ? 3 : 0); if (!best || points < best.points) best = {points: points, r: x.r};
+        var points = (same ? 0 : 10) + d - (plain(x.r.title) === plain(t.title) ? 3 : 0); if (!best || points < best.points) best = {points: points, off: d, r: x.r};
       });
-    });
-    return best && best.r;
+      return best;
   }
 
   // Uploads for a song that may have no official preview: [{sc, dur, by: account, name, near, parts, secs}]. near: named just
@@ -909,6 +944,7 @@ var EQR = (function () {
     if (a.src === 'match') { var hit = await match(a); return hit ? [hit] : []; }
     if (a.src === 'yt') return searchYouTube(a.q);
     if (a.src === 'sc') return searchSoundCloud(a.q);
+    if (a.src === 'twins') return twinsOf(a.songs || []);
     throw new Error('unknown source ' + a.src);
   }
   // Songs similar to a track, to play after it.
