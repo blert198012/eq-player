@@ -1,0 +1,22 @@
+# The browser add-on (EQ on YouTube songs) on the real YouTube, with the sound recorded and measured.
+name: Test the EQ on YouTube songs
+
+on:
+  push:
+    paths: ['yt-test/**', '.github/workflows/yt.yml']
+  workflow_dispatch:
+
+jobs:
+  sound:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq pulseaudio ffmpeg xvfb > /dev/null
+          mkdir -p /tmp/t && cd /tmp/t && npm init -y > /dev/null && npm i playwright > /dev/null && npx playwright install --with-deps chromium > /dev/null
+          pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink sink_name=quiet; pactl set-default-sink quiet
+          unzip -q "$GITHUB_WORKSPACE/eq-player-addon.zip" -d /tmp/addon; cp "$GITHUB_WORKSPACE"/yt-test/* /tmp/t/
+      - name: Listen
+        run: cd /tmp/t && EXT="/tmp/addon/EQ Player add-on" xvfb-run -a node test.js
