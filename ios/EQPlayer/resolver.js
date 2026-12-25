@@ -1,5 +1,5 @@
 /* eqp-api: 2 */
-/* eqp-ver: 11 */
+/* eqp-ver: 12 */
 // EQ Player network logic for the iPhone app. Runs inside the app's own JavaScript engine
 // (JavaScriptCore), not in the web page, so it is not limited by browser CORS rules and keeps
 // working while the phone is locked. It only finds songs and works out where their audio is;
@@ -243,7 +243,7 @@ var EQR = (function () {
     return title.every(function (w) { return there.indexOf(w) >= 0; })
       && telling(r.title).every(function (w) { return known.indexOf(w) >= 0; });
   }
-  var SAYS_OTHER = /\b(my|our|own) (\w+ )?(edit|remix|version|cover|flip|mash ?up|bootleg|rendition|rework)\b|\b(covered|edited|remixed|reworked|cover|edit|remix|mash ?up) by (me|myself|us)\b|\b(performs?|performed|performing|performance|recorded|playing|live) (live )?(at|on|from|in|x factor)\b/;
+  var SAYS_OTHER = /\b(my|our|own) (\w+ )?(edit|remix|version|cover|flip|mash ?up|bootleg|rendition|rework)\b|\b(covered|edited|remixed|reworked|cover|edit|remix|mash ?up) by (me|myself|us)\b|\b(performs?|performed|performing|performance|recorded|playing|live) (live )?(at|on|from|in|x factor)\b|\bsub ?woofers?\b|\bre ?bass(ed)?\b/;
   async function onSoundCloud(t) {
     var k = 'on-sc' + (t.yt || t.title), ids = others[k];
     if (!ids) {
@@ -275,7 +275,7 @@ var EQR = (function () {
   // For the web page, which can't get YouTube's audio: the song itself if SoundCloud gives it out, or else
   //   {tries: uploads that may be the same song, ref: address of the official 30 second preview or '', dur, title, artist}
   // Names and lengths prove nothing there, so the page compares the sound of the uploads with the preview before it plays one.
-  var CHANGED = /\b(remix|rmx|remake|re ?work|refix|bootleg|mashup|flip|slowed|slow|sped|speed|reverb|nightcore|cover|covers|instrumental|karaoke|acapella|8 ?d|3 ?d|type beat|bass ?boost(ed)?|live|freestyle|parody|parodia|acoustic|piano|guitar|hardstyle|chipmunk|snippet|tribute|reaction|tutorial|mix|medley|vs|vapor ?wave|daycore|chopped|screwed|c (and )?s|re ?touch(ed)?|play ?along|backing track|re ?arrange(d|ment)?|re ?drum(med)?|reverbed|re ?imagined|version by|remodel|reprod|extended|club|afro ?house|house|techno|drill|jersey|amapiano|dnb|drum and bass|lofi|lo fi|phonk|but (it|its|if|the|you|youre|with|every|everyone|he|she|they|i|im|a|in|is|slowed|better|only|just|when|sung)|breakbeat|orchestral|violin|sax|drums?|bass)\b/;
+  var CHANGED = /\b(remix|rmx|remake|re ?work|refix|bootleg|mashup|flip|slowed|slow|sped|speed|reverb|nightcore|cover|covers|instrumental|karaoke|acapella|8 ?d|3 ?d|type beat|bass ?boost(ed)?|re ?bass(ed)?|sub ?woofers?|live|freestyle|parody|parodia|acoustic|piano|guitar|hardstyle|chipmunk|snippet|tribute|reaction|tutorial|mix|mixed|medley|vs|vapor ?wave|daycore|chopped|screwed|c (and )?s|re ?touch(ed)?|play ?along|backing track|re ?arrange(d|ment)?|re ?drum(med)?|reverbed|re ?imagined|version by|remodel|reprod|extended|club|afro ?house|house|techno|drill|jersey|amapiano|dnb|drum and bass|lofi|lo fi|phonk|but (it|its|if|the|you|youre|with|every|everyone|he|she|they|i|im|a|in|is|slowed|better|only|just|when|sung)|except|ai|a i|meme|breakbeat|orchestral|violin|sax|drums?|bass)\b/;
   function inFull(t) { return scLocked(t) && !scSnipped(t) && t.policy !== 'BLOCK' && t.embeddable_by === 'all' && ((t.media || {}).transcodings || []).length > 0; }
   function scLocked(t) { return scSnipped(t) || t.policy === 'BLOCK' || !scPlain(t).length; }
   // Said in a name when it's the song at another speed, with the words that go along. own: words of the song's own name ("Fast Car").
@@ -295,7 +295,7 @@ var EQR = (function () {
     var self = null, bare = String(t.title || '').replace(/[\(\[]?\s*@[\w.]{3,}\s*[\)\]]?/g, ' ').trim(); if (!t.sc) t = Object.assign({}, t, {title: spelled(bare || t.title)});
     if (t.sc) {
       self = await scGet(SC + '/tracks/' + t.sc);
-      if (!scLocked(self)) return resolveSoundCloud(t.sc, null, self);
+      if (!scLocked(self)) return resolveSoundCloud(t.sc, null, self, t.mp3);
       t = {title: self.title, artist: (self.publisher_metadata || {}).artist || (self.user || {}).username || '', dur: self.full_duration / 1000};
     }
     var clip = /^[A-Za-z0-9]{22}$/.test(t.sid || '') ? spotifyClip(t.sid).catch(function (e) { log('spotify: ' + e.message); return null; }) : null;
@@ -313,12 +313,15 @@ var EQR = (function () {
     // base: the song's name without "slowed" and the like. speed: what the song asked for is, '' for the normal one.
     var base = telling(unpaced(title)).length ? unpaced(title) : title, speed = base === title ? '' : pace(title.slice(0, 200), telling(base));
     var need = telling(base), whos = acts.map(telling).filter(function (w) { return w.length; }), asked = plain(title); if (!need.length) throw new Error('not on SoundCloud');
-    var look = function (q) { return scGet(SC + '/search/tracks?' + qs({q: q, limit: 50, offset: 0, linked_partitioning: 1})).then(function (j) { return j.collection || []; }); }, none = function () { return []; };
+    var look = function (q, from) { return scGet(SC + '/search/tracks?' + qs({q: q, limit: 50, offset: from || 0, linked_partitioning: 1})).then(function (j) { return j.collection || []; }); }, none = function () { return []; };
     // The title alone too: the artist from YouTube can be a channel name ("EminemMusic") or spelled differently on SoundCloud.
     // Labels lock their own. Copies are often named after what was done to them, or are the song over and over.
     var extras = [title].concat(self || t.whole ? [] : speed ? [by + ' ' + base, base, acts[1] && acts[1] + ' ' + title] : [by + ' ' + title + ' slowed', by + ' ' + title + ' sped up', by + ' ' + title + ' fast', by + ' ' + title + ' 1 hour loop', acts[1] && acts[1] + ' ' + title]).filter(Boolean);
-    var mine = self || t.whole ? Promise.resolve(null) : ownUpload(t, [channelName(t.artist)].concat(acts), function () { return firsts; }).catch(function (e) { log('own: ' + e.message); return null; });
-    var firsts = Promise.all([look(by + ' ' + title)].concat(extras.map(function (q) { return look(q).catch(none); })));
+    // t.wide: a second, wider look for a song the first one didn't find with the EQ (t.had: the uploads that were compared already).
+    // SoundCloud gives remixes and covers first, so the plain song can be on the second page, or only come up written another way.
+    var wide = t.wide && !self && !t.whole, had = wide && t.had || []; if (wide) extras = [title, by + ' ' + title + ' audio', by + ' ' + title + ' lyrics', title + ' ' + by + ' full song', by + ' ' + title + ' official', title + ' ' + by + ' mp3', by + ' ' + title + ' clean'];
+    var mine = self || t.whole || wide ? Promise.resolve(null) : ownUpload(t, [channelName(t.artist)].concat(acts), function () { return firsts; }).catch(function (e) { log('own: ' + e.message); return null; });
+    var firsts = Promise.all([look(by + ' ' + title)].concat(extras.map(function (q) { return look(q).catch(none); }), wide ? [look(by + ' ' + title, 50).catch(none), look(by + ' ' + title, 100).catch(none)] : []));
     var got = await firsts, seen = {};
     var asIs = got[0].concat.apply(got[0], got.slice(1)).filter(function (r) { return r.kind === 'track' && !seen[r.id] && (seen[r.id] = 1); });
     var secs = function (r) { return (r.full_duration || r.duration || 0) / 1000; };
@@ -332,7 +335,14 @@ var EQR = (function () {
     // Words that say it's another version, unless the song itself is called that. (Another speed isn't one: the page can undo that.)
     // A plain name can hide it too: "My edit on ...", "Live at ..." is then in the text under it.
     var says = function (r) { var u = channel((r.user || {}).username); return !acts.some(function (x) { return channel(x) === u; }) ? SAYS_OTHER.test(plain(String(r.description || '').slice(0, 300))) && !/\b(live|cover|edit|remix)\b/.test(asked) : false; };
-    var changed = function (r) { if (says(r)) return true; var m, n = paceless(r.title, need), re = new RegExp(CHANGED.source, 'g'); while (m = re.exec(n)) if ((' ' + asked + ' ').indexOf(' ' + m[0] + ' ') < 0) return true; return /\bedit\b/.test(n.replace(/\bradio edit\b/g, '')) && !/\bedit\b/.test(asked); };
+    // "Sports Car (Tate McRae x Nelly Furtado x Timbaland)" is a mashup: more names tied together than the song has.
+    var ties = function (s) { return (String(s || '').match(/\sx\s|\s\/\/\s|\bvs\b/gi) || []).length; }, most = Math.max(1, acts.length - 1, ties(t.title) + ties(t.artist));
+    // "Jigga ft Big Sean - Dance": somebody else's version with the artist as the guest. "(big boy edition)", an uploader called "Prod. ...".
+    var guest = function (r) {
+      var n = plain(r.title), g = n.match(/^(.{2,40}?) (?:ft|feat|featuring) (.+)$/), in1 = function (s, w) { return telling(w).length > 0 && has(telling(w), words(s)); }, act = function (s) { return acts.some(function (a) { return in1(s, a); }); };
+      return ties(r.title) > most || /\bmini ?mix\b|\bmash ?up\b/.test(n + ' ' + plain(String(r.description || '').slice(0, 300))) && !/\bmash ?up\b/.test(asked) || !!g && !act(g[1]) && act(g[2]) && !has(need, words(g[1])) || /\bedition\b/.test(n) && !/\b(deluxe|special|anniversary|expanded|standard|collectors?|collector s|complete|digital|nightcore|slowed|sped up) edition\b/.test(n) && !/\bedition\b/.test(asked) || /^prod\b/.test(plain((r.user || {}).username)) && !isAct((r.user || {}).username);
+    };
+    var changed = function (r) { if (says(r) || guest(r)) return true; var m, n = paceless(r.title, need), re = new RegExp(CHANGED.source, 'g'); while (m = re.exec(n)) if ((' ' + asked + ' ').indexOf(' ' + m[0] + ' ') < 0) return true; return /\bedit\b/.test(n.replace(/\bradio edit\b/g, '')) && !/\bedit\b/.test(asked); };
     // What's in its name besides the song and the artists.
     var known = need.concat.apply(need, whos), extra = function (r) { return telling(paceless(r.title, need)).filter(function (x) { return known.indexOf(x) < 0 && x !== 'and' && x !== 'x'; }).length; };
     var all = asIs.filter(function (r) { return fits(r) && !changed(r); });
@@ -346,7 +356,7 @@ var EQR = (function () {
     var own = await mine;
     // A fan put it up on YouTube, and the title names somebody who is among the uploaders on SoundCloud: then it's their song.
     if (!own && !self) { var inTitle = asIs.map(function (r) { return (r.user || {}).username || ''; }).filter(function (n, i, l) { var k = tightly(n); return k.length > 4 && k !== tightly(title) && l.indexOf(n) === i && tightly(t.title).indexOf(k) >= 0; }); if (inTitle.length) own = await ownUpload(t, inTitle, function () { return firsts; }).catch(function (e) { log('own: ' + e.message); return null; }); }
-    var theirs = async function () { if (own) try { var o = await resolveSoundCloud(own.id, null, own); o.from = own.id; return o; } catch (e) { log('own ' + own.id + ': ' + e.message); } own = null; return null; }, o;
+    var theirs = async function () { if (own) try { var o = await resolveSoundCloud(own.id, null, own, t.mp3); o.from = own.id; return o; } catch (e) { log('own ' + own.id + ': ' + e.message); } own = null; return null; }, o;
     if (own && (own.user || {}).verified && (o = await theirs())) return o;
     clip = await clip; var real = clip && clip.dur || 0;
     var release = self || all.filter(function (r) { return !extra(r) && pace(r.title, need) === speed && (!real || Math.abs(secs(r) - real) < real * .03) && (scLocked(r) ? named(r) || (r.user || {}).verified && byIt(r) : named(r) && (r.user || {}).verified); })
@@ -355,7 +365,7 @@ var EQR = (function () {
     // Anybody can take a famous name. So where there's an official release, their upload has to sound like it, as all others do.
     var fans = function (r) { return (r.user || {}).followers_count || 0; };
     if (own && !clip && (!release || release.user.id === own.user.id || !release.user.verified && fans(release) <= fans(own)) && (o = await theirs())) return o;
-    if (release && !scLocked(release)) { var r = await resolveSoundCloud(release.id, null, release); r.from = release.id; return r; }
+    if (release && !scLocked(release)) { var r = await resolveSoundCloud(release.id, null, release, t.mp3); r.from = release.id; return r; }
     var dur = real || (release ? secs(release) : 0), ref = '';
     if (release && scSnipped(release)) {
       var x = scPlain(release).sort(function (a, b) { return ((b.format || {}).protocol === 'progressive' ? 1 : 0) - ((a.format || {}).protocol === 'progressive' ? 1 : 0); })[0];
@@ -363,7 +373,7 @@ var EQR = (function () {
     }
     // The page compares each of these with the official preview, so a wrong one costs time, not the song. Best chances first:
     // as long as the song really is, then the same version at another length, then long ones that may hold the song.
-    var open = all.filter(function (r) { return !scLocked(r) && r !== release && secs(r) > 30 && secs(r) < 3700; }), len = dur || t.dur || 0;
+    var open = all.filter(function (r) { return !scLocked(r) && r !== release && secs(r) > 30 && secs(r) < 3700 && had.indexOf(r.id) < 0; }), len = dur || t.dur || 0;
     var off = function (r) { return len ? Math.abs(secs(r) - len) / len : 1; }, heard = function (r) { return (r.playback_count || 0) / (1 + extra(r)); };
     var near = function (r) { return off(r) <= .02; };
     var points = function (r) { return (near(r) ? 0 : 4) + (byIt(r) ? 0 : 2) + (pace(r.title, need) === speed ? 0 : 1); };
@@ -376,13 +386,13 @@ var EQR = (function () {
       .sort(function (x, y) { return byIt(y) - byIt(x) || extra(x) - extra(y) || (y.playback_count || 0) - (x.playback_count || 0); }).slice(0, 8);
     // As a last resort also those with some reverb on top ("slowed + reverb"). The page takes one only when it hardly hears a difference.
     if (paced.length < 8 && dur && !speed) { var dry = function (r) { return Object.assign({}, r, {title: String(r.title).replace(/reverb(ed)?/gi, ' ')}); };
-      paced = paced.concat(asIs.filter(function (r) { var k = dur / secs(r); return /reverb/i.test(r.title) && !/reverb/i.test(title) && fits(r) && byIt(r) && !changed(dry(r)) && !scLocked(r) && k > .6 && k < 1.67 && extra(dry(r)) < 2 && paced.indexOf(r) < 0 && picks.indexOf(r) < 0; })
+      paced = paced.concat(asIs.filter(function (r) { var k = dur / secs(r); return /reverb/i.test(r.title) && !/reverb/i.test(title) && fits(r) && byIt(r) && !changed(dry(r)) && !scLocked(r) && had.indexOf(r.id) < 0 && k > .6 && k < 1.67 && extra(dry(r)) < 2 && paced.indexOf(r) < 0 && picks.indexOf(r) < 0; })
         .sort(function (x, y) { return (y.playback_count || 0) - (x.playback_count || 0); }).slice(0, 3).map(function (r) { return Object.assign({}, r, {wet: true}); })); }
     var usable = async function (l) { return (await Promise.all(l.map(function (r) {
-      return resolveSoundCloud(r.id, null, r).then(function (o) { return o.secs && o.ext === 'mp4' ? Object.assign({sc: r.id, dur: o.dur, parts: o.parts, secs: o.secs, by: (r.user || {}).id, named: whos.length > 0 && byIt(r), more: extra(r)}, r.wet ? {wet: true} : {}) : null; }, function (e) { log('sc ' + r.id + ': ' + e.message); return null; });
+      return resolveSoundCloud(r.id, null, r, t.mp3).then(function (o) { return o.secs ? Object.assign({sc: r.id, dur: o.dur, parts: o.parts, secs: o.secs, by: (r.user || {}).id, named: whos.length > 0 && byIt(r), more: extra(r)}, r.wet ? {wet: true} : {}) : null; }, function (e) { log('sc ' + r.id + ': ' + e.message); return null; });
     }))).filter(Boolean); };
     var two = await Promise.all([usable(picks), usable(paced)]), tries = two[0];
-    return {tries: tries, slow: two[1], same: ref ? [] : await sameNames(asIs, acts, title, dur || t.dur || 0, tries), ref: ref, clip: clip && clip.url || '', dur: Math.round(dur * 10) / 10, title: title, artist: by, acts: acts, whole: whole};
+    return {tries: tries, slow: two[1], same: ref ? [] : await sameNames(asIs.filter(function (r) { return !guest(r); }), acts, title, dur || t.dur || 0, tries, t.mp3), ref: ref, clip: clip && clip.url || '', dur: Math.round(dur * 10) / 10, title: title, artist: by, acts: acts, whole: whole};
   }
 
   // Whoever put the song on YouTube often has it on SoundCloud too, under the same name. So their page there is looked through:
@@ -467,7 +477,7 @@ var EQR = (function () {
   var SPEED = /^(slowed|slow|slower|sped|speed|speedup|spedup|up|faster|reverb|reverbed|nightcore|extended|super|ultra|over|extra|\d{1,3}x|x\d|0|down)$/;
   var STYLE = /^(brazilian|brazil|phonk|funk|phonkbr|automotivo|gym|drift)$/;
   var SAYS_NOTHING = /^(unreleased|leak|leaked|new|cdq|og|ost|soundtrack|mp3|m4a|wav|prod|by|the|and|with|to|a|best|perfect|perfectly|perfection|tik ?tok|visuals?|reupload|remastered|w|in|desc|loud|quality|high|hz|432|x|vs)$/;
-  async function sameNames(all, acts, title, dur, have) {
+  async function sameNames(all, acts, title, dur, have, mp3) {
     var list = function (s) { return telling(String(s || '').normalize('NFKC')).filter(function (w) { return !SAYS_NOTHING.test(w); }); }, slow = function (w) { return !SPEED.test(w); };
     var kind = function (s) { var p = ' ' + plain(String(s || '').normalize('NFKC')) + ' '; return (/ (slow|slowed|slower) /.test(p) ? 's' : '') + (/ (sped|speed|speedup|spedup|faster|nightcore) /.test(p) ? 'f' : '') + (/ (reverb|reverbed) /.test(p) ? 'r' : ''); };
     // Fans add the style ("[Brazilian Phonk]"). It says nothing about which song it is, as long as two other words do.
@@ -488,7 +498,7 @@ var EQR = (function () {
     var rest = l.filter(function (x) { return !x.near && x.dur > dur * .5 && x.dur < dur * 2; }).slice(0, 4);
     return (await Promise.all(near.concat(rest).map(function (x) {
       var o = have.filter(function (h) { return h.sc === x.r.id; })[0];
-      return (o ? Promise.resolve(o) : resolveSoundCloud(x.r.id, null, x.r)).then(function (o) { return o.secs && (o.sc || o.ext === 'mp4') ? {sc: x.r.id, dur: o.dur, by: (x.r.user || {}).id, name: (x.r.user || {}).username || '', near: x.near, parts: o.parts, secs: o.secs} : null; }, function () { return null; });
+      return (o ? Promise.resolve(o) : resolveSoundCloud(x.r.id, null, x.r, mp3)).then(function (o) { return o.secs ? {sc: x.r.id, dur: o.dur, by: (x.r.user || {}).id, name: (x.r.user || {}).username || '', near: x.near, parts: o.parts, secs: o.secs} : null; }, function () { return null; });
     }))).filter(Boolean);
   }
 
@@ -558,7 +568,7 @@ var EQR = (function () {
       dur: preview ? 30 : Math.round((t.full_duration || t.duration || 0) / 1000), full: !preview,
       heard: t.playback_count || 0, known: !!(t.user || {}).verified};
   }
-  async function searchSoundCloud(q) { return scList(await scGet(SC + '/search/tracks?' + qs({q: spelled(q), limit: 40, offset: 0, linked_partitioning: 1}))); }
+  async function searchSoundCloud(q, page) { return scList(await scGet(SC + '/search/tracks?' + qs({q: spelled(q), limit: 40, offset: 40 * (page || 0), linked_partitioning: 1}))); }
   async function radioSoundCloud(id) {
     return scList(await scGet(SC + '/tracks/' + id + '/related?' + qs({limit: 25, offset: 0, linked_partitioning: 1})))
       .filter(function (t) { return t.full && t.dur < 1200; });
@@ -576,9 +586,11 @@ var EQR = (function () {
     m3u.split(/\r?\n/).forEach(function (l) { l = l.trim(); if (l && l.charAt(0) !== '#') parts.push(joinUrl(url, l)); });
     if (!parts.length) throw new Error('empty playlist');
     parts.secs = map ? (m3u.match(/#EXTINF:[\d.]+/g) || []).map(function (x) { return +x.slice(8); }) : null;    // how long each piece is, for the web page
+    if (!map) parts.len = (m3u.match(/#EXTINF:[\d.]+/g) || []).map(function (x) { return +x.slice(8); });
     return parts;
   }
-  async function resolveSoundCloud(id, want, t) {
+  // cut: an upload that's only there as MP3 is given in pieces too, with '' in the place where MP4 has its head.
+  async function resolveSoundCloud(id, want, t, cut) {
     t = t && t.media && t.track_authorization ? t : await scGet(SC + '/tracks/' + id);
     var tc = scPlain(t);
     // Label releases: SoundCloud gives other apps only a preview, or nothing. The whole song may be on YouTube.
@@ -588,7 +600,7 @@ var EQR = (function () {
     var rank = function (x) {
       var p = (x.format || {}).protocol, mime = (x.format || {}).mime_type || '', one = p === 'progressive';
       var r = /mp4|aac/.test(mime) ? (/96k|64k/.test(x.preset || '') ? 4 : 0) : /mpeg/.test(mime) ? 2 : 9;
-      if (r < 9 && one === long) r++;
+      if (r < 9 && one === (long || !!cut && r === 2)) r++;
       return r + (x.snipped ? 20 : 0);
     };
     tc = tc.filter(function (x) { return rank(x) % 20 < 9; }).sort(function (a, b) { return rank(a) - rank(b); });
@@ -601,6 +613,7 @@ var EQR = (function () {
         if (!s.url) throw new Error('no url');
         var mp3 = /mpeg/.test(x.format.mime_type);
         var parts = x.format.protocol === 'progressive' ? [s.url] : await hlsParts(s.url);
+        if (cut && mp3 && parts.len && parts.len.length === parts.length) { parts.secs = parts.len; parts.unshift(''); }
         return {parts: parts, secs: parts.secs || undefined, headers: {'User-Agent': SC_UA}, ext: mp3 ? 'mp3' : 'mp4', dur: (t.full_duration || t.duration || 0) / 1000, via: 'sc-' + x.preset};
       } catch (e) { errs.push(e.message); }
     }
@@ -985,7 +998,7 @@ var EQR = (function () {
     if (a.src === 'match') { var hit = await match(a); return hit ? [hit] : []; }
     if (a.src === 'whole') { var there = await forPage({sc: a.sc, title: a.title, artist: a.artist, dur: a.dur, whole: true}).catch(function (e) { if (/not on SoundCloud/.test(e.message)) return null; throw e; }); return there && there.sc ? [there] : []; }
     if (a.src === 'yt') return searchYouTube(a.q);
-    if (a.src === 'sc') return searchSoundCloud(a.q);
+    if (a.src === 'sc') return searchSoundCloud(a.q, a.page);
     if (a.src === 'twins') return twinsOf(a.songs || []);
     if (a.src === 'lyr') return lyricSongs(a.q);
     // What SoundCloud's own search box suggests. It understands typos ("cynmxi": "cynmixx").
