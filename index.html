@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="c6a0e0e790b3">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 19 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="1d02dbf952bd">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 20 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -107,6 +107,8 @@ body.scr .statusbar{opacity:1}
 .empty{color:var(--dim);text-align:center;padding:52px 32px;font-size:15px}
 .empty b{display:block;color:var(--ink);font-size:19px;font-weight:700;margin-bottom:6px}
 .empty .btn{margin-top:20px}
+.verFind{display:flex;gap:8px;align-items:center;padding:14px 16px 6px}
+.verFind .fld{flex:1;min-width:0;margin:0}
 .sk{display:flex;align-items:center;gap:12px;padding:7px 16px}
 .sk i{display:block;background:#242424;border-radius:4px;animation:sk 1.2s ease-in-out infinite alternate}
 .sk>i{width:50px;height:50px;flex:none}
@@ -1108,7 +1110,26 @@ let list = [], queue = [], queueOrig = null, idx = -1, searchId = 0, lastQ = '',
 const cache = {};
 
 /* ---------- small helpers ---------- */
-const flat = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').replace(/(\p{L})!(?=\p{L})/gu, '$1i').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();     // for comparing names
+// One song, spelled differently: YouTube often has "Sh*t", "F**k" or "B!tch" where SoundCloud has the word itself, and names
+// are written like "Dumb3r" or "A$AP". This gives the plain word, so both are the same. A star that hides an unknown word: left out.
+var HIDDEN = 'shit fuck bitch nigga ass hoe pussy dick fucking fuckin fucked fucker bullshit bitches niggas hoes shitty shittin motherfucker motherfuckin motherfucking motherfuckers whore whores damn cunt cock cum tits slut sluts sex sexy porn asshole asses dicks fucks shits kill killer killing killed kills suicide suicidal murder dead death die gun guns drug drugs weed coke crack cocaine heroin meth molly xanax percocet perc percs blunt rape hell bastard faggot retard retarded'.split(' ');
+function spelled(s) {
+  s = String(s || ''); if (!/[*$!@#%\u0024]|\d/.test(s) && !/[a-z]x[a-z]|sht|fck|btch|fuk/i.test(s)) return s;
+  return s.replace(/[\p{L}\d*$!@#%]+/gu, function (w) {
+    var core = w; if (/^[@#]/.test(w) || /^\p{L}([*]\p{L})+$/u.test(w)) return w;             // a handle, a tag, M*A*S*H
+    core = core.replace(/^\*+|!+$/g, ''); if (/^\p{L}{4,}\*+$/u.test(core)) core = core.replace(/\*+$/, '');      // "*slowed*": only decoration
+    var hid = /\p{L}[*#%]+|\p{L}[!@$]+\p{L}/u.test(core), low = core.toLowerCase();
+    if (hid) {
+      var re = function (one) { return new RegExp('^' + low.replace(/[*#%]+|[$]|!|@/g, function (x) { return x === '$' ? 's' : x === '!' ? 'i' : x === '@' ? 'a' : one ? '[a-z]{' + x.length + '}' : '[a-z]{1,8}'; }) + '$'); };
+      var a = re(true), b = re(false), hit = HIDDEN.filter(function (x) { return a.test(x); })[0] || HIDDEN.filter(function (x) { return b.test(x); })[0];
+      if (hit) return hit; if (/[*]/.test(core)) return ' ';
+    }
+    low = {bxtch: 'bitch', btch: 'bitch', biatch: 'bitch', sht: 'shit', shxt: 'shit', fck: 'fuck', fxck: 'fuck', fuk: 'fuck', phuck: 'fuck', fckin: 'fuckin', fxckin: 'fuckin', fcking: 'fucking', nxgga: 'nigga', dxck: 'dick', pxssy: 'pussy'}[low]; if (low) return low;
+    return core.replace(/\$+(?=\p{L})|(\p{L})\$+/gu, function (x, l) { return (l || '') + x.replace(/[^$]/g, '').replace(/\$/g, 's'); }).replace(/(\p{L})!(?=\p{L})/gu, '$1i').replace(/(\p{L})@(?=\p{L})/gu, '$1a')
+      .replace(/(\p{L})([013457])(?=\p{L})/gu, function (x, l, d) { return l + {0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't'}[d]; });
+  });
+}
+const flat = s => spelled(String(s || '').normalize('NFKD')).toLowerCase().replace(/[\u0300-\u036f'’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();     // for comparing names
 const fmt = s => { if (!isFinite(s) || s < 0) return '0:00'; s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 const longDur = s => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h} hr ${m} min` : `${Math.max(1, m)} min`; };
 const mb = b => b < 1e6 ? '0 MB' : b < 1e9 ? Math.round(b / 1e6) + ' MB' : (b / 1e9).toFixed(1) + ' GB';
@@ -1953,8 +1974,8 @@ const HP = {s: null, w: null, cur: raw, base: 0, on: false, live: false, wait: f
 let READY = null;                                          // what comes next, finished: {key, s, w}, or the rest of a long mix
 const SONGS = new Map(), PRE = new Map();                  // PRE: addresses of songs that were looked up before the tap
 // Songs only YouTube's own player has. Remembered for a week, so a long playlist isn't looked up again every time.
-const noSound = new Map(jsonArr('eqp-nosound6').filter(x => Array.isArray(x) && Date.now() - x[1] < 6048e5));
-const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; if (MINE.has(t.key) || TRY.has(t.key)) return true; if (SAVED.has(t.key)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound6', [...noSound].slice(-600)); markEq(); return true; };
+const noSound = new Map(jsonArr('eqp-nosound7').filter(x => Array.isArray(x) && Date.now() - x[1] < 1728e5));
+const isNo = (t, e) => { if (!/not on SoundCloud/.test(e?.message || e)) return false; if (MINE.has(t.key) || TRY.has(t.key)) return true; if (SAVED.has(t.key)) return false; noSound.set(t.key, Date.now()); store.set('eqp-nosound7', [...noSound].slice(-600)); markEq(); return true; };
 // Songs an upload on SoundCloud stands in for, because it was found to sound the same: key -> [the upload, where the song ends in it]
 const REAL = new Map(jsonArr('eqp-real').filter(x => Array.isArray(x) && Array.isArray(x[1])));
 const setReal = (t, x) => { if (MINE.has(t.key) && x?.[0] !== MINE.get(t.key).sc) return; if (x) REAL.set(t.key, x); else REAL.delete(t.key); store.set('eqp-real', [...REAL].slice(-900)); markEq(); };
@@ -2157,7 +2178,7 @@ function hpStart(t, at) {
   mode = 'host'; showVideo(false); setEqNote(''); note(askRight(t));
   const job = ++HP.job, gone = () => job !== HP.job; clearTimeout(HP.t); aheadTap(t);
   HP.on = true; HP.at = at; HP.live = HP.bad = HP.lost = false; HP.meta = null;
-  const has = [HP, READY].find(x => x?.s?.key === t.key && x.w?.sig === eqSig() && at >= x.w.at && at < x.w.at + x.w.len);
+  const has = [HP, READY].find(x => x?.s && x.s.key === t.key && x.w?.sig === eqSig() && at >= x.w.at && at < x.w.at + x.w.len);
   if (has) { HP.s = has.s; const w = has.w; if (has === READY) READY = null; hpUse(w, at); keepSongs([t.key]); HP.t = setTimeout(hpSettle, 400); return; }     // at once: the phone may be locked
   const w = HP.w; HP.w = HP.s = null; drop(w);
   keepSongs([t.key, READY?.key]);
@@ -2477,7 +2498,7 @@ function hpQuick() {
 const MINE = new Map((store.json('eqp-mine', []) || []).filter(x => Array.isArray(x) && x[1]?.sc)), TRY = new Map(), VERS = new Map(), LEN = new Map();
 const webEq = () => !NATIVE && FULL && !!OAC;
 for (const [k, v] of MINE) { noSound.delete(k); if (REAL.get(k)?.[0] !== v.sc) REAL.set(k, [v.sc, 0]); }
-const saveMine = () => { if (!store.set('eqp-mine', [...MINE])) toast('Couldn’t save: this browser’s storage is full or blocked'); store.set('eqp-nosound6', [...noSound].slice(-600)); };
+const saveMine = () => { if (!store.set('eqp-mine', [...MINE])) toast('Couldn’t save: this browser’s storage is full or blocked'); store.set('eqp-nosound7', [...noSound].slice(-600)); };
 const canPick = t => webEq() && !!t && !t.local && !!(t.yt || MINE.has(t.key) || TRY.has(t.key) || t.key === nowKey && mode === 'yt');
 
 /* -- what there is -- */
@@ -2512,6 +2533,11 @@ async function findVersions(t) {
   const q = [...new Set([...who, ...flat(title).split(' ')])].join(' '); await look(q);
   let l = rank(); const less = [...new Set([...who, ...need])].join(' ');
   if (l.length < 6 && less !== q) { await look(less).catch(() => {}); l = rank(); }
+  // Named differently there? Then what the same person has put up that is just as long.
+  if (l.length < 4 && who.length) {
+    await look(who.join(' ')).catch(() => {}); l = rank(); const me = flat(t.by || t.artist).replace(/ /g, ''), near = [...got.values()].filter(v => flat(v.artist).replace(/ /g, '') === me && !l.includes(v) && [t.dur, LEN.get(t.key)].filter(Boolean).some(d => Math.abs(v.dur - d) <= 2));
+    l = l.concat(near.slice(0, 5));
+  }
   return l;
 }
 function versions(t) {
@@ -2520,10 +2546,10 @@ function versions(t) {
 }
 
 /* -- the sheet -- */
-let verOf = null, verList = [];
+let verOf = null, verList = [], verQ = '';
 function openVersions(t) {
   if (!canPick(t)) return;
-  verOf = t; verList = []; drawVersions('wait'); open('verSheet');
+  verOf = t; verList = []; verQ = ''; drawVersions('wait'); open('verSheet');
   versions(t).then(l => { if (verOf === t) { verList = l; drawVersions(); } }, () => { if (verOf === t) drawVersions('err'); });
 }
 function drawVersions(state) {
@@ -2532,10 +2558,18 @@ function drawVersions(state) {
     + (chosen ? `<button class="act" data-vback>${ic('history')}<span>${before ? 'Go back to the one before' : 'Go back to YouTube'}<small>${before ? 'The copy the app was using' : 'The original, without your EQ'}</small></span></button>` : '')
     + (state === 'wait' ? skRows(6) : state === 'err' ? `<div class="empty" style="padding:28px 32px"><b>${online() ? 'SoundCloud isn’t answering' : 'You’re offline'}</b>Try again in a moment.<br><button class="btn ghost sm press" data-vagain>Try again</button></div>`
       : verList.length ? `<ul class="list">${verList.map((v, i) => { const l = verLabel(t, v); return `<li class="li ver"><button class="row${v.sc === now ? ' on' : ''}" data-v="${i}">${tcv(v)}<span class="tx"><span class="t">${esc(v.title)}</span><span class="a">${l ? `<span class="badge${l === 'Same length' ? ' eq' : ''}">${l}</span>` : ''}<span class="cut">${fmt(v.dur)} · ${v.sc === now ? 'Playing this one' : esc(v.artist)}</span></span></span></button></li>`; }).join('')}</ul>`
-        : `<div class="empty" style="padding:28px 32px"><b>Nothing found</b>Nobody has put this song on SoundCloud, so it stays on YouTube.</div>`);
+        : `<div class="empty" style="padding:20px 32px 8px"><b>${verQ ? 'Nothing found' : 'I couldn’t find it'}</b>${verQ ? 'Try fewer words, or the name of whoever put it up.' : 'It may have another name on SoundCloud. Search for it below.'}</div>`)
+    + (state === 'wait' && !verQ ? '' : `<form class="verFind" id="verFind"><input class="fld" id="verIn" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Search SoundCloud yourself" aria-label="Search SoundCloud yourself" value="${esc(verQ)}"><button class="btn sm press">Search</button></form>`);
 }
+// Not in the list: any other search on SoundCloud, in the order SoundCloud gives, the ones that are as long first.
+async function searchVersions(q) {
+  const t = verOf; q = q.trim(); if (!q || !t) return; verQ = q; verList = []; drawVersions('wait'); const now = () => verOf === t && verQ === q;
+  try { const l = (await svc('search', {src: 'sc', q})).filter(v => v.sc && v.full !== false), as = v => t.dur && Math.abs(v.dur - t.dur) <= 3 ? 0 : 1; if (now()) { verList = l.map((v, i) => [v, i]).sort((a, b) => as(a[0]) - as(b[0]) || a[1] - b[1]).slice(0, 20).map(x => x[0]); drawVersions(); } }
+  catch { if (now()) drawVersions('err'); }
+}
+$('verBody').addEventListener('submit', e => { e.preventDefault(); const q = $('verIn').value; $('verIn').blur(); searchVersions(q); });
 $('verBody').addEventListener('click', e => {
-  if (e.target.closest('[data-vagain]')) return openVersions(verOf);
+  if (e.target.closest('[data-vagain]')) return verQ ? searchVersions(verQ) : openVersions(verOf);
   if (e.target.closest('[data-vback]')) { close('verSheet'); return undoVersion(verOf); }
   const b = e.target.closest('[data-v]'); if (b) { close('verSheet'); tryVersion(verOf, verList[+b.dataset.v]); }
 });
