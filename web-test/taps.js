@@ -19,16 +19,20 @@
     if (!navigator.standalone) return say('     this is Safari, waiting for the Home Screen');
     document.body.append(box); await until(() => E('FULL'), 15000); const go = +localStorage.tapsRun || 1; localStorage.tapsRun = go + 1;
     say(`     run ${go} standalone=${navigator.standalone} ` + how());
+    // iOS now and then says that the screen is one status bar shorter: about one start in four. That's what the later starts look for.
+    const LAST = 14, short = () => screen.height - innerHeight > 19; if (go > 2) { for (let i = 0; i < 20 && !short(); i++) await wait(100); if (!short()) { say('     the usual height'); return step(go < LAST ? 'AGAIN' + go : 'DONE'); } say('     SHORT: ' + how()); }
     let s = []; for (let i = 0; i < 4 && !s?.length; i++) try { s = await E(`(async () => (await svc('search', {src: 'sc', q: 'phonk'})).filter(t => t.full).map(tidy).slice(0, 3))()`); } catch (e) { say('search: ' + e.message); await wait(2000); }
     window.__s = s; E(`startQueue(__s, 0, {from: 'Test', name: 'Test'})`); await wait(1500); const N = i => go * 10 + i;
     await nav(N(1), 'just opened');
+    const again = async n => { const whole = vp.content; vp.content = whole.replace(',viewport-fit=cover', ''); await wait(60); vp.content = whole; await wait(1500); await nav(N(n), (go > 2 ? 'SHORT, ' : '') + 'after asking iOS to look again'); };
+    if (go > 2) { await again(2); scrollTo(0, 60); await wait(800); await nav(N(3), 'SHORT, scrolled a bit'); }
     if (go === 1) {
-      const whole = vp.content; vp.content = whole.replace(',viewport-fit=cover', ''); await wait(60); vp.content = whole; await wait(1500); await nav(N(2), 'after asking iOS to look again');
+      await again(2);
       step('KEYS' + N(3)); await until(() => document.activeElement?.id === 'q', 20000); await wait(1800); say('     keyboard: ' + how()); document.activeElement.blur(); await wait(1500); await nav(N(4), 'after the keyboard');
       step('HOME' + N(5)); await until(() => document.hidden, 30000); await until(() => !document.hidden, 60000); await wait(2500); await nav(N(6), 'left the app and came back');
       E('openFull()'); await wait(1200); E('closeFull()'); await wait(1200); await nav(N(7), 'after the big player');
       step('KEYSHOME' + N(8)); await until(() => document.hidden, 40000); await until(() => !document.hidden, 60000); await wait(1500); document.activeElement?.blur(); await wait(1500); await nav(N(9), 'left it with the keyboard open');
     }
-    step(go < 4 ? 'AGAIN' + go : 'DONE');
+    step(go < LAST ? 'AGAIN' + go : 'DONE');
   })().catch(e => { say('FAIL CRASH ' + e.message); step('DONE'); });
 })();

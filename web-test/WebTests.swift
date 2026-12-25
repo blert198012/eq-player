@@ -104,7 +104,7 @@ final class WebTests: XCTestCase {
     func test9Taps() { fromHome { icon in
         let w = self.home.frame.width, h = self.home.frame.height
         func at(_ i: Double, _ y: Double) { self.home.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: w * (i + 0.5) / 4, dy: h - y)).tap() }
-        var last = ""; let end = Date().addingTimeInterval(600)
+        var last = ""; let end = Date().addingTimeInterval(1200)
         while Date() < end && last != "DONE" {
             let s = self.step(); if s == last { usleep(200_000); continue }; last = s; print("[look] " + s)
             if s.hasPrefix("NAV") { self.shot("tap-" + s); for i in 0..<4 { at(Double(i), 62); usleep(900_000) }; self.shot("tap-" + s + "-after") }

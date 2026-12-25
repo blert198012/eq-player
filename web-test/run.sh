@@ -41,7 +41,7 @@ part test4Bar 900
 kill $S; AUTO=1 node web-test/serve.js 8099 > /tmp/webt-server.log 2>&1 & S=$!      # a Home Screen app always opens the plain address
 sleep 2; part test3HomeScreen 800
 yt; part test5YouTube 800
-taps; part test9Taps 800
+taps; part test9Taps 1500
 part test6SoundCloud 600
 part test7SoundCloudApp 600
 kill $S 2>/dev/null
