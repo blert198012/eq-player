@@ -57,7 +57,7 @@ Apps installed with a free Apple ID stop opening after 7 days. SideStore or sibo
 
 ### Voice only and beat only
 
-On the website, the Equalizer screen can play just the voice of a song, or just the beat. A phone or computer whose browser can use the graphics chip (WebGPU, on an iPhone since iOS 26) does it with the MDX-Net model 9662 of [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui), with thanks to Anjok07 and the UVR developers. All others, and an iPhone that's locked, use the smaller [Spleeter](https://github.com/deezer/spleeter) by Deezer, which lets a bit more of the beat through. Everything happens on the device. Both are under the MIT licence, see `voice-LICENSE.txt`.
+On the website, the Equalizer screen can play just the voice of a song, or just the beat. A phone or computer whose browser can use the graphics chip (WebGPU, on an iPhone since iOS 26) does it with a network of [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui): Kim Vocal 2 by KimberleyJSN, or the smaller MDX-Net model 9662 where that's too much work. Thanks to Anjok07, KimberleyJSN and the UVR developers. All others, and an iPhone that's locked, use the smaller [Spleeter](https://github.com/deezer/spleeter) by Deezer, which lets a bit more of the beat through. Everything happens on the device. All three are under the MIT licence, see `voice-LICENSE.txt`.
 
 ### Limits
 

@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="4f1031775967">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 54 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="03b9aeb30f75">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 55 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -3458,54 +3458,60 @@ if (!NATIVE && store.get('eqp-ytx') === '1') { let n = 0; const go = () => { if 
 /* ---------- only the voice, or only the beat ---------- */
 // A slider can't take the beat away: voice and drums share the same pitches. A network can. It runs in a worker, on 10 seconds of
 // the song at a time and before the EQ. The voice it found is kept while the song is on, so changing the EQ or switching to the beat
-// doesn't take long. There are two of them, and each fetches its file (15 and 10 MB) once:
-// GOOD   voice2-worker.js, MDX-Net by Ultimate Vocal Remover, MIT licence. A clean voice, but it needs the graphics chip, and a
-//        phone only lets a page use that while it's on the screen.
+// doesn't take long. There are three of them, and each fetches its file (33, 15 and 10 MB) once. The best that works here does it:
+// BEST   voice2-worker.js, Kim Vocal 2 by Ultimate Vocal Remover, MIT licence. The cleanest, and three times the work of the next one.
+// GOOD   the same worker, MDX-Net 9662. These two need the graphics chip, and a phone only lets a page use that while it's on the screen.
 // SMALL  voice-worker.js, Spleeter by Deezer, MIT licence. Works everywhere, but some of the drums and chords come through.
-const GOOD = 'voice2', SMALL = 'voice', VOXFILES = {[GOOD]: {bin: 'voice2.bin'}, [SMALL]: {wasm: 'voice1.wasm', bin: 'voice1.bin'}};
+const BEST = 'voice3', GOOD = 'voice2', SMALL = 'voice', VOXFILES = {[BEST]: {bin: 'voice3.bin', big: true}, [GOOD]: {bin: 'voice2.bin'}, [SMALL]: {wasm: 'voice1.wasm', bin: 'voice1.bin'}};
 const VUP = 1.5;                                            // a voice alone is quieter than the song
 const voxUp = y => { const g = y * VUP, a = Math.abs(g); return a <= .75 ? g : Math.sign(g) * (.75 + .23 * Math.tanh((a - .75) / .23)); };
 const VB = 441000, VC = 41644, VX = 1323;                  // samples: one block, how much around it the network hears too, how long blocks fade into each other
 const VOXNAME = {voice: 'Voice only', beat: 'Beat only'};
-const VOX = {w: null, kind: '', ready: null, jobs: new Map(), line: [], id: 0, got: 0, ok: false, slow: 0, no: 0, up: false, stop: null};
+const VOX = {w: null, kind: '', ready: null, jobs: new Map(), line: [], id: 0, got: 0, ok: false, slow: 0, no: {}, up: false, stop: null};
 function voxOn() { return !NATIVE && FULL && (S.vox === 'voice' || S.vox === 'beat') ? S.vox : ''; }
-const voxKind = () => !navigator.gpu || away() || Date.now() < VOX.no || Date.now() - (+store.get('eqp-voxno') || 0) < 12096e5 ? SMALL : GOOD;
-const voxNo = () => { VOX.no = Infinity; store.set('eqp-voxok', ''); store.set('eqp-voxno', String(Date.now())); };                 // the good one doesn't work out on this device: the small one for two weeks, then it's tried again
+const VOXNO = {[BEST]: 'eqp-voxno3', [GOOD]: 'eqp-voxno'}, voxChip = k => k !== SMALL;
+const voxFine = k => !(Date.now() < VOX.no[k]) && Date.now() - (+store.get(VOXNO[k]) || 0) >= 12096e5;
+const voxKind = () => !navigator.gpu || away() || !voxFine(GOOD) ? SMALL : voxFine(BEST) ? BEST : GOOD;       // where the good one is too much, the best one is too
+const voxNo = k => { VOX.no[k] = Infinity; store.set('eqp-voxok', ''); store.set(VOXNO[k], String(Date.now())); };                 // it doesn't work out on this device: the next one for two weeks, then it's tried again
 function voxEnd(e) { VOX.w?.terminate(); VOX.w = VOX.ready = null; VOX.kind = ''; VOX.stop?.(new Error('gone')); VOX.stop = null; VOX.up = false; const l = [...VOX.jobs.values()]; VOX.jobs.clear(); for (const j of l) { clearTimeout(j.t); if (e) j.no(e); } return l; }
 function voxLoad() {
   const kind = voxKind(); if (VOX.ready && (VOX.kind === kind || VOX.jobs.size)) return VOX.ready;
-  voxEnd(); VOX.kind = kind; VOX.got = VOX.slow = 0;
+  voxEnd(); VOX.kind = kind; VOX.got = VOX.slow = 0; VOX.ok = false;
   const p = VOX.ready = new Promise((ok, no) => {
     VOX.stop = no;
     store.set('eqp-voxt', String((+store.get('eqp-voxt') || 0) + 1)); store.set('eqp-voxk', kind);       // see below: a phone that can't do it doesn't try for ever
-    const w = VOX.w = new Worker(kind + '-worker.js'), mine = () => VOX.w === w; let still; const wait = () => { clearTimeout(still); if (kind === GOOD) still = setTimeout(() => mine() && no(new Error('stuck')), 30000); }; wait();      // no word from it for so long: it's stuck
+    const w = VOX.w = new Worker(kind === SMALL ? 'voice-worker.js' : 'voice2-worker.js'), mine = () => VOX.w === w; let still; const wait = () => { clearTimeout(still); if (voxChip(kind)) still = setTimeout(() => mine() && no(new Error('stuck')), 30000); }; wait();      // no word from it for so long: it's stuck
     w.onmessage = ({data: m}) => {
       if (!mine()) return; const j = VOX.jobs.get(m.id); if (m.id == null) wait(); if (m.t === 'ready' || m.id != null) clearTimeout(still);
-      if (m.t === 'load') VOX.got = m.of ? m.done / m.of : 0; else if (m.t === 'ready') { VOX.got = 1; VOX.up = true; if (kind === GOOD) store.set('eqp-voxok', '1'); ok(); }
+      if (m.t === 'load') VOX.got = m.of ? m.done / m.of : 0; else if (m.t === 'ready') { VOX.got = 1; VOX.up = true; if (voxChip(kind)) store.set('eqp-voxok', kind); ok(); }
       else if (m.id == null) no(Object.assign(new Error(m.why || 'worker'), {net: m.net}));
-      else if (j && m.t !== 'done' && kind === GOOD) voxLess(j);
+      else if (j && m.t !== 'done' && voxChip(kind)) voxLess(j);
       else if (j) {
         VOX.jobs.delete(m.id); clearTimeout(j.t);
         if (m.t === 'done') {
           store.set('eqp-voxt', '0'); VOX.ok = true; j.ok(m);
-          if (kind === GOOD) { VOX.slow = m.ms > (j.b - j.a) / RATE * 700 ? VOX.slow + 1 : 0; if (VOX.slow > 1) voxNo(); }       // it has to be quicker than the song
+          if (voxChip(kind)) { VOX.slow = m.ms > (j.b - j.a) / RATE * (kind === BEST ? 500 : 700) ? VOX.slow + 1 : 0; if (VOX.slow > 1) voxNo(kind); }       // it has to be quicker than the song
         } else j.no(new Error(m.why || m.t));
         voxNext();
       }
       drawVox();
     };
-    w.onerror = e => { e.preventDefault?.(); if (!mine()) return; const x = new Error(e.message || 'worker'), [j] = VOX.jobs.values(); if (!VOX.up) return no(x); if (j && kind === GOOD) return voxLess(j); voxEnd(x); for (const l of VOX.line.splice(0)) l.no(x); };
-    w.postMessage({t: 'load', ...VOXFILES[kind], check: !store.get('eqp-voxok')});        // the first time here the good one has to show that it counts right, and quickly
+    w.onerror = e => { e.preventDefault?.(); if (!mine()) return; const x = new Error(e.message || 'worker'), [j] = VOX.jobs.values(); if (!VOX.up) return no(x); if (j && voxChip(kind)) return voxLess(j); voxEnd(x); for (const l of VOX.line.splice(0)) l.no(x); };
+    w.postMessage({t: 'load', ...VOXFILES[kind], check: store.get('eqp-voxok') !== kind});        // the first time here one on the graphics chip has to show that it counts right, and quickly
   }).catch(e => {
     if (VOX.ready !== p) return voxLoad();                  // another one was started meanwhile
-    voxEnd(e); if (kind !== GOOD) throw e;
-    if (e.net) VOX.no = Date.now() + 6e4; else voxNo(); store.set('eqp-voxt', '0'); return voxLoad();       // then the small one
+    voxEnd(e); if (!voxChip(kind)) throw e;
+    if (e.net) VOX.no[kind] = Date.now() + 6e4; else voxNo(kind); store.set('eqp-voxt', '0'); return voxLoad();       // then the next one
   });
   return p;
 }
-// The good one got stuck on this block: the small one does it. Only when the phone wasn't put away meanwhile that's held against the good one.
-function voxLess(j) { if (!j.hid || j.again) voxNo(); j.again = true; j.hid = false; VOX.line.unshift(...voxEnd()); voxNext(); }
-document.addEventListener('visibilitychange', () => { for (const j of VOX.jobs.values()) if (away()) j.hid = true; });
+// It got stuck on this block: the next one does it. Only when the phone wasn't put away meanwhile that's held against it.
+function voxLess(j) { if (!j.hid || j.again) { voxNo(VOX.kind); VOX.fell = {k: VOX.kind, at: j.again ? 0 : Date.now()}; } j.again = true; j.hid = false; VOX.line.unshift(...voxEnd()); voxNext(); }
+document.addEventListener('visibilitychange', () => {
+  for (const j of VOX.jobs.values()) if (away()) j.hid = true;
+  if (away() && Date.now() - VOX.fell?.at < 2000) { VOX.no[VOX.fell.k] = 0; store.set(VOXNO[VOX.fell.k], ''); VOX.fell = null; }      // the chip was taken away a moment before this was said
+  if (voxChip(VOX.kind) && VOX.w && !VOX.ok) store.set('eqp-voxt', document.hidden ? '0' : '1');         // closed by hand while it's getting ready: that's no crash
+});
 // a to b: the samples that are wanted, the others are only listened to
 const voxRun = async (L, R, s, gone, a = 0, b = L.length) => { await voxLoad(); return new Promise((ok, no) => { VOX.line.push({L, R, s, gone, a, b, ok, no}); voxNext(); }); };
 // One block at a time: the song that's playing goes first, and what nobody waits for anymore isn't done at all.
@@ -3514,8 +3520,8 @@ async function voxNext() {
   VOX.line = VOX.line.filter(j => !j.gone() || void j.no(new Error('gone'))); if (!VOX.line.length) return;
   VOX.wait = true; try { await voxLoad(); } catch (e) { for (const j of VOX.line.splice(0)) j.no(e); } VOX.wait = false;
   const n = Math.max(0, VOX.line.findIndex(j => j.s === HP.s)), [j] = VOX.line.splice(n, 1), id = ++VOX.id; if (!j) return; if (j.gone()) { j.no(new Error('gone')); return voxNext(); }
-  const good = VOX.kind === GOOD; VOX.jobs.set(id, j); j.hid = away(); if (good) j.t = setTimeout(() => VOX.jobs.get(id) === j && voxLess(j), 25000);
-  VOX.w.postMessage({t: 'run', id, L: j.L, R: j.R, a: j.a, b: j.b}, good ? [] : j.R ? [j.L.buffer, j.R.buffer] : [j.L.buffer]);       // the good one gets a copy: what it can't do is done again
+  const good = voxChip(VOX.kind); VOX.jobs.set(id, j); j.hid = away(); if (good) j.t = setTimeout(() => VOX.jobs.get(id) === j && voxLess(j), 25000);
+  VOX.w.postMessage({t: 'run', id, L: j.L, R: j.R, a: j.a, b: j.b}, good ? [] : j.R ? [j.L.buffer, j.R.buffer] : [j.L.buffer]);       // those on the chip get a copy: what they can't do is done again
 }
 // It can't be done here: back to the whole song.
 function voxFail(e) {
@@ -3523,8 +3529,8 @@ function voxFail(e) {
   toast(!online() ? 'This needs a connection the first time' : 'Couldn’t split the song on this ' + HERE, 'Try again', () => setVox(was));
 }
 if (!Object.hasOwn(VOXNAME, S.vox)) S.vox = '';
-// The page went down while it was at it, twice in a row: the small one from now on. That one too, three times: off.
-if (+store.get('eqp-voxt') > 1 && store.get('eqp-voxk') === GOOD) { voxNo(); store.set('eqp-voxt', '0'); } else if (+store.get('eqp-voxt') > 2) { S.vox = ''; store.set('eqp-voxt', '0'); }
+// The page went down while it was at it, twice in a row (the best one: once, it needs the most memory): the next one from now on. The small one too, three times: off.
+if (VOXNO[store.get('eqp-voxk')] && +store.get('eqp-voxt') > (store.get('eqp-voxk') === BEST ? 0 : 1)) { voxNo(store.get('eqp-voxk')); store.set('eqp-voxt', '0'); } else if (+store.get('eqp-voxt') > 2) { S.vox = ''; store.set('eqp-voxt', '0'); }
 // Takes the beat (or the voice) out of L and R, in place. zero: where in the song their first sample is. a to b: what's needed
 // of them. end: the song is over with them.
 async function voxCut(s, L, R, zero, a, b, kind, gone, end) {
@@ -3562,7 +3568,7 @@ function setVox(k) {
 }
 function drawVox() {
   const on = voxOn(), sub = !S.vox ? 'Hear just the voice, or just the beat' : VOX.got < 1 ? 'Getting it ready, only once' + (VOX.got > .01 ? ': ' + Math.round(VOX.got * 100) + '%' : '…')
-    : mode === 'sc' ? 'Not on this song: it plays from SoundCloud’s own player' : mode === 'yt' ? 'Not on this song: it plays from YouTube' : mode === 'host' && HP.on && (!HP.w || HP.w.sig !== eqSig()) ? 'Working on this song…' : VOX.kind === GOOD ? 'On, with the clean splitter' : 'On, with the simple splitter: a bit of beat can slip through';
+    : mode === 'sc' ? 'Not on this song: it plays from SoundCloud’s own player' : mode === 'yt' ? 'Not on this song: it plays from YouTube' : mode === 'host' && HP.on && (!HP.w || HP.w.sig !== eqSig()) ? 'Working on this song…' : VOX.kind === BEST ? 'On, with the best splitter' : VOX.kind === GOOD ? 'On, with the clean splitter' : 'On, with the simple splitter: a bit of beat can slip through';
   $('voxCard').hidden = NATIVE; if ($('voxSub').textContent !== sub) $('voxSub').textContent = sub;
   document.querySelectorAll('[data-vox]').forEach(b => b.setAttribute('aria-pressed', (S.vox || '') === b.dataset.vox));
   $('fEqSm').textContent = on ? VOXNAME[on] : 'Equalizer';

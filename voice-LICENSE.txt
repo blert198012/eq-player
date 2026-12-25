@@ -25,9 +25,10 @@ SOFTWARE.
 
 --------------------------------------------------------------------------------
 
-On phones and computers whose graphics chip can do it, "Voice only" and "Beat only" use another network (voice2.bin): the MDX-Net
-model 9662 of Ultimate Vocal Remover (UVR) by Anjok07, KimberleyJSN, aufr33 and the UVR developers, MIT licence. UVR asks for credit
-to UVR and its developers: this is it, with thanks. https://github.com/Anjok07/ultimatevocalremovergui
+On phones and computers whose graphics chip can do it, "Voice only" and "Beat only" use one of two other networks of
+Ultimate Vocal Remover (UVR), MIT licence: Kim Vocal 2 by KimberleyJSN (voice3.bin), and where that's too much work the MDX-Net model
+9662 (voice2.bin), by Anjok07, KimberleyJSN, aufr33 and the UVR developers. UVR asks for credit to UVR and its developers: this is it,
+with thanks. https://github.com/Anjok07/ultimatevocalremovergui
 It builds on KUIELab-MDX-Net by Woosung Choi, Minseok Kim, Jaehwa Chung, Daewon Lee and Soonyoung Jung.
 https://github.com/kuielab/mdx-net
 
