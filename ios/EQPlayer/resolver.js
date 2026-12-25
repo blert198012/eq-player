@@ -331,7 +331,7 @@ var EQR = (function () {
     // Words that say it's another version, unless the song itself is called that. (Another speed isn't one: the page can undo that.)
     var changed = function (r) { var m, n = paceless(r.title, need), re = new RegExp(CHANGED.source, 'g'); while (m = re.exec(n)) if ((' ' + asked + ' ').indexOf(' ' + m[0] + ' ') < 0) return true; return /\bedit\b/.test(n.replace(/\bradio edit\b/g, '')) && !/\bedit\b/.test(asked); };
     // What's in its name besides the song and the artists.
-    var known = need.concat.apply(need, whos), extra = function (r) { return telling(paceless(r.title, need)).filter(function (x) { return known.indexOf(x) < 0; }).length; };
+    var known = need.concat.apply(need, whos), extra = function (r) { return telling(paceless(r.title, need)).filter(function (x) { return known.indexOf(x) < 0 && x !== 'and' && x !== 'x'; }).length; };
     var all = asIs.filter(function (r) { return fits(r) && !changed(r); });
     var isAct = function (a) { a = channel(a); return !!a && acts.some(function (x) { return channel(x) === a; }); };
     // The release itself: by the artist or the label, with nothing else in its name.
@@ -376,7 +376,7 @@ var EQR = (function () {
       paced = paced.concat(asIs.filter(function (r) { var k = dur / secs(r); return /reverb/i.test(r.title) && !/reverb/i.test(title) && fits(r) && byIt(r) && !changed(dry(r)) && !scLocked(r) && k > .6 && k < 1.67 && extra(dry(r)) < 2 && paced.indexOf(r) < 0 && picks.indexOf(r) < 0; })
         .sort(function (x, y) { return (y.playback_count || 0) - (x.playback_count || 0); }).slice(0, 3).map(function (r) { return Object.assign({}, r, {wet: true}); })); }
     var usable = async function (l) { return (await Promise.all(l.map(function (r) {
-      return resolveSoundCloud(r.id, null, r).then(function (o) { return o.secs && o.ext === 'mp4' ? Object.assign({sc: r.id, dur: o.dur, parts: o.parts, secs: o.secs, by: (r.user || {}).id, named: whos.length > 0 && byIt(r)}, r.wet ? {wet: true} : {}) : null; }, function (e) { log('sc ' + r.id + ': ' + e.message); return null; });
+      return resolveSoundCloud(r.id, null, r).then(function (o) { return o.secs && o.ext === 'mp4' ? Object.assign({sc: r.id, dur: o.dur, parts: o.parts, secs: o.secs, by: (r.user || {}).id, named: whos.length > 0 && byIt(r), more: extra(r)}, r.wet ? {wet: true} : {}) : null; }, function (e) { log('sc ' + r.id + ': ' + e.message); return null; });
     }))).filter(Boolean); };
     var two = await Promise.all([usable(picks), usable(paced)]), tries = two[0];
     return {tries: tries, slow: two[1], same: ref ? [] : await sameNames(asIs, acts, title, dur || t.dur || 0, tries), ref: ref, clip: clip && clip.url || '', dur: Math.round(dur * 10) / 10, title: title, artist: by, acts: acts, whole: whole};
