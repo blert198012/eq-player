@@ -243,6 +243,7 @@ var EQR = (function () {
     return title.every(function (w) { return there.indexOf(w) >= 0; })
       && telling(r.title).every(function (w) { return known.indexOf(w) >= 0; });
   }
+  var SAYS_OTHER = /\b(my|our|own) (\w+ )?(edit|remix|version|cover|flip|mash ?up|bootleg|rendition|rework)\b|\b(covered|edited|remixed|reworked|cover|edit|remix|mash ?up) by (me|myself|us)\b|\b(performs?|performed|performing|performance|recorded|playing|live) (live )?(at|on|from|in|x factor)\b/;
   async function onSoundCloud(t) {
     var k = 'on-sc' + (t.yt || t.title), ids = others[k];
     if (!ids) {
@@ -329,7 +330,9 @@ var EQR = (function () {
       return !whos.length || whos.some(function (who) { return has(who, w) || who.join('').length > 3 && joined.indexOf(who.join('')) >= 0; });
     };
     // Words that say it's another version, unless the song itself is called that. (Another speed isn't one: the page can undo that.)
-    var changed = function (r) { var m, n = paceless(r.title, need), re = new RegExp(CHANGED.source, 'g'); while (m = re.exec(n)) if ((' ' + asked + ' ').indexOf(' ' + m[0] + ' ') < 0) return true; return /\bedit\b/.test(n.replace(/\bradio edit\b/g, '')) && !/\bedit\b/.test(asked); };
+    // A plain name can hide it too: "My edit on ...", "Live at ..." is then in the text under it.
+    var says = function (r) { var u = channel((r.user || {}).username); return !acts.some(function (x) { return channel(x) === u; }) ? SAYS_OTHER.test(plain(String(r.description || '').slice(0, 300))) && !/\b(live|cover|edit|remix)\b/.test(asked) : false; };
+    var changed = function (r) { if (says(r)) return true; var m, n = paceless(r.title, need), re = new RegExp(CHANGED.source, 'g'); while (m = re.exec(n)) if ((' ' + asked + ' ').indexOf(' ' + m[0] + ' ') < 0) return true; return /\bedit\b/.test(n.replace(/\bradio edit\b/g, '')) && !/\bedit\b/.test(asked); };
     // What's in its name besides the song and the artists.
     var known = need.concat.apply(need, whos), extra = function (r) { return telling(paceless(r.title, need)).filter(function (x) { return known.indexOf(x) < 0 && x !== 'and' && x !== 'x'; }).length; };
     var all = asIs.filter(function (r) { return fits(r) && !changed(r); });

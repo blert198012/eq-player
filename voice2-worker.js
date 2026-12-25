@@ -1,15 +1,15 @@
 /* voice2-worker.js: "Voice only" on the graphics chip (WebGPU).
- * The network is MDX-Net 9662 from Ultimate Vocal Remover (UVR) by Anjok07 and aufr33, MIT licence, see voice2-LICENSE.txt.
+ * The network is MDX-Net 9662 from Ultimate Vocal Remover (UVR) by Anjok07 and aufr33, MIT licence, see voice-LICENSE.txt.
  * Its numbers are in voice2.bin (pack.py). It gets the spectrum of a piece of the song and gives back the spectrum of the voice.
  *
  * Messages, the same as voice-worker.js understands:
- *   {t:'load', bin}              -> {t:'load', done, of} while it downloads, then {t:'ready', ms, half} or {t:'fail', why}
+ *   {t:'load', bin, check}       -> {t:'load', done, of} while it downloads, then {t:'ready', ms, half} or {t:'fail', why}
  *   {t:'run', id, L, R, a, b}    -> {t:'done', id, L, R, ms} or {t:'fail', id, why}     R missing = mono. a to b: the samples that
  *                                   are wanted, what's around them is only listened to. Outside of a to b the answer is silent.
  */
 (function () {
   'use strict';
-  const NF = 6144, HOP = 1024, BINS = 2048, LOOK = 256, EDGE = 16;      // one look at the song is LOOK steps in time. EDGE: at least so many on each side are only listened to
+  const NF = 6144, HOP = 1024, BINS = 2048, T = 256, LOOK = T, EDGE = 16;      // one look at the song is LOOK steps in time. EDGE: at least so many on each side are only listened to
   const CH = [32, 64, 96, 128, 160, 192];                             // channels on each level. Every level down is half as long and half as high
 
   /* ---------- the spectrum: a fast Fourier transform of 6144 = 3 x 2048 points, left and right at once ---------- */
@@ -145,6 +145,16 @@
     net.jobs = jobs; return net;
   }
 
+  // Does this chip count right? A made-up spectrum, and every 4088th number of what the original network says to it. Gives how long that took.
+  const KNOWN = 'SDZxrSkvMq2oryinhDh+KDo5ADMDOXE3YzqLOy49Gzg8OZM2VTobqGE5JCQXPFWtPjnErY853a1uOD6uizWerdc48ZxjORErJzVrJowyCiNIN3Cl+C2FLPA3BKhEtN8s/jTsnCG68aeCMmyxHLdvlS0xdqxMNSWoxDd2rt44HzT7OEs4uznGN4w5KTX5OPGcpDO5rpitUa6lObuu4TRlrQ85Ra22OBCsBDVxIf4zHKQlPBEoTbQ0nKU/xCvJq8ErXzglsYc16BmgMo2wfLYVr82rW7H6rXCnjS7lucK3ZSdlKSu0R7nJrTEvQqJfL12uwTzQrnU4ka98Oxuvfjocr/Q78q68N3CvNjwZp1k6WaVTOiyoPDfmrlU446XFOpiegzyHH0k1MaI6PP8lQ7E7OYI8DK7ArS4+OTqtt5+uB6X3M82yEbadrzes7aorMCivNTRXrpm7AiKnrl4YC7hxIeMpAKlYs3ms+TCUrl4vW6vOOYmq1jaMroo5g6o4OMau1Dj7rEcyNaqoNwSuvjjBrsk6rh/kNm6oRzmyLdM3zSufPLIsCrMgK3M8vCvas4guuDzCpSw0LqzUM/iwr7Mrrd4wTbF0trmwUKtwr++4VSutsGkkD7dhj3KzkauJsLmqlTM/qkiq3K0dNtmslDbxrKc54K2sNZCuqTaErRQ5mqzXOE+tBjmWrLU0eKk3N++qwDcyqbotB6sDOpSXvBySIoM8SimEM7KgTTk5LJKtPihRNIInjbIRoKIxqKrZq3qk1y02I4q1Tifvq9gePK63qWyv/aiktfWrdzPerR0ndq0HOgGtCzTjrDc4I60KNDivjDYQryA2r60HOS2uczu+q/g5bq3hNb6pcDaZrKgtsqmPObCrzrQ8rP04k6rttYCpoDPjJsYv1SL7K7Ao8q7yKdAjoSG5s0mwEDUPLfu5ICMBpMWpJbZ0qBmlJKtyGUGu0i8prbqwu67bNmauADJWrQs1Y64XKoCtcDKgrgYwYq7WNdGuujTJru03Hq4COD6vITYLr3KwOqwOLy2ts6++rHE3m6smNeipKzugrHctCaw8Njmo87QjHziw1CwrtHCjpCoppZqtLaxUrBGvCKTSrPirU6+QrFKuEq4orl6v26yQMJKutzVdrCw4gK9vNLirejGFsNow/qxqMKCwQi/Qr5glQrA7JZiqdiJzsKYqnKxRM++u1zfzrB47oKyIN9+p9zeNpqo4nquqpRet27ESrO+yT630rkqs0arAruGuea0cr/CuEqmTrQOv5KxGkoGujzcbrUmmlqy2NpGtWzL3rCo3YKzsOKSrCzncpg03S66yMCGpL6kdsLqpzS5wnRSkmjFwpWgxF6tkLycwiSGupT2h8jE=';
+  async function check(net) {
+    const x = new Float32Array(T * BINS * 4), k = new Uint16Array(Uint8Array.from(atob(KNOWN), c => c.charCodeAt(0)).buffer); let d = 0, e = 0;
+    for (let i = 0; i < x.length; i++) x[i] = Math.sin(i * .37 + i % 97 * .9) * 25 * Math.exp(-(i >> 2 & 2047) / 160) * (1 + Math.sin((i >> 13) * .21));
+    await net.run(x); const t = performance.now(), o = await net.run(x), ms = performance.now() - t;      // the first one is slower
+    for (let i = 0; i < k.length; i++) { const v = wide(k[i]); d += (o[i * 4088] - v) ** 2; e += v * v; }
+    if (!(d < e * .001)) throw new Error('counts wrong: ' + (10 * Math.log10(d / e)).toFixed(1) + ' dB'); if (ms > (T - 2 * EDGE) * HOP / 44.1 * .7) throw new Error('too slow: ' + Math.round(ms) + ' ms'); return ms;
+  }
+
   /* ---------- a piece of the song ---------- */
   const clean = x => { for (let i = 0; i < x.length; i++) if (!(Math.abs(x[i]) < 16)) x[i] = 0; return x; };
   async function voice(net, L, R, a = 0, b = L.length) {
@@ -171,12 +181,12 @@
   }
 
   let net = null, line = Promise.resolve();
-  self.VOICE2 = {network, voice, fft, zr, zi};
+  self.VOICE2 = {network, voice, check, fft, zr, zi};
   if (typeof WorkerGlobalScope === 'undefined' || !(self instanceof WorkerGlobalScope)) return;
   self.onmessage = ({data: m}) => {
     if (m.t === 'load') line = (async () => {
       const t = performance.now();
-      try { if (!navigator.gpu || !await navigator.gpu.requestAdapter()) throw new Error('no graphics chip'); net = await network(await fetchBin(m.bin, x => postMessage(x)), m.half); postMessage({t: 'ready', ms: performance.now() - t, half: net.half}); } catch (e) { postMessage({t: 'fail', why: String(e?.message || e), net: !!e?.net}); }
+      try { if (!navigator.gpu || !await navigator.gpu.requestAdapter()) throw new Error('no graphics chip'); net = await network(await fetchBin(m.bin, x => postMessage(x)), m.half); const look = m.check && await check(net); postMessage({t: 'ready', ms: performance.now() - t, half: net.half, look}); } catch (e) { postMessage({t: 'fail', why: String(e?.message || e), net: !!e?.net}); }
     })();
     if (m.t === 'run') line = line.then(async () => {
       const t = performance.now();

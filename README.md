@@ -55,6 +55,10 @@ Apps installed with a free Apple ID stop opening after 7 days. SideStore or sibo
 - **Page and song lookups:** at launch the app checks `main` for a newer `index.html` and `ios/EQPlayer/resolver.js` and uses them from the next launch. Raise `eqp-ver` in the file you change, or the app won't pick it up. `eqp-api` must match `Updater.apiVersion`; raise both when a page needs a newer app.
 - **The app itself:** every push that touches `ios/` or `index.html` builds a new `.ipa` for the [ios-latest release](https://github.com/blert198012/eq-player/releases/tag/ios-latest). Update it in SideStore; the library and EQ stay.
 
+### Voice only and beat only
+
+On the website, the Equalizer screen can play just the voice of a song, or just the beat. A phone or computer whose browser can use the graphics chip (WebGPU, on an iPhone since iOS 26) does it with the MDX-Net model 9662 of [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui), with thanks to Anjok07 and the UVR developers. All others, and an iPhone that's locked, use the smaller [Spleeter](https://github.com/deezer/spleeter) by Deezer, which lets a bit more of the beat through. Everything happens on the device. Both are under the MIT licence, see `voice-LICENSE.txt`.
+
 ### Limits
 
 - SoundCloud releases with copy protection can't go through an EQ. The iPhone app plays the same song from YouTube instead; the website uses SoundCloud's own player.
