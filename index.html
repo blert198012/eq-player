@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="a83c4fd83f62">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 18 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="c6a0e0e790b3">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 19 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -1897,8 +1897,9 @@ async function clipStand(t, r, s, p) {
     }
     return null;
   };
-  const twin = x => Math.abs(x.dur / p.dur - 1) <= .02, twins = r.tries.filter(twin), others = r.tries.filter(x => !twin(x)), paced = [...(r.slow || []), ...others.filter(x => x.dur < p.dur * 1.4 && x.dur > p.dur * .7)];
-  const hit = await round(twins, test(false)) || best() || await round(paced.slice(0, 8), test(false)) || best() || await round(others.filter(x => x.dur >= p.dur * 1.4), test(false)) || best() || await round(paced.slice(0, 4), test(true)) || best();
+  const twin = x => Math.abs(x.dur / p.dur - 1) <= .02, twins = r.tries.filter(twin), others = r.tries.filter(x => !twin(x)), paced = [...(r.slow || []), ...others.filter(x => x.dur < p.dur * 1.4 && x.dur > p.dur * .7)].slice(0, 8), long = others.filter(x => x.dur >= p.dur * 1.4);
+  const turns = Array.from({length: Math.max(paced.length, long.length)}, (_, i) => [long[i], paced[i]]).flat().filter(Boolean);      // one of each: either kind can be the one
+  const hit = await round(twins, test(false)) || best() || await round(turns, test(false)) || best() || await round(paced.slice(0, 4), test(true)) || best();
   if (hit) return hit; throw oops || new Error('not on SoundCloud');
 }
 

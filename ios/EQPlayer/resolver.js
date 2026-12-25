@@ -364,16 +364,23 @@ var EQR = (function () {
   // like the song that was asked for, with the same words for its version (slowed, remix...), and just as long. The others
   // are the same song by name at any speed. The page compares their sound, and that decides (vote in host.js).
   var SPEED = /^(slowed|slow|slower|sped|speed|speedup|spedup|up|faster|reverb|reverbed|nightcore|extended|super|ultra|over|extra|\d{1,3}x|x\d|0|down)$/;
+  var STYLE = /^(brazilian|brazil|phonk|funk|phonkbr|automotivo|gym|drift)$/;
   var SAYS_NOTHING = /^(unreleased|leak|leaked|new|cdq|og|ost|soundtrack|mp3|m4a|wav|prod|by|the|and|with|to|a|best|perfect|perfectly|perfection|tik ?tok|visuals?|reupload|remastered|w|in|desc|loud|quality|high|hz|432|x|vs)$/;
   async function sameNames(all, acts, title, dur, have) {
     var list = function (s) { return telling(String(s || '').normalize('NFKC')).filter(function (w) { return !SAYS_NOTHING.test(w); }); }, slow = function (w) { return !SPEED.test(w); };
     var kind = function (s) { var p = ' ' + plain(String(s || '').normalize('NFKC')) + ' '; return (/ (slow|slowed|slower) /.test(p) ? 's' : '') + (/ (sped|speed|speedup|spedup|faster|nightcore) /.test(p) ? 'f' : '') + (/ (reverb|reverbed) /.test(p) ? 'r' : ''); };
-    var need = list(title), song = need.filter(slow), whos = acts.map(list).filter(function (w) { return w.length; }), what = kind(title), known = need.concat.apply(need, whos); if (!song.length || !dur) return [];
+    // Fans add the style ("[Brazilian Phonk]"). It says nothing about which song it is, as long as two other words do.
+    var need = list(title), song = need.filter(slow), core = song.filter(function (w) { return !STYLE.test(w); }); if (core.length > 1) song = core;
+    var whos = acts.map(list).filter(function (w) { return w.length; }), what = kind(title), known = need.concat.apply(need, whos); if (!song.length || !dur) return [];
     var l = all.filter(function (r) {
       if (r.kind !== 'track' || scLocked(r)) return false;
       var user = (r.user || {}).username, its = list(r.title), there = its.concat(list(user), list((r.publisher_metadata || {}).artist)), joined = there.join('');
-      return song.every(function (w) { return there.indexOf(w) >= 0; }) && its.every(function (w) { return SPEED.test(w) || known.indexOf(w) >= 0; })
-        && (!whos.length || whos.some(function (who) { return who.every(function (w) { return there.indexOf(w) >= 0; }) || joined.indexOf(who.join('')) >= 0; }) || song.length > 2);
+      // On YouTube the "artist" is often just a fan's channel. So a name of two words will do if the upload is just as long: the
+      // sound decides (vote), and it takes two people with the same recording. "Whoever - Song" is fine then too.
+      var long = Math.abs((r.full_duration || r.duration || 0) / 1000 - dur + .5) <= 1.6 && song.length > 1, cut = String(r.title).split(/\s[-\u2013\u2014]\s/), back = CHANGED.test(plain(cut[0])) ? '' : cut.slice(1).join(' - ');
+      var plainly = function (l) { return l.every(function (w) { return SPEED.test(w) || known.indexOf(w) >= 0 || core.length > 1 && STYLE.test(w); }); };
+      return song.every(function (w) { return there.indexOf(w) >= 0; }) && (plainly(its) || long && back && song.every(function (w) { return list(back).indexOf(w) >= 0; }) && plainly(list(back)))
+        && (long || !whos.length || whos.some(function (who) { return who.every(function (w) { return there.indexOf(w) >= 0; }) || joined.indexOf(who.join('')) >= 0; }) || song.length > 2);
     }).map(function (r) { var d = (r.full_duration || r.duration || 0) / 1000; return {r: r, dur: d, near: Math.abs(d - dur + .5) <= 1.6 && kind(r.title) === what, heard: r.playback_count || 0}; })
       .sort(function (a, b) { return b.heard - a.heard; });
     var near = l.filter(function (x) { return x.near; }).slice(0, 4); if (!near.length) return [];
