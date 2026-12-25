@@ -364,11 +364,15 @@ var EQR = (function () {
     // The same song at another speed, and nothing else done to it: the page plays it back at the right one if it's the same recording.
     var paced = !dur ? [] : open.filter(function (r) { var k = dur / secs(r); return k > .6 && k < 1.67 && off(r) > .015 && (byIt(r) || !extra(r)) && (speed || pace(r.title, need)) && picks.slice(0, 4).indexOf(r) < 0; })
       .sort(function (x, y) { return byIt(y) - byIt(x) || extra(x) - extra(y) || (y.playback_count || 0) - (x.playback_count || 0); }).slice(0, 8);
+    // As a last resort also those with some reverb on top ("slowed + reverb"). The page takes one only when it hardly hears a difference.
+    if (paced.length < 8 && dur && !speed) { var dry = function (r) { return Object.assign({}, r, {title: String(r.title).replace(/reverb(ed)?/gi, ' ')}); };
+      paced = paced.concat(asIs.filter(function (r) { var k = dur / secs(r); return /reverb/i.test(r.title) && !/reverb/i.test(title) && fits(r) && byIt(r) && !changed(dry(r)) && !scLocked(r) && k > .6 && k < 1.67 && extra(dry(r)) < 2 && paced.indexOf(r) < 0 && picks.indexOf(r) < 0; })
+        .sort(function (x, y) { return (y.playback_count || 0) - (x.playback_count || 0); }).slice(0, 3).map(function (r) { return Object.assign({}, r, {wet: true}); })); }
     var usable = async function (l) { return (await Promise.all(l.map(function (r) {
-      return resolveSoundCloud(r.id, null, r).then(function (o) { return o.secs && o.ext === 'mp4' ? {sc: r.id, dur: o.dur, parts: o.parts, secs: o.secs} : null; }, function (e) { log('sc ' + r.id + ': ' + e.message); return null; });
+      return resolveSoundCloud(r.id, null, r).then(function (o) { return o.secs && o.ext === 'mp4' ? Object.assign({sc: r.id, dur: o.dur, parts: o.parts, secs: o.secs, by: (r.user || {}).id, named: whos.length > 0 && byIt(r)}, r.wet ? {wet: true} : {}) : null; }, function (e) { log('sc ' + r.id + ': ' + e.message); return null; });
     }))).filter(Boolean); };
     var two = await Promise.all([usable(picks), usable(paced)]), tries = two[0];
-    return {tries: tries, slow: two[1], same: ref ? [] : await sameNames(asIs, acts, title, t.dur || real, tries), ref: ref, clip: clip && clip.url || '', dur: Math.round(dur * 10) / 10, title: title, artist: by, acts: acts};
+    return {tries: tries, slow: two[1], same: ref ? [] : await sameNames(asIs, acts, title, dur || t.dur || 0, tries), ref: ref, clip: clip && clip.url || '', dur: Math.round(dur * 10) / 10, title: title, artist: by, acts: acts};
   }
 
   // Whoever put the song on YouTube often has it on SoundCloud too, under the same name. So their page there is looked through:

@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="a23c768d9f4d">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 29 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="a1b5cfe8f7bf">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 30 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -52,19 +52,39 @@ body.scr .statusbar{opacity:1}
 .ib{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none}
 .cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+/* home: your sound on top */
+.bname{display:flex;align-items:center;gap:10px}
+.bname .i{width:30px;height:30px;color:var(--or);stroke-width:2.6}
+#vHome .hh h1{margin-right:auto}
+.hero{margin:0 16px;border-radius:24px;background:var(--or);color:var(--on);overflow:hidden}
+.htop{display:block;width:100%;padding:18px 18px 0}
+.htx{display:block}
+.htx small{display:block;font-size:14px;font-weight:600}
+.hname{display:block;font-size:clamp(28px,9vw,38px);font-weight:800;letter-spacing:-.03em;line-height:1.08;margin-top:2px;overflow-wrap:anywhere}
+.hbars{display:flex;align-items:center;justify-content:space-between;height:104px;margin-top:12px}
+.hbars i{flex:none;width:2.4%;height:var(--h,30%);border-radius:9px;background:var(--on);transition:height .35s cubic-bezier(.32,.72,0,1)}
+body.hasnow:not(.paused):not(.loading) .hbars i{animation:hb var(--t) ease-in-out var(--w) infinite alternate}
+@keyframes hb{0%{transform:scaleY(1)}100%{transform:scaleY(.62)}}
+.hmodes{display:flex;gap:6px;padding:14px 12px 14px}
+.hmodes button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:58px;padding:9px 0 8px;border-radius:15px;background:rgba(28,15,5,.13);font-size:12px}
+.hmodes b{font-weight:700}
+.hmodes .i{width:20px;height:20px}
+.hmodes button[aria-checked=true]{background:var(--on);color:#ffb488}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.btn.wide{position:relative;display:flex;margin:14px 16px 0}
+.btn.wide:focus-within{outline:2px solid var(--cream);outline-offset:2px}
+.pad.or{padding-top:16px}
+
 /* headers, buttons */
 .hh{display:flex;align-items:center;gap:4px;padding:12px 8px 12px 16px;min-height:64px}
 .hh h1{flex:1 0 auto;white-space:nowrap;font-size:clamp(20px,6.6vw,28px);font-weight:700;letter-spacing:-.015em;line-height:1.1}
-.eqchip{display:flex;align-items:center;gap:8px;height:36px;max-width:42vw;padding:0 14px 0 12px;border-radius:18px;background:var(--el);font-size:13px;font-weight:600}
-.eqchip i{width:8px;height:8px;border-radius:50%;background:var(--or);flex:none}
-.eqchip.off i{background:#756b64}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 24px;border-radius:23px;background:var(--or);color:var(--on);font-weight:700;font-size:15px}
 .btn.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px #7d736c}
 .btn.sm{height:36px;padding:0 16px;font-size:14px}
 .link{color:var(--or);text-decoration:underline;text-underline-offset:2px}
 
 /* covers */
-.cv{display:grid;place-items:center;background:#2b2624 center/cover no-repeat;color:#7d7d7d;overflow:hidden;flex:none;border-radius:4px;position:relative}
+.cv{display:grid;place-items:center;background:#2b2624 center/cover no-repeat;color:#7d7d7d;overflow:hidden;flex:none;border-radius:8px;position:relative}
 .cv .i{width:42%;height:42%;stroke-width:1.75}
 .cv.liked{background:var(--or) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 62C14 50 24 52 36 66S58 90 72 78 90 60 100 64V100H0Z' fill='%23e65f12'/%3E%3Cpath d='M0 78C16 70 26 74 40 84S66 98 80 90 94 82 100 84V100H0Z' fill='%23c94c08'/%3E%3C/svg%3E") center/100% 100% no-repeat;color:#fff}
 .cv.local{background:var(--el2);color:var(--cream)}
@@ -72,16 +92,12 @@ body.scr .statusbar{opacity:1}
 .cv.mosaic i{background:#2b2624 center/cover no-repeat}
 
 /* home */
-.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px}
-.qt{display:flex;align-items:center;gap:10px;height:56px;border-radius:4px;background:var(--el);overflow:hidden;font-size:13px;font-weight:700;line-height:1.2}
-.qt .cv{width:56px;height:56px;border-radius:0}
-.qt b{font-weight:inherit;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-right:8px}
 .shelf h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shelf h2,.h2{font-size:20px;font-weight:700;letter-spacing:-.015em;line-height:1.2;padding:28px 16px 12px}
 .hsc{display:flex;gap:14px;overflow-x:auto;padding:0 16px;scroll-padding:0 16px;scroll-snap-type:x proximity;scrollbar-width:none}
 .hsc::-webkit-scrollbar{display:none}
 .card{flex:none;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;width:142px;scroll-snap-align:start}
-.card .cv{width:142px;height:142px;border-radius:4px}
+.card .cv{width:142px;height:142px;border-radius:14px}
 .card b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;font-weight:600;margin-top:8px;line-height:1.25}
 .card small{display:block;color:var(--dim);font-size:13px;margin-top:2px}
 .on b,.on .t{color:var(--or)}
@@ -154,6 +170,13 @@ body.paused .bars i{animation-play-state:paused}
 
 #verBody .pad{padding-bottom:6px}
 .li.ver{padding-right:16px}
+.mv{margin:-4px 0 6px 78px}
+.mv button{display:flex;align-items:center;gap:4px;min-height:32px;padding:0 12px;border-radius:16px;background:var(--s1);color:var(--dim);font-size:13px;font-weight:600}
+.mv .i{width:15px;height:15px;transition:transform .2s}
+.mv [aria-expanded=true] .i{transform:rotate(180deg)}
+.li.kid[hidden]{display:none}
+.li.kid .row{padding-left:32px}
+.li.kid .cv{width:42px;height:42px}
 .ver .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:15px;line-height:1.25}
 .ver .a{margin-top:3px}
 
@@ -205,7 +228,7 @@ body.hasnow .view [data-modes]{scroll-margin-bottom:calc(160px + var(--safe-b))}
 body.stuck .plbar{background:var(--bg)}
 body.stuck .plbar b{opacity:1}
 .phero{padding:calc(var(--safe-t) + 14px) 16px 10px;background:linear-gradient(180deg,var(--hc) 0%,var(--bg) 100%)}
-.phero .cvbig{width:min(52vw,210px);height:min(52vw,210px);margin:0 auto 18px;border-radius:4px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.phero .cvbig{width:min(52vw,210px);height:min(52vw,210px);margin:0 auto 18px;border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 .phero h1{font-size:24px;font-weight:700;letter-spacing:-.015em;line-height:1.15;overflow-wrap:anywhere}
 .pact{display:flex;align-items:center;gap:6px;margin-top:4px}
 .pact .tx{overflow:visible}
@@ -225,7 +248,7 @@ body.stuck .plbar b{opacity:1}
 .tops .card b{font-size:13px}
 .tops .card small{font-size:12px}
 .skc .card i{display:block;background:var(--el);border-radius:4px;animation:sk 1.2s ease-in-out infinite alternate}
-.skc .card i:first-child{height:112px;border-radius:4px}
+.skc .card i:first-child{height:112px;border-radius:14px}
 .skc .card:nth-child(odd) i:first-child{border-radius:50%}
 .skc .card i:nth-child(2){height:12px;width:80%;margin-top:11px}.skc .card i:nth-child(3){height:10px;width:50%;margin-top:7px}
 .sech.big{font-size:20px;font-weight:700;letter-spacing:-.015em;line-height:1.2;padding-top:26px}
@@ -372,9 +395,10 @@ body.loading .pp.big::after{inset:-6px;border-top-color:var(--or)}
 .chips2 button.on{background:var(--cream);color:var(--on)}
 .eqcard{margin:0 16px 12px;padding:14px;border-radius:16px;background:var(--s1)}
 .eqct{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#presetName2{flex:1;min-height:44px}
-#presetName2 small{display:block;color:var(--dim);font-size:12px;font-weight:500;line-height:1.2}
-#presetName2 b{display:block;font-size:18px;font-weight:700;line-height:1.3}
+#presetName2{flex:1;min-height:44px;display:flex;align-items:center;gap:6px}
+#presetName2 b{font-size:18px;font-weight:700;line-height:1.3}
+#presetName2 .i{flex:none;width:18px;height:18px;color:var(--dim)}
+.eqb{flex:none;height:38px;padding:0 14px;border-radius:19px;background:var(--el);font-size:14px;font-weight:600}
 .slots{flex:none;display:flex;padding:3px;border-radius:10px;background:var(--bg)}
 .slots button{height:38px;padding:0 15px;border-radius:7px;font-size:14px;font-weight:600;color:var(--dim)}
 .slots button[aria-pressed=true]{background:var(--el2);color:var(--ink)}
@@ -394,8 +418,12 @@ body.loading .pp.big::after{inset:-6px;border-top-color:var(--or)}
 .band.up .val,.band.drag .val{color:#ffa35c}
 .band .f{position:absolute;left:50%;top:calc(100% + 13px);transform:translateX(-50%);color:#b9afa7;font-size:12px;font-weight:500;pointer-events:none}
 .eqoff{filter:grayscale(1);opacity:.45}
-.eqbtns{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px}
-.eqbtns button{height:44px;border-radius:8px;background:var(--el);font-size:14px;font-weight:600;text-align:center}
+.adv{padding:0 14px}
+.adv summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;font-size:16px;font-weight:700;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+.adv summary::-webkit-details-marker{display:none}
+.adv summary .i{width:20px;height:20px;color:var(--dim);transition:transform .2s}
+.adv[open] summary .i{transform:rotate(180deg)}
+.adv .eqrow{padding:12px 0;border-top:1px solid var(--el)}
 .eqrow{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:16px}
 .eqrow b{font-weight:700}
 .eqrow small{display:block;color:var(--dim);font-size:13px}
@@ -487,8 +515,8 @@ body:has(.full.open) .toast,body:has(.scrim:not([hidden])) .toast{bottom:calc(18
 .toast button{flex:none;margin:-11px -16px -11px -14px;padding:12px 16px 12px 14px;color:#b8500c;font-weight:700;pointer-events:auto}
 .toast:not(.show) button{pointer-events:none}
 /* small buttons can be hit a little outside too: a finger needs about 44 px */
-.btn.sm,.eqchip{position:relative}
-.btn.sm::after,.eqchip::after,#vPage .plbar .ib::after,.tog::before{content:"";position:absolute;inset:-5px 0}
+.btn.sm{position:relative}
+.btn.sm::after,#vPage .plbar .ib::after,.tog::before{content:"";position:absolute;inset:-5px 0}
 .tog::before{inset:-7px -4px}
 #vPage .plbar .ib{position:relative}
 #vPage .plbar .ib::after{inset:-5px}
@@ -533,7 +561,7 @@ body{overflow-x:clip}
 #queueList.moving .li{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
 #queueList.moving .li.lift{transition:none;background:#3b3430;box-shadow:0 6px 22px rgba(0,0,0,.5);border-radius:8px}
 .nav button.pr{transform:scale(.92);opacity:.75}
-.card.pr,.tile.pr,.qt.pr{transform:scale(.97);opacity:.8}
+.card.pr,.tile.pr{transform:scale(.97);opacity:.8}
 .link.pr,.chips2 button.pr,.slots button.pr,.sech button.pr{opacity:.6}
 img{-webkit-user-drag:none}
 body.kb .dock{visibility:hidden}
@@ -559,7 +587,7 @@ img[data-src]:not(.pic){visibility:hidden}
 .li:hover,.pl:hover,.act:hover,.rq:hover{background:rgba(255,255,255,.06)}
 .li:hover .row{background:none}
 .ib:hover,.nav button:hover,.sech button:hover,.pgby:hover,#fA:hover{color:#fff}
-.btn:hover,.bigplay:hover,.tile:hover,.chips2 button:hover,.eqbtns button:hover,.eqchip:hover,.qt:hover,.mrow button:hover,.pp.big:hover{filter:brightness(1.12)}
+.btn:hover,.bigplay:hover,.tile:hover,.chips2 button:hover,.eqb:hover,.hmodes button:not([aria-checked=true]):hover,.mrow button:hover,.pp.big:hover{filter:brightness(1.12)}
 .card:hover .cv{filter:brightness(1.12)}
 .rng{cursor:pointer}
 }
@@ -617,8 +645,12 @@ body.kb .dock{visibility:visible}
 .hh{padding-top:18px}
 .hh h1,.eqh h2{font-size:30px}
 #vHome .hh .ib{display:none}
-#vHome .eqchip{margin-right:8px}
-.quick{grid-template-columns:repeat(3,1fr);gap:10px}
+#vHome .hh{display:none}
+#home{padding-top:22px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:center}
+.htop{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:20px;padding:18px 12px 18px 24px}
+.hbars{height:112px;margin:0}
+.hmodes{padding:14px 18px 14px 8px}
 .hsc:has(>.tile){display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));overflow:visible}
 .hsc .tile{width:auto}
 .card{width:172px}.card .cv{width:172px;height:172px}
@@ -655,7 +687,7 @@ body.kb .dock{visibility:visible}
 #vEq>.eqh,#vEq>.eqnote,#vEq>.chips2{grid-column:1/-1}
 #vEq>.eqh{grid-row:1}#vEq>.eqnote{grid-row:2;margin-bottom:8px}#vEq>.chips2{grid-row:3}
 #vEq>.eqcard{grid-column:2;margin:0 16px 14px 0}
-#vEq>.modecard{grid-row:4}#vEq>.eqcard:has(.tones){grid-row:5}#vEq>.eqcard.eqrow{grid-row:6}
+#vEq>.modecard{grid-row:4}#vEq>.eqcard:has(.tones){grid-row:5}#vEq>.adv{grid-row:6}
 #vEq>.eqcard:has(.graph){grid-column:1;grid-row:4/span 3;margin:0 14px 14px 16px;padding:18px}
 #vEq .graph{height:clamp(220px,calc(100dvh - 530px),440px)}
 #vEq .chips2{flex-wrap:wrap}
@@ -758,7 +790,7 @@ body.kb .dock{visibility:visible}
 
 <!-- HOME -->
 <section class="view" id="vHome">
-  <header class="hh"><h1 id="greet">Good evening</h1><button class="eqchip press" id="eqChip" aria-label="Open the equalizer"><i></i><span class="cut" id="eqChipName">EQ</span></button><button class="ib press" id="setBtn" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></button></header>
+  <header class="hh"><h1 class="bname"><svg class="i" aria-hidden="true"><use href="#i-audio-lines"/></svg>EQ Player</h1><button class="ib press" id="setBtn" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></button></header>
   <div id="home"></div>
 </section>
 
@@ -812,20 +844,22 @@ body.kb .dock{visibility:visible}
   <div class="eqnote" id="eqNote" hidden></div>
   <div class="chips2" id="eqChips"></div>
   <div class="eqcard">
-    <div class="eqct"><button class="press" id="presetName2" aria-label="Choose a preset"><small>Preset</small><b class="cut" id="presetName">Custom</b></button><div class="slots"><button id="slot0" aria-pressed="true">EQ 1</button><button id="slot1" aria-pressed="false">EQ 2</button></div></div>
+    <div class="eqct"><button class="press" id="presetName2" aria-label="Choose a preset"><b class="cut" id="presetName">Custom</b><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><button class="press eqb" id="eqReset">Reset</button><button class="press eqb" id="saveBtn">Save</button></div>
     <div class="graph" id="graph">
       <span class="lab" style="top:0">+20</span><span class="lab" style="top:50%">0</span><span class="lab" style="top:100%">−20</span>
       <svg id="eqLine" viewBox="0 0 800 400" preserveAspectRatio="none" aria-hidden="true"></svg>
       <div class="bands" id="bands"></div>
     </div>
-    <div class="eqbtns"><button class="press" id="eqReset">Reset</button><button class="press" id="presetsBtn">All presets</button><button class="press" id="saveBtn">Save</button></div>
   </div>
   <div class="eqcard modecard"><div class="eqrow"><b>Sound mode</b></div><div class="modes" data-modes></div></div>
   <div class="eqcard">
     <div class="eqrow"><b>Bass and treble</b><button class="tog" id="bassTog" role="switch" aria-checked="true" aria-label="Bass and treble"></button></div>
     <div class="tones" id="tones"></div>
   </div>
-  <div class="eqcard eqrow"><span><b>Auto headroom</b><small>Stops big boosts from distorting</small></span><button class="tog" id="hrTog" role="switch" aria-checked="true" aria-label="Auto headroom (prevents distortion)"></button></div>
+  <details class="eqcard adv" id="adv"><summary>Advanced<svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+    <div class="eqrow"><span><b>Two equalizers</b><small>Set up both and switch between them</small></span><div class="slots"><button id="slot0" aria-pressed="true">EQ 1</button><button id="slot1" aria-pressed="false">EQ 2</button></div></div>
+    <div class="eqrow"><span><b>Auto headroom</b><small>Stops big boosts from distorting</small></span><button class="tog" id="hrTog" role="switch" aria-checked="true" aria-label="Auto headroom (prevents distortion)"></button></div>
+  </details>
 </section>
 </div>
 
@@ -936,26 +970,48 @@ body.kb .dock{visibility:visible}
 <div class="scrim mid" id="moveSheet" hidden>
   <form class="sheet" id="moveForm" role="dialog" aria-label="Restore a backup" action="#">
     <h3>Restore a backup</h3>
-    <p class="pad">Paste the backup you copied on the other device. Its playlists are added to the ones here.</p>
-    <textarea class="fld" id="moveIn" aria-label="Copied library" autocomplete="off" spellcheck="false"></textarea>
+    <p class="pad">Choose the backup file you saved, on this device or another one. Its playlists are added to the ones here.</p>
+    <label class="btn wide">Choose the file<input type="file" id="moveFile" class="vh" accept=".json,.txt,application/json,text/plain"></label>
+    <p class="pad or">Or paste a copied backup:</p>
+    <textarea class="fld" id="moveIn" aria-label="Copied backup" autocomplete="off" spellcheck="false"></textarea>
     <div class="acts"><button type="button" class="btn ghost sm" data-close>Cancel</button><button type="submit" class="btn sm">Restore</button></div>
   </form>
 </div>
 <div class="scrim" id="setSheet" hidden><div class="sheet" role="dialog" aria-label="Settings"><h3>Settings <button class="ib" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></h3><div class="modes insheet" data-modes></div><div id="setBody"></div></div></div>
 
 <!-- Safari only: EQ for YouTube through the Userscripts app -->
-<div class="scrim" id="ytHelp" hidden>
-  <div class="sheet" role="dialog" aria-label="EQ for YouTube songs in Safari">
-    <h3>EQ for YouTube in Safari <button class="ib" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></h3>
+<div class="scrim" id="addSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="EQ on YouTube songs">
+    <h3>EQ on YouTube songs <button class="ib" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></h3>
     <div class="pad">
+    <p id="addTx">A few big songs are only on YouTube. This small free add-on lets your EQ, bass and sound mode work on those too. It takes about 2 minutes, once.</p>
+    <div id="addDo"><a class="btn big press" style="width:100%;margin:16px 0 4px" href="https://eq-player.vercel.app/eq-player-addon.zip" download><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download the add-on</a>
+    <ol class="steps">
+      <li><b>Unzip it</b>: right click the file, then <b>Extract all</b>. Keep the folder, the browser needs it.</li>
+      <li>Open a new tab, paste this and press Enter: <button class="link sel" id="addCopy">chrome://extensions</button></li>
+      <li>Turn on <b>Developer mode</b> (top right).</li>
+      <li>Click <b>Load unpacked</b> and choose the folder <b>EQ Player add-on</b>.</li>
+      <li>Come back here and click the button below.</li>
+    </ol>
+    <button class="btn ghost big press" id="addTry" style="width:100%">Done, turn it on</button>
+    <p style="margin-top:14px;font-size:13px;color:var(--dim)">For Chrome, Edge, Brave and Opera. It only works inside EQ Player, asks for no access and collects nothing.</p></div>
+    </div>
+  </div>
+</div>
+<div class="scrim" id="ytHelp" hidden>
+  <div class="sheet" role="dialog" aria-label="EQ for YouTube songs on an iPhone">
+    <h3>EQ on YouTube songs <button class="ib" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></h3>
+    <div class="pad">
+    <p><b>Best:</b> the full iPhone app. It has your EQ on every song, YouTube too, and keeps playing when the screen is off. It’s put on once from a computer.</p>
+    <p style="margin-top:14px"><b>In Safari</b>, without a computer:</p>
     <ol class="steps">
       <li>Install the free <b>Userscripts</b> app from the App Store.</li>
       <li>Open <b>Settings → Apps → Safari → Extensions → Userscripts</b>, turn it on, and set <b>All Websites</b> to <b>Allow</b>.</li>
       <li>In Safari, open the script link below, tap the page menu button in the address bar → <b>Userscripts</b> → <b>Install</b>.</li>
       <li>Use EQ Player in a <b>Safari tab</b> (Safari extensions don’t run in Home Screen apps). Play a YouTube song and tap the video once.</li>
     </ol>
-    <p>Script link:<br><a class="link sel" href="https://raw.githubusercontent.com/blert198012/eq-player/main/eq-youtube.user.js" target="_blank" rel="noopener">raw.githubusercontent.com/blert198012/eq-player/main/eq-youtube.user.js</a></p>
-    <p style="margin-top:12px">When it’s working, the player says “EQ on”. If it says the EQ can’t reach the video, YouTube is streaming that video in a way iPhone won’t let any page process.</p>
+    <p>Script link:<br><a class="link sel" href="https://eq-player.vercel.app/eq-youtube.user.js" target="_blank" rel="noopener">eq-player.vercel.app/eq-youtube.user.js</a></p>
+    <p style="margin-top:12px">When it’s working, the player says “Your EQ is on”. These songs stop when you leave Safari or lock the phone.</p>
     </div>
   </div>
 </div>
@@ -1500,12 +1556,12 @@ $('nameForm').addEventListener('submit', e => { e.preventDefault(); const n = $(
 function ask(title, text, yes, fn) { $('askTitle').textContent = title; $('askText').textContent = text; $('askYes').textContent = yes; $('askYes').onclick = () => { close('askSheet'); fn(); }; open('askSheet'); }
 
 /* ---------- song rows ---------- */
-const rowHtml = (t, i) => songRow(t, i);
+const rowHtml = (t, i, o) => songRow(t, i, o && typeof o === 'object' && !Array.isArray(o) ? o : undefined);
 // o.no: its number on the album instead of a cover. o.sub: another second line.
 function songRow(t, i, o = {}) {
   const liked = isLiked(t.key), bars = '<span class="bars"><i></i><i></i><i></i></span>';
   return `<li class="li"><button class="row${t.key === nowKey ? ' on' : ''}" data-i="${i}" data-key="${esc(t.key)}">${o.no ? `<span class="num">${o.no}${bars}</span>` : tcv(t, '', bars)}
-    <span class="tx"><span class="t cut">${esc(t.title)}</span><span class="a"><span class="ds" data-dk="${esc(t.key)}">${dlMark(t.key)}</span>${NATIVE || !t.yt && !t.sc ? '' : `<span class="ds" data-ek="${esc(t.key)}">${eqMark(t)}</span>`}${t.full === false ? '<span class="badge">30-sec preview</span>' : ''}<span class="cut">${o.sub != null ? esc(o.sub) : esc(t.artist || srcName(t)) + (t.full !== false && t.dur ? `<span class="nd"> · ${fmt(t.dur)}</span>` : '') + (t.sc && t.by ? ' · upload by ' + esc(t.by) : '')}</span></span></span><span class="du dk">${o.sub == null && t.full !== false && t.dur ? fmt(t.dur) : ''}</span>
+    <span class="tx"><span class="t cut">${esc(t.title)}</span><span class="a"><span class="ds" data-dk="${esc(t.key)}">${dlMark(t.key)}</span>${NATIVE || !t.yt && !t.sc ? '' : `<span class="ds" data-ek="${esc(t.key)}">${eqMark(t)}</span>`}${t.full === false ? '<span class="badge">30-sec preview</span>' : ''}<span class="cut">${o.sub != null ? esc(o.sub) : esc(t.artist || srcName(t)) + (t.full !== false && t.dur ? `<span class="nd"> · ${fmt(t.dur)}</span>` : '') + (t.sc && t.by ? o.fan ? ' · fan upload' : ' · upload by ' + esc(t.by) : '')}</span></span></span><span class="du dk">${o.sub == null && t.full !== false && t.dur ? fmt(t.dur) : ''}</span>
   </button><button class="ib like press" data-like="${i}" data-lk="${esc(t.key)}" aria-pressed="${liked}" aria-label="${liked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}">${ic('heart')}</button><button class="ib press" data-more="${i}" aria-label="More options">${ic('ellipsis-vertical')}</button></li>`;
 }
 const dlMark = k => SAVED.has(k) ? ic('circle-arrow-down', 'dl') : SAVING.has(k) ? ic('circle-arrow-down', 'dl busy') : '';
@@ -1563,7 +1619,7 @@ function drawSearchHome() {
   $('rList').innerHTML = (FULL ? '<p class="shint">Only know a line? Type it in, and EQ Player guesses the song.</p>' : '') + (QS.length ? `<div class="sech">Recent searches<button data-qclear>Clear</button></div>${QS.map(q => `<button class="rq" data-q="${esc(q)}">${ic('history')}<span class="cut">${esc(q)}</span></button>`).join('')}` : '')
     + `<div class="sech">Browse</div><div class="tiles">${MOODS.map(tile).join('')}</div>`;
 }
-let libHits = [], GUESS = null, guessAt = -1;
+let folded = new Set(), libHits = [], GUESS = null, guessAt = -1;
 // Typed some lyrics: the song it sounds like on top, and what else it could be. Below come the songs found by its name.
 function drawGuess(g, items) {
   GUESS = g; guessAt = -1; if (!g) { $('rGuess').innerHTML = ''; return; }
@@ -1577,8 +1633,11 @@ function renderResults(items) {
   const words = lastQ.toLowerCase().split(/\s+/), seen = new Set();
   libHits = [...LIB.pls, LOCALPL].flatMap(p => p.songs).filter(s => !seen.has(s.key) && seen.add(s.key) && words.every(w => (s.title + ' ' + s.artist).toLowerCase().includes(w))).slice(0, 3);
   $('rLib').innerHTML = libHits.length ? `<div class="sech">In your library</div><ul class="list">${libHits.map(rowHtml).join('')}</ul>` : '';
-  const rows = (a, b) => `<ul class="list">${items.slice(a, b).map((t, i) => a + i === guessAt ? '' : rowHtml(t, a + i)).join('')}</ul>`, at = items?.ytAt ?? items?.length, to = items?.ytTo ?? at;
-  $('rList').innerHTML = (!items ? '' : items.length ? (at ? `<div class="sech">Songs${items.asked ? `<small>for “${esc(items.asked)}”</small>` : ''}</div>` + rows(0, at) : '') + (to > at ? '<div class="sech"><span>On YouTube<small>No EQ unless marked. Stops when you leave the app.</small></span></div>' + rows(at, to) : '') + (items.length > to ? '<div class="sech">More from SoundCloud</div>' + rows(to) : '') : `<div class="empty"><b>No songs found</b>Check the spelling, or try fewer words.</div>`);
+  // More uploads of a song that's further up: behind a small button under it. The one that's playing is never hidden.
+  const kids = items ? foldSongs(items) : new Map(); folded = new Set([...kids.values()].flat());
+  const one = (t, i, o) => rowHtml(t, i, o), group = (t, i) => { const k = kids.get(i) || [], n = k.length; return i === guessAt || folded.has(i) ? '' : one(t, i, {fan: true}) + (n ? `<li class="mv"><button class="press" data-fold aria-expanded="false">${plural(n, 'more upload')} of this${ic('chevron-down')}</button></li>` + k.map(j => one(items[j], j).replace('class="li"', 'class="li kid" hidden')).join('') : ''); };
+  const rows = (a, b) => { const h = items.slice(a, b).map((t, i) => group(t, a + i)).join(''); return h && `<ul class="list">${h}</ul>`; }, sec = (head, a, b) => { const h = rows(a, b); return h && head + h; }, at = items?.ytAt ?? items?.length, to = items?.ytTo ?? at;
+  $('rList').innerHTML = (!items ? '' : items.length ? (at ? sec(`<div class="sech">Songs${items.asked ? `<small>for “${esc(items.asked)}”</small>` : ''}</div>`, 0, at) : '') + (to > at ? sec(`<div class="sech"><span>On YouTube<small>${YTX ? 'Your EQ works on these too.' : 'No EQ unless marked. Stops when you leave the app.'}</small></span></div>`, at, to) : '') + (items.length > to ? sec('<div class="sech">More from SoundCloud</div>', to) : '') : `<div class="empty"><b>No songs found</b>Check the spelling, or try fewer words.</div>`);
 }
 async function doSearch(q, exact) {
   q = q.trim(); if (!q) return;
@@ -1610,6 +1669,7 @@ $('sForm').addEventListener('submit', e => { e.preventDefault(); $('q').blur(); 
 $('q').addEventListener('input', () => { $('qClear').hidden = !$('q').value; if (!$('q').value) drawSearchHome(); });
 $('qClear').addEventListener('click', () => { $('q').value = ''; $('qClear').hidden = true; drawSearchHome(); $('q').focus(); });
 $('results').addEventListener('click', e => {
+  const fold = e.target.closest('[data-fold]'); if (fold) { const on = fold.getAttribute('aria-expanded') !== 'true'; fold.setAttribute('aria-expanded', on); for (let x = fold.parentElement.nextElementSibling; x?.classList.contains('kid'); x = x.nextElementSibling) x.hidden = !on; return; }
   if (e.target.closest('[data-qclear]')) { const old = QS, put = l => { QS = l; store.set('eqp-qs', QS); if (!$('q').value) drawSearchHome(); }; put([]); toast('Recent searches cleared', 'Undo', () => put([...QS, ...old].slice(0, 6))); return; }
   if (e.target.closest('[data-again]')) { doSearch(lastQ); return; }
   if (e.target.closest('[data-exact]')) { doSearch(lastQ, true); return; }
@@ -1698,6 +1758,19 @@ function webMix(yt, sc, q, tw = new Map()) {
   if (yt.length) { all2.ytAt = a.length; all2.ytTo = a.length + b.length; }
   return all2;
 }
+// One row per song: more uploads of the same version of a song wait behind its row. Gives {the song's place: [the others' places]}.
+const NOISE = /^(official|lyrics?|lyric|audio|video|visuali[sz]er|hq|hd|4k|clean|explicit|original|full|song|music|version|prod|by|the|m|v|mv|cdq|new|final|mastered)$/;
+function foldSongs(l) {
+  const kids = new Map(), heads = [];
+  const of = t => { const who = people(t.artist); let n = flat(t.title.replace(/[(\[]?\b[\w-]+\.(com|net|org|info|m4r|mp3)\b[)\]]?/gi, '').replace(/\s*[(\[](feat|ft|with|prod)\b[^)\]]*[)\]]/gi, '').replace(/\s+(feat|ft|prod)\b\.?.*$/i, '')); const all = n.split(' ').filter(w => !NOISE.test(w)); return {t, who, n: (all.length ? all : n.split(' ')).join(''), all: tight(t.title + t.artist)}; };
+  l.forEach((t, i) => {
+    const x = of(t); if (t.local || !x.n) return;
+    const h = heads.find(({x: y}) => (y.t.full === false) === (t.full === false) && (x.n === y.n || y.who.some(w => w.length > 2 && x.n.replace(w, '') === y.n) || x.who.some(w => w.length > 2 && y.n.replace(w, '') === x.n))
+      && (y.who.some(w => w.length > 1 && x.all.includes(w)) || x.who.some(w => w.length > 1 && y.all.includes(w))) && (!t.dur || !y.t.dur || Math.max(t.dur, y.t.dur) < Math.min(t.dur, y.t.dur) * (y.t.yt && y.who.join() === x.who.join() ? 2.2 : 1.3)));      // a music video can be a lot longer than its song
+    if (h) kids.set(h.i, [...(kids.get(h.i) || []), i]); else heads.push({i, x});
+  });
+  return kids;
+}
 // How many letters are wrong: one missing, one too many, another one, or two swapped.
 function typos(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 9;
@@ -1782,12 +1855,15 @@ const P = {
 function stopAll() { if (mode === 'host') { HP.on = false; HP.job++; HP.go = null; } mode = NATIVE ? 'native' : 'audio'; for (const a of [fx, raw, raw2]) if (a !== HP.hush) a.pause(); try { yt?.pauseVideo?.(); } catch {} }
 function setEqNote(html) { $('eqNote').hidden = !html; $('eqNote').innerHTML = html || ''; $('vEq').classList.toggle('yton', !!html); drawReach(); }
 
-// YouTube songs in Safari: the "EQ Player – YouTube EQ" userscript (Userscripts app) runs inside YouTube's
-// player and applies these settings there. ytEq: '' (no script heard from), waiting, needtap, on, unsupported.
-let ytEq = '';
+// The add-on (yteq.js: for Chrome and Edge on a computer, or as a userscript in Safari) runs inside YouTube's player and
+// applies these settings there. ytEq: '' (not heard from), here, waiting, needtap, on, unsupported. YTX: it's there, so every
+// song from YouTube has the EQ. ytFirst: on a computer that's better than an upload at another speed, or than searching for one.
+let ytEq = '', YTX = false;
+const NOYT = new Set();                                    // the owner doesn't let other pages play these
+const ytFirst = t => YTX && !!t.yt && !t.sc && PC && !NOYT.has(t.key) && !SAVED.has(t.key) && !MINE.has(t.key) && !TRY.has(t.key) && !(REAL.has(t.key) && !(Math.abs((REAL.get(t.key)[2] || 1) - 1) > .002));
 function sendYtEq() {
   if (mode !== 'yt' || !yt?.getIframe) return;
-  try { yt.getIframe().contentWindow.postMessage({eqp: 'set', ...eqThere()}, '*'); } catch {}
+  try { yt.getIframe().contentWindow.postMessage({eqp: 'set', ...eqThere(), v: eqValues()}, 'https://www.youtube.com'); } catch {}
 }
 function ytEqMsg() {
   if (mode !== 'yt') return;
@@ -1797,19 +1873,20 @@ function ytEqMsg() {
     setEqNote('This song is playing in YouTube’s own player because its audio couldn’t be fetched, so the EQ can’t reach it. The next song uses your EQ again.');
     return;
   }
-  const ver = FULL && !ytEq ? '<button class="btn sm press" data-ver>Versions with EQ</button>' : '', say = (ytSlow && st !== 1 ? `${TAP} the ${it} to start the song.` : st === 1 && ytMute ? `${TAP} the ${it} to turn the sound on.` : {
+  const ver = FULL && !ytEq ? (PC ? '<button class="btn sm press" data-addon>Get the EQ here too</button>' : '<button class="btn sm press" data-ver>Versions with EQ</button>') : '', say = (ytSlow && st !== 1 ? `${TAP} the ${it} to start the song.` : st === 1 && ytMute ? `${TAP} the ${it} to turn the sound on.` : {
     on: 'Your EQ is on.',
+    here: 'Connecting the EQ…',
     needtap: `${TAP} the ${it} once to switch the EQ on.`,
     unsupported: 'The EQ can’t reach this song on this device.',
     waiting: 'Connecting the EQ…'
   }[ytEq] || (FULL ? 'This plays from YouTube, without your EQ.' : 'In Safari, YouTube songs play without your EQ and stop when you leave. The iPhone app fixes both.'));
   note(ver ? `${say}<span class="nb">${ver}${vid.replace('"link"', '"btn ghost sm press"')}</span>` : say + ' ' + vid);
-  setEqNote(ytEq === 'on' ? '' : FULL ? 'This song plays in YouTube’s own player, which the EQ can’t reach. <button class="link" data-ver>Choose a version with EQ</button>' : 'In Safari, YouTube songs play in YouTube’s own player, which the EQ can’t reach. The installed iPhone app plays them with your EQ. <button class="link" data-dl>Other ways</button>');
+  setEqNote(ytEq === 'on' ? '' : FULL ? 'This song plays in YouTube’s own player, which the EQ can’t reach' + (PC ? ' without the free add-on. <button class="link" data-addon>Get the add-on</button>' : '. <button class="link" data-ver>Choose a version with EQ</button>') : 'In Safari, YouTube songs play in YouTube’s own player, which the EQ can’t reach. The installed iPhone app plays them with your EQ. <button class="link" data-dl>Other ways</button>');
 }
 addEventListener('message', e => {
   if (NATIVE || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
   const d = e.data;
-  if (d && d.eqp === 'status' && typeof d.s === 'string') { ytEq = d.s; ytEqMsg(); }
+  if (d && d.eqp === 'status' && typeof d.s === 'string') { ytEq = d.s; if (!YTX) { YTX = true; markEq(); if (!$('setSheet').hidden) drawSettings(); } if (d.s === 'here' && mode === 'yt') sendYtEq(); ytEqMsg(); drawReach(); }
 });
 setInterval(() => { if (!NATIVE && mode === 'yt' && ytEq !== 'on') sendYtEq(); }, 1000);
 
@@ -1851,8 +1928,8 @@ function startAudio(t, url, at) {
 function startYT(t, at = 0) {
   tell('stop');
   startYT.own = !$('full').classList.contains('open');
-  mode = 'yt'; ytSlow = false; setLoading(true); showVideo(true); openFull(); loadYT();
-  if (ytEq !== 'on') ytEq = ytEq ? 'waiting' : '';
+  mode = 'yt'; ytSlow = false; setLoading(true); showVideo(true); if (!(YTX && PC)) openFull(); loadYT();
+  if (ytEq !== 'on') ytEq = ytEq ? 'waiting' : ''; if (YTX) sendYtEq();
   ytEqMsg(); ytTaps();
   clearTimeout(startYT.t); startYT.t = setTimeout(() => { if (mode === 'yt' && yt?.getPlayerState?.() !== 1) { ytSlow = true; setLoading(false); ytEqMsg(); } }, 4000);
   // In the app nothing needs a tap to start. So if YouTube's player hasn't by now, it won't (it may want a sign-in): go on.
@@ -1862,7 +1939,7 @@ function startYT(t, at = 0) {
   }, 9000);
   const v = {videoId: t.yt, startSeconds: at};
   if (ytReady) yt.loadVideoById(v); else ytPending = v;
-  if (webEq()) setTimeout(() => { if (mode === 'yt' && nowKey === t.key) versions(queue[idx]).catch(() => {}); }, 1500);      // so the list is there when it's asked for
+  if (webEq() && !YTX) setTimeout(() => { if (mode === 'yt' && nowKey === t.key) versions(queue[idx]).catch(() => {}); }, 1500);      // so the list is there when it's asked for
 }
 
 // Goes on to the next song. If the big player only opened for this one, it closes again.
@@ -1872,6 +1949,7 @@ function ytRefused(msg) { if (NATIVE && startYT.own && !showVid) closeFull(); st
 // Start a list at song i. From a search, similar songs follow instead of the other results.
 function startQueue(items, i, ctx) {
   const t = items[i]; if (!t) return;
+  if (ctx?.search && items === list && folded.size) { items = items.filter((x, j) => j === i || !folded.has(j)); i = items.indexOf(t); }      // not the same song again and again
   if (ctx?.search && FULL && SET.radio && (t.yt || t.sc)) return playRadio(t, ctx, items.slice(i + 1));
   playCtx = ctx || {from: '', name: ''}; ownNext = 0;
   queueOrig = items.slice();
@@ -1936,7 +2014,7 @@ function nextIdx(manual) {
   if (away() && FULL && !NATIVE && (manual || PP.repeat !== 'one') && lockNext() >= 0) return lockNext();
   if (!manual && PP.repeat === 'one') return idx;
   if (radioWeb() && !ownNext && nextSure() > 0) return nextSure();
-  if (playCtx.radio && !NATIVE && FULL && !ownNext) for (let i = idx + 1; i < queue.length; i++) if (!noSound.has(queue[i].key)) return i;      // similar songs: only ones the EQ works on
+  if (playCtx.radio && !NATIVE && FULL && !ownNext && !YTX) for (let i = idx + 1; i < queue.length; i++) if (!noSound.has(queue[i].key)) return i;      // similar songs: only ones the EQ works on
   if (idx + 1 < queue.length) return idx + 1;
   return PP.repeat === 'all' && queue.length ? 0 : -1;
 }
@@ -1973,7 +2051,7 @@ async function playIdx(i, at = 0) {
     if (!u) return skipSoon('That song isn’t in this browser anymore');
     return startAudio(t, u, at);
   }
-  if (FULL && OAC && (t.sc || t.yt && !noSound.has(t.key))) return hpStart(t, at);
+  if (FULL && OAC && (t.sc || t.yt && !noSound.has(t.key) && !ytFirst(t))) return hpStart(t, at);
   if (!t.yt && !t.url) return skipSoon('That song only plays in the iPhone app');
   if (!t.yt) return startAudio(t, t.url, at);
   if (pipedAudio !== false && !FULL) {
@@ -2071,7 +2149,7 @@ window.onYouTubeIframeAPIReady = () => {
         if (e.data === 2) setPlayIcon(false);
         if (e.data === 0) advance();
       },
-      onError: e => { if (mode === 'yt') ytRefused(e.data === 101 || e.data === 150 ? 'YouTube doesn’t allow this one here' : 'Couldn’t play that video'); }
+      onError: e => { if (mode !== 'yt') return; const t = queue[idx], first = t && ytFirst(t) && !noSound.has(t.key); if (t) NOYT.add(t.key); if (first) return playIdx(idx); ytRefused(e.data === 101 || e.data === 150 ? 'YouTube doesn’t allow this one here' : 'Couldn’t play that video'); }
     }
   });
 };
@@ -2158,11 +2236,8 @@ function drawEqBits() {
   const d = smooth(pts);
   const c = S.eqOn || (S.bassOn && (S.bass || S.treble)) ? '#ff7f32' : '#8d837c';
   $('fCurve').innerHTML = `<line x1="0" y1="${mid}" x2="${W}" y2="${mid}" stroke="rgba(255,255,255,.2)" vector-effect="non-scaling-stroke"/><path d="${d} L${W} ${mid} L0 ${mid}Z" fill="${c}" opacity=".25"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
-  const name = S.eqOn ? S.names[S.slot] || 'Custom' : 'Off';
   drawReach();
-  $('eqChipName').textContent = S.eqOn ? 'EQ: ' + name : 'EQ off';
-  $('eqChip').setAttribute('aria-label', (S.eqOn ? 'EQ: ' + name : 'EQ off') + '. Open the equalizer');
-  $('eqChip').classList.toggle('off', !S.eqOn);
+  drawHero();
 }
 
 /* ---------- views ---------- */
@@ -2187,7 +2262,6 @@ $('navHome').addEventListener('click', () => showView('home'));
 $('navSearch').addEventListener('click', () => { const again = view === 'search' && !pageNow(); showView('search'); if (again) $('q').focus(); });
 $('navLib').addEventListener('click', () => { plFrom = ''; if (view === 'lib' && openPl && !pageNow()) showPl(null); else showView('lib'); });
 $('navEq').addEventListener('click', () => showView('eq'));
-$('eqChip').addEventListener('click', () => showView('eq'));
 $('back').addEventListener('click', () => showView(lastView));
 
 /* ---------- is it the same recording? ---------- */
@@ -2253,6 +2327,23 @@ const ink = (() => {
     return new Promise(ok => { const id = ++n, w = ws[0].busy <= ws[1].busy ? ws[0] : ws[1]; w.busy++; jobs.set(id, {ok, x, k}); w.postMessage({id, x, k}); });
   };
 })();
+// No preview anywhere, but the length of the official song is known, and only sped up or slowed copies are to be had. When two
+// people's copies that name the artist (there are many songs called "Location"), each played at the speed that makes it as long as the official one, are the same recording, that's the song.
+async function voteSpeed(r, s, t) {
+  const D = r.dur, l = (r.slow || []).filter(x => x.named && !x.wet && D > 60 && Math.abs(D / x.dur - 1) > .015).slice(0, 6); if (l.length < 2) return null;
+  const part = async (x, T, len, k) => { const c = await openUp(x, t, s), a = Math.max(0, T * k), i = pieceAt(c, a), j = pieceAt(c, Math.min(x.dur - .1, (T + len) * k)) + 1, w = await ((x.pcm ||= {})[i + '-' + j] ||= mp4File(c.head, await pieces(c, i, j)).arrayBuffer().then(decode).then(mono)); return ink(w.slice(Math.floor((a - c.starts[i]) * RATE), Math.ceil((a - c.starts[i] + len * k) * RATE)), k); };
+  const K = x => x.dur / D, near = [-.012, -.009, -.006, -.003, 0, .003, .006, .009, .012];
+  const same = async (a, b) => {
+    const at = async (T, ks) => { const A = await part(a, T, 9, K(a)); let o = {off: 1}; for (const k of ks) { const d = printDiff(A, await part(b, T - 2, 13, k), 0, 8); if (d.off < o.off) o = {off: d.off, k}; } return o; };
+    const o = await at(D * .3, near.map(n => K(b) * (1 + n))); if (o.off > .27) return false; return (await at(D * .65, [o.k, o.k * 1.002, o.k * .998])).off < .3;
+  };
+  const by = l.sort((a, b) => Math.abs(Math.log(K(a))) - Math.abs(Math.log(K(b))));
+  for (let i = 0; i < by.length; i++) for (let j = i + 1; j < by.length; j++) {
+    if (s.dead) throw new Error('gone'); if (by[i].by && by[i].by === by[j].by || !await same(by[i], by[j]).catch(() => false)) continue;
+    const x = by[i]; return {parts: x.parts, secs: x.secs, ext: 'mp4', sc: x.sc, seg: x.c.seg, cut: 0, speed: 1 / K(x)};
+  }
+  return null;
+}
 const mono = p => { const w = new Float32Array(p.getChannelData(0)); if (p.numberOfChannels > 1) { const x = p.getChannelData(1); for (let i = 0; i < w.length; i++) w[i] += x[i]; } return w; };
 // An upload, ready to be listened to in pieces.
 const openUp = async (x, t, s) => {
@@ -2269,11 +2360,12 @@ async function clipFind(x, p, t, s, wide) {
   const hear = async (a, b) => ink(mono(await decode(await mp4File(c.head, await pieces(c, a, b)).arrayBuffer()))), mid = (p.rel ?? .4) * (one ? p.dur : x.dur) + (p.rel == null ? 0 : secs / 2);
   const parts = []; for (let i = 0; i < c.n && c.starts[i] < p.dur / (one ? 1 : guess); i += 3) parts.push(i);
   const far = i => Math.max(0, c.starts[i] - mid, mid - c.starts[Math.min(c.n, i + 3)]); parts.sort((a, b) => far(a) - far(b)); if (p.start) parts.length = Math.min(parts.length, 2);
+  // Each look takes in one piece more than the step, or a clip that lies across the edge gets lost.
   // Songs repeat themselves: the best place of every half minute is remembered, and only a really good one ends the search.
   let best = {off: 1}; const spots = [];
   for (let i = 0; i < parts.length && best.off >= .17; i += 2) {
     await Promise.all(parts.slice(i, i + 2).map(async a => {
-      const q = await ((c.inks ||= {})[a] ||= hear(a, Math.min(c.n, a + 3))); let top = {off: 1};
+      const q = await ((c.inks ||= {})[a] ||= hear(a, Math.min(c.n, a + 4))); let top = {off: 1};
       for (const k of ks) { if (top.off < .25) break; const b = await clip(k), len = secs / k; for (const from of len > 15.5 ? [.6, len - 7.6] : [.6, Math.max(.7, len - 7.6)]) { const d = printDiff(b, q, from, 6.5); if (d.off < top.off) top = {off: d.off, at: c.starts[a] + d.at, k}; } }
       spots.push(top); if (top.off < best.off) best = top;
     }));
@@ -2298,7 +2390,7 @@ async function clipFind(x, p, t, s, wide) {
 async function clipStand(t, r, s, p) {
   const NEAR = .27, since = Date.now(), close = [], hits = o => o.off < .22; let oops = null;
   const test = wide => async x => {
-    const d = await clipFind(x, p, t, s, wide); if (!d || d.off >= NEAR || x.dur * d.k < p.dur * (Math.abs(d.k - 1) < .02 ? .93 : .97)) { if (p.start && twin(x)) { CHANGED.add('sc' + x.sc); markEq(); } return null; }
+    const d = await clipFind(x, p, t, s, wide); if (!d || d.off >= (x.wet ? .2 : NEAR) || x.dur * d.k < p.dur * (Math.abs(d.k - 1) < .02 ? .93 : .97)) { if (p.start && twin(x)) { CHANGED.add('sc' + x.sc); markEq(); } return null; }
     const end = p.dur + (p.start ? Math.max(0, d.at) * d.k : 0);                       // many go on with something else afterwards
     const o = {off: d.off, hit: {parts: x.parts, secs: x.secs, ext: 'mp4', sc: x.sc, seg: x.c.seg, ...(d.k === 1 ? {} : {speed: d.k}), cut: x.dur * d.k > end + 4 ? Math.round((end + .4) * 10) / 10 : 0}};
     if (!hits(o)) close.push(o); return hits(o) ? o.hit : null;
@@ -2312,7 +2404,7 @@ async function clipStand(t, r, s, p) {
     }
     return null;
   };
-  const twin = x => Math.abs(x.dur / p.dur - 1) <= .02, twins = r.tries.filter(twin), others = r.tries.filter(x => !twin(x)), paced = [...(r.slow || []), ...others.filter(x => x.dur < p.dur * 1.4 && x.dur > p.dur * .7)].slice(0, 8), long = others.filter(x => x.dur >= p.dur * 1.4);
+  const twin = x => Math.abs(x.dur / p.dur - 1) <= .02, twins = r.tries.filter(twin), others = r.tries.filter(x => !twin(x)), paced = [...(r.slow || []), ...others.filter(x => x.dur < p.dur * 1.4 && x.dur > p.dur * .7)].sort((a, b) => !!a.wet - !!b.wet).slice(0, 10), long = others.filter(x => x.dur >= p.dur * 1.4);
   const turns = Array.from({length: Math.max(paced.length, long.length)}, (_, i) => [long[i], paced[i]]).flat().filter(Boolean);      // one of each: either kind can be the one
   const hit = await round(twins, test(false)) || best() || await round(turns, test(false)) || best() || await round(paced.slice(0, 4), test(true)) || best();
   if (hit) return hit; throw oops || new Error('not on SoundCloud');
@@ -2376,7 +2468,7 @@ const setReal = (t, x) => { if (MINE.has(t.key) && x?.[0] !== MINE.get(t.key).sc
 // On the web, whether a song from YouTube can have the EQ. Shown on its row.
 const CHECKING = new Set();
 const CHANGED = new Set();                                 // uploads that were compared and don't sound like the original
-const eqMark = t => NATIVE || !FULL || !t.yt && !t.sc ? '' : CHANGED.has(t.key) ? '<span class="badge">Changed copy</span>' : !t.yt ? '' : REAL.has(t.key) ? '<span class="badge eq">EQ</span>' : noSound.has(t.key) ? '<span class="badge">No EQ</span>' : '';
+const eqMark = t => NATIVE || !FULL || !t.yt && !t.sc ? '' : CHANGED.has(t.key) ? '<span class="badge">Changed copy</span>' : !t.yt ? '' : REAL.has(t.key) || YTX ? '<span class="badge eq">EQ</span>' : noSound.has(t.key) ? '<span class="badge">No EQ</span>' : '';
 const markEq = () => document.querySelectorAll('[data-ek]').forEach(e => { e.innerHTML = eqMark({key: e.dataset.ek, yt: /^y/.test(e.dataset.ek), sc: 1}); });
 const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 const eqSig = () => JSON.stringify(eqValues());
@@ -2497,7 +2589,8 @@ async function appleHit(r, term, s) {
   for (const ask of [mine, () => svc('apple', {q: term}), mine]) { l = (await ask().catch(() => null))?.results; if (s.dead) throw new Error('gone'); if (Array.isArray(l)) break; }
   if (!Array.isArray(l)) throw new Error('no preview now');
   const by = [r.artist, ...(r.artists || [])].map(flat).filter(Boolean), name = x => flat(String(x).replace(/\s*[(\[](feat|ft|with|from)\b[^)\]]*[)\]]/gi, ''));
-  l = l.filter(x => x.previewUrl && by.some(b => (' ' + flat(x.artistName) + ' ').includes(' ' + b + ' ')));
+  // A song that's a lot shorter or longer than the official one is somebody else's ("Location" by Dave, and by Brother Dave).
+  l = l.filter(x => x.previewUrl && !(r.dur > 30 && Math.abs(x.trackTimeMillis / 1000 - r.dur) > Math.max(20, r.dur * .2)) && by.some(b => (' ' + flat(x.artistName) + ' ').includes(' ' + b + ' ')));
   // A remix with a guest or a short cut can have the same name: the one that's about as long as the song comes first.
   const off = x => r.dur > 30 ? Math.abs(x.trackTimeMillis / 1000 - r.dur) : 0, best = f => l.filter(f).sort((x, y) => Math.max(8, off(x)) - Math.max(8, off(y)))[0];
   return best(x => name(x.trackName) === name(r.title)) || best(x => name(x.trackName).startsWith(name(r.title) + ' ') && !ALTERED.test(x.trackName)) || null;
@@ -2506,7 +2599,7 @@ async function standIn(t, r, s) {
   const none = () => new Error('not on SoundCloud'); if (!r.tries?.length && !r.same?.length && !r.slow?.length) throw none();
   let lost = null; r.artists = r.acts || String(t.artist || '').split(/,| & | x /);          // several artists: the official one can be under any of them
   const p = await preview(r, s).catch(e => { if (s.dead) throw e; lost = e; return null; });
-  if (!p) { const x = await vote(t, r, s); if (x) return x; throw lost || none(); }        // no preview: do several people's uploads agree?
+  if (!p) { const x = await vote(t, r, s) || await voteSpeed(r, s, t); if (x) return x; throw lost || none(); }        // no preview: do several people's uploads agree?
   return clipStand(t, r, s, p);
 }
 // Fills s with where the song's sound is: saved here, an imported file, or at SoundCloud.
@@ -3038,7 +3131,7 @@ function drawReach() {
 /* -- similar songs: only ones the EQ works on, as long as there are any -- */
 // A song from YouTube is checked before its turn comes. Songs the person put in the queue are never passed over.
 const HAZY = new Map();                                    // asked about, but there was no clear answer
-const radioWeb = () => !!playCtx.radio && webEq(), sure = t => !noSound.has(t.key) && !!(t.sc || t.local || REAL.has(t.key)), unsure = t => !!t.yt && !sure(t) && !noSound.has(t.key) && !(Date.now() - HAZY.get(t.key) < 3e5);
+const radioWeb = () => !!playCtx.radio && webEq(), sure = t => YTX && PC && !!t.yt || !noSound.has(t.key) && !!(t.sc || t.local || REAL.has(t.key)), unsure = t => !!t.yt && !sure(t) && !noSound.has(t.key) && !(Date.now() - HAZY.get(t.key) < 3e5);
 function nextSure() {
   const r = READY?.key ? queue.findIndex((t, i) => i > idx && t.key === READY.key) : -1; if (r > 0) return r;
   return queue.findIndex((t, i) => i > idx && sure(t));
@@ -3101,7 +3194,7 @@ async function findNext() {
 }
 // A similar song turned out to have no copy with the EQ: on to the next one instead of YouTube's player.
 function passOver(t) {
-  if (!radioWeb() || AUTO !== t.key || ++failRun > 3) return false;
+  if (!radioWeb() || YTX && PC || AUTO !== t.key || ++failRun > 3) return false;
   AUTO = null; goNext(nextIdx(true)); return true;
 }
 
@@ -4118,6 +4211,67 @@ if (PC) {
   const h = $('linkForm').querySelector('.hint'); h.textContent = h.textContent.replace('on this phone', 'on this computer');
 }
 
+/* ---------- the home page starts with your sound ---------- */
+// The card on top shows the equalizer as bars, like the app's icon: how high each one is comes from the sliders, bass and
+// treble, and the louder the sound mode, the taller all of them. They move while a song plays.
+const HBARS = 25;
+function heroBars() {
+  const v = eqValues(), g = v.g.slice(), lv = modeNow() === 'custom' ? loudNow() : LOUD[modeNow()] ?? LOUD.airpods;
+  g[0] += v.bass * .8; g[1] += v.bass * .45; g[6] += v.treble * .45; g[7] += v.treble * .8;
+  return Array.from({length: HBARS}, (_, i) => {
+    const x = i / (HBARS - 1) * 7, a = Math.floor(x), t = x - a, s = t * t * (3 - 2 * t), y = g[a] + (g[Math.min(7, a + 1)] - g[a]) * s;
+    return Math.round(clamp(30 + lv * .36 + y * 2, 7, 100));
+  });
+}
+function heroHtml() {
+  return `<section class="hero"><button class="htop press" data-hero aria-label="Your sound. Open the equalizer"><span class="htx"><small>Your sound</small><b class="hname"></b></span><span class="hbars" aria-hidden="true">${Array.from({length: HBARS}, (_, i) => `<i style="--w:${-(i * 37 % 100) / 50}s;--t:${.75 + i * 53 % 50 / 100}s"></i>`).join('')}</span></button>
+    <div class="hmodes" role="radiogroup" aria-label="Sound mode">${Object.entries(MODES).map(([k, m]) => `<button class="press" role="radio" data-hm="${k}">${ic(m.icon)}<b>${m.name}</b></button>`).join('')}</div></section>`;
+}
+function drawHero() {
+  const h = $('home').querySelector('.hero'); if (!h) return;
+  const b = heroBars(), now = modeNow(); h.querySelectorAll('.hbars i').forEach((e, i) => e.style.setProperty('--h', b[i] + '%'));
+  const bt = S.bassOn && [S.bass > 0 && 'bass', S.treble > 0 && 'treble'].filter(Boolean).join(' and '), name = S.eqOn ? S.names[S.slot] || 'Custom' : 'EQ off';
+  h.querySelector('.hname').textContent = name; h.querySelector('small').textContent = bt ? `Your sound, with extra ${bt}` : 'Your sound';
+  h.querySelector('.htop').setAttribute('aria-label', `Your sound: ${name}${bt ? ', extra ' + bt : ''}. Open the equalizer`);
+  h.querySelectorAll('[data-hm]').forEach(e => e.setAttribute('aria-checked', e.dataset.hm === now));
+}
+$('home').addEventListener('click', e => {
+  if (e.target.closest('[data-hero]')) { showView('eq'); return; }
+  const m = e.target.closest('[data-hm]'); if (m) { if (m.dataset.hm !== modeNow()) pickMode(m.dataset.hm); if (m.dataset.hm === 'custom') showView('eq'); }
+});
+
+/* ---------- a backup you can keep: a file ---------- */
+// There are no accounts, so what's saved is only on this device. The file holds playlists, artists, EQ and the uploads you chose.
+const backupOf = () => JSON.stringify({eqp: 1, at: new Date().toISOString().slice(0, 10), pls: LIB.pls.map(p => ({...p, songs: p.songs.filter(s => !s.local)})), arts: LIB.arts, eq: S, mine: [...MINE]});
+const songCount = () => LIB.pls.reduce((n, p) => n + p.songs.filter(s => !s.local).length, 0);
+const BAK = (x => x && typeof x === 'object' ? x : {})(store.json('eqp-bak', null));     // at, n: when, and how many songs; later: asked to wait until
+const bakDone = () => { BAK.at = Date.now(); BAK.n = songCount(); store.set('eqp-bak', BAK); if (view === 'home') drawHome(); };
+async function saveBackup() {
+  const name = `EQ Player backup ${new Date().toISOString().slice(0, 10)}`, txt = backupOf(), file = (x, t) => { try { return new File([txt], name + x, {type: t}); } catch { return null; } };
+  // iPhones: the share sheet, with Save to Files, AirDrop and so on. Not every browser may share a .json.
+  if (IOS || NATIVE) for (const f of [file('.json', 'application/json'), file('.txt', 'text/plain')]) {
+    if (!f || !navigator.canShare?.({files: [f]})) continue;
+    try { await navigator.share({files: [f]}); bakDone(); toast('Backup saved'); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  if (NATIVE) { await copyText(txt, 'Backup copied. On the other device: Settings, then Restore a backup'); bakDone(); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {type: 'application/json'})); a.download = name + '.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  bakDone(); toast(PC ? 'Backup saved in your downloads' : 'Backup saved');
+}
+// Asked once there's something to lose: 20 songs that no backup holds yet.
+function bakCard() {
+  const n = songCount() - (BAK.n || 0); if (NATIVE || n < 20 || Date.now() < (BAK.later || 0)) return '';
+  return `<div class="addcard"><span class="tx"><b>Keep your songs safe</b><small>${BAK.at ? `${plural(n, 'song')} since your last backup.` : `Your ${plural(n, 'song')} are only on this ${HERE}.`}</small></span><button class="btn sm press" data-bak>Back up</button><button class="ib press" data-nobak aria-label="Not now">${ic('x')}</button></div>`;
+}
+$('home').addEventListener('click', e => {
+  if (e.target.closest('[data-bak]')) saveBackup();
+  if (e.target.closest('[data-nobak]')) { BAK.later = Date.now() + 14 * 864e5; store.set('eqp-bak', BAK); drawHome(); }
+});
+$('moveFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (f.size > 2e7) { toast('That isn’t a backup from EQ Player'); return; }
+  restoreFrom(await f.text().catch(() => ''));
+});
+
 /* ---------- EQ sliders ---------- */
 const bandsEl = $('bands'), TOP = 20;       // the most a slider can add or take away, in dB
 bandsEl.innerHTML = FREQS.map((f, i) => `<div class="band" data-i="${i}" role="slider" tabindex="0" aria-orientation="vertical" aria-label="${FLAB[i]} hertz" aria-valuemin="-${TOP}" aria-valuemax="${TOP}"><div class="tr"></div><div class="fill"></div><div class="th"></div><span class="val"></span><span class="f">${FLAB[i]}</span></div>`).join('');
@@ -4154,7 +4308,7 @@ function drawSound() {
     if (!el.firstChild) el.innerHTML = `<div class="mrow" role="radiogroup" aria-label="Sound mode">${Object.entries(MODES).map(([k, m]) => `<button class="press" role="radio" data-mode="${k}">${ic(m.icon)}<b>${m.name}</b></button>`).join('')}</div><p aria-live="polite"></p>`;
     el.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-checked', b.dataset.mode === now)); const p = el.querySelector('p'), t = modeSub(now); if (p.textContent !== t) p.textContent = t;
   });
-  drawLoud();
+  drawLoud(); drawHero();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b || b.dataset.mode === modeNow()) return; pickMode(b.dataset.mode);
   // The slider opens below the modes: show all of it, not just its top.
@@ -4192,6 +4346,9 @@ $('eqReset').addEventListener('click', () => { const was = [...gains()], name = 
 $('eqChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) usePreset(b.dataset.n, !!b.dataset.c); });
 const eqChanged = () => { drawBands(); apply(); persist(); };
 $('eqTog').addEventListener('click', () => { S.eqOn = !S.eqOn; eqChanged(); });
+// The second equalizer stays in reach for whoever uses it.
+$('adv').open = store.get('eqp-adv') === '1' || S.slot === 1;
+$('adv').addEventListener('toggle', () => store.set('eqp-adv', $('adv').open ? '1' : '0'));
 $('hrTog').addEventListener('click', () => { S.hr = !S.hr; eqChanged(); toast(S.hr ? 'Auto headroom on: boosts won’t distort' : 'Auto headroom off: louder, may distort'); });
 $('bassTog').addEventListener('click', () => { S.bassOn = !S.bassOn; eqChanged(); });
 for (const k of [0, 1]) $('slot' + k).addEventListener('click', () => { S.slot = k; eqChanged(); });
@@ -4589,7 +4746,7 @@ function drawPresets() {
   const all = [...Object.keys(S.custom).map(n => [n, true]), ...Object.keys(PRESETS).map(n => [n, false])];
   $('plist').innerHTML = all.map(([n, c]) => `<button class="pre press${S.names[S.slot] === n ? ' cur' : ''}" data-n="${esc(n)}" data-c="${c ? 1 : ''}"><span class="cut">${esc(n)}</span>${c ? `<span class="x" data-del="${esc(n)}" role="button" aria-label="Delete ${esc(n)}">${ic('x')}</span>` : ''}</button>`).join('');
 }
-for (const id of ['presetsBtn', 'presetName2']) $(id).addEventListener('click', () => { drawPresets(); open('preSheet'); });
+$('presetName2').addEventListener('click', () => { drawPresets(); open('preSheet'); });
 $('plist').addEventListener('click', e => {
   const del = e.target.closest('[data-del]');
   if (del) { const n = del.dataset.del, g = S.custom[n]; delete S.custom[n]; persist(); drawPresets(); toast(`Deleted “${n}”`, 'Undo', () => { S.custom[n] = g; persist(); drawPresets(); }); return; }
@@ -4608,9 +4765,9 @@ async function drawSettings() {
   const act = (a, i, l, s = '') => `<button class="act" data-do="${a}">${ic(i)}<span>${l}${s ? `<small>${s}</small>` : ''}</span></button>`;
   const grp = (name, l) => { const x = l.filter(Boolean).join(''); return x ? `<div class="sgrp">${name}</div>${x}` : ''; };
   $('setBody').innerHTML = act('eq', 'sliders-vertical', 'Equalizer', 'One setting for every song')
-    + grp('Playing', [FULL && tog('radio', 'radio', 'Play similar songs', 'After a song you pick from search'), FULL && !NATIVE && aheadTog()])
+    + grp('Playing', [FULL && !NATIVE && act('addon', 'audio-lines', 'EQ on YouTube songs', YTX ? 'On. Every song has your EQ' : PC ? 'Free add-on for this browser, 2 minutes' : 'For the few songs only YouTube has'), FULL && tog('radio', 'radio', 'Play similar songs', 'After a song you pick from search'), FULL && !NATIVE && aheadTog()])
     + grp('Storage', [KEEPS() && tog('keep', 'circle-arrow-down', 'Keep songs on this ' + HERE, 'Liked songs and playlists play offline'), NATIVE && act('clear', 'hard-drive', 'Clear temporary songs', '<span id="stTx">Checking storage…</span>')])
-    + grp('Your library', [act('copy', 'copy', 'Back up', 'Copies your playlists and EQ, so you can paste them on another device'), act('restore', 'clipboard-paste', 'Restore a backup', 'Paste one from another device'),
+    + grp('Your library', [act('copy', 'download', 'Back up', BAK.at ? `Last one: ${new Date(BAK.at).toLocaleDateString(undefined, {day: 'numeric', month: 'long'})}, ${plural(BAK.n || 0, 'song')}` : 'Saves your playlists and EQ as a file'), act('restore', 'clipboard-paste', 'Restore a backup', 'Also moves everything to a new phone or laptop'),
       NATIVE || FULL ? '' : act('dl', 'download', 'EQ for songs only YouTube has', 'Needs a free app')])
     + `<p class="pad" style="padding-top:12px;font-size:13px;color:var(--dim)">EQ Player${NATIVE && window.EQP_NATIVE.version ? ' ' + esc(window.EQP_NATIVE.version) : ''} · for personal use</p>`;
   if (!NATIVE) return;
@@ -4625,13 +4782,24 @@ $('setBody').addEventListener('click', async e => {
   close('setSheet');
   if (b.dataset.do === 'eq') showView('eq');
   if (b.dataset.do === 'dl') open('dlHelp');
-  if (b.dataset.do === 'copy') copyText(JSON.stringify({eqp: 1, pls: LIB.pls.map(p => ({...p, songs: p.songs.filter(s => !s.local)})), arts: LIB.arts, eq: S}), 'Backup copied. On the other device: Settings, then Restore a backup');
-  if (b.dataset.do === 'restore') { $('moveIn').value = ''; open('moveSheet'); $('moveIn').focus(); }
+  if (b.dataset.do === 'addon') openAddon();
+  if (b.dataset.do === 'copy') saveBackup();
+  if (b.dataset.do === 'restore') { $('moveIn').value = ''; open('moveSheet'); }
 });
-$('moveForm').addEventListener('submit', e => {
-  e.preventDefault();
-  let x; try { x = JSON.parse($('moveIn').value.trim()); } catch {}
-  if (x?.eqp !== 1 || !Array.isArray(x.pls)) { toast('That isn’t a copied library'); return; }
+// The EQ inside YouTube's player: on a computer a small add-on, on an iPhone the app or a script in Safari.
+function openAddon() {
+  if (!PC) return open('ytHelp');
+  $('addDo').hidden = YTX; $('addTx').textContent = YTX ? 'It’s on. Songs that only YouTube has play with your EQ, bass and sound mode too.' : 'A few big songs are only on YouTube. This small free add-on lets your EQ, bass and sound mode work on those too. It takes about 2 minutes, once.';
+  $('addCopy').textContent = /Edg\//.test(navigator.userAgent) ? 'edge://extensions' : 'chrome://extensions'; open('addSheet');
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-addon]')) openAddon(); });
+$('addCopy').addEventListener('click', () => copyText($('addCopy').textContent, 'Copied. Paste it into a new tab'));
+$('addTry').addEventListener('click', () => { saveLast(); try { sessionStorage.setItem('eqp-addon', '1'); } catch {} location.reload(); });
+try { if (sessionStorage.getItem('eqp-addon')) { sessionStorage.removeItem('eqp-addon'); setTimeout(() => { if (YTX) toast('Your EQ now works on YouTube songs too'); else { openAddon(); toast('The add-on isn’t on yet'); } }, 4500); } } catch {}
+$('moveForm').addEventListener('submit', e => { e.preventDefault(); restoreFrom($('moveIn').value); });
+function restoreFrom(txt) {
+  let x; try { x = JSON.parse(txt.trim()); } catch {}
+  if (x?.eqp !== 1 || !Array.isArray(x.pls)) { toast('That isn’t a backup from EQ Player'); return; }
   let n = 0;
   for (const q of x.pls) {
     if (!q || typeof q.name !== 'string' || !Array.isArray(q.songs)) continue;
@@ -4646,8 +4814,9 @@ $('moveForm').addEventListener('submit', e => {
       custom: {...S.custom, ...Object.fromEntries(Object.entries(x.eq.custom || {}).filter(([, v]) => okBands(v)))}};
     eqChanged(); drawTones();
   }
-  close('moveSheet'); saveLib(); toast(`Restored: ${plural(n, 'song')} added`);
-});
+  for (const m of Array.isArray(x.mine) ? x.mine : []) if (Array.isArray(m) && typeof m[0] === 'string' && +m[1]?.sc && !MINE.has(m[0])) MINE.set(m[0], m[1]);
+  saveMine(); close('moveSheet'); saveLib(); toast(`Restored: ${plural(n, 'song')} added`);
+}
 
 /* ---------- home ---------- */
 let RECENT = jsonArr('eqp-recent').filter(x => x?.key);
@@ -4656,7 +4825,6 @@ function pushRecent(t) {
   store.set('eqp-recent', RECENT);
   if (view === 'home') drawHome();
 }
-const greeting = () => { const h = new Date().getHours(); return h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 const shelf = (title, inner) => inner ? `<section class="shelf"><h2>${esc(title)}</h2><div class="hsc">${inner}</div></section>` : '';
 const songCard = (t, i, a) => `<button class="card press${t.key === nowKey ? ' on' : ''}" data-${a}="${i}" data-key="${esc(t.key)}">${tcv(t)}<b>${esc(t.title)}</b><small class="cut">${esc(t.artist || srcName(t))}</small></button>`;
 let similar = {key: null, items: []};
@@ -4671,16 +4839,17 @@ function addCard() {
   return `<div class="addcard"><span class="tx"><b>${PC ? 'Get it as a desktop app' : 'Get the app'}</b><small>${instEv ? PC ? 'Free. It gets its own window and icon, like Spotify.' : 'Free, and it opens like any other app.' : MACSAF ? 'In Safari’s menu at the top: <b>File</b>, then <b>Add to Dock</b>. It gets its own window and icon.' : 'In Safari tap <b>•••</b> or <b>Share</b>, then <b>Add to Home Screen</b>.'}</small></span>${instEv ? '<button class="btn sm press" data-inst>Install</button>' : ''}<button class="ib press" data-noadd aria-label="Hide this">${ic('x')}</button></div>`;
 }
 function drawHome() {
-  $('greet').textContent = greeting();
   const pls = [likedPl(), ...LIB.pls.filter(p => p.id !== 'liked'), LOCALPL].filter(p => p.songs.length);
   const fresh = !RECENT.length && !pls.length, x = [...document.querySelectorAll('#home .hsc')].map(e => e.scrollLeft);
   $('home').innerHTML = (fresh
     ? `<div class="welcome"><h2>Your music, with your EQ${NATIVE ? ' on every song' : ''}</h2><p>${NATIVE || FULL ? `Search ${FULL ? 'YouTube or SoundCloud' : 'for a song'}, ${tap} it, and it plays with the sound you set. ${TAP} the heart to save it${KEEPS() ? ' to your ' + HERE : ''}.` : 'Search for a song and tap it. If SoundCloud has it, it plays with your EQ. If not, it plays from YouTube without it.'}</p><button class="btn press" data-go="search">Find a song</button>${FULL ? '<button class="btn ghost press" data-go="link">Import a playlist</button>' : ''}</div>`
-    : `<div class="quick">${[...pls.slice(0, 4).map(p => `<button class="qt press" data-pl="${esc(p.id)}">${cover(p)}<b>${esc(p.name)}</b></button>`), ...RECENT.map((t, i) => `<button class="qt press${t.key === nowKey ? ' on' : ''}" data-ri="${i}" data-key="${esc(t.key)}">${tcv(t)}<b>${esc(t.title)}</b></button>`)].slice(0, 6).join('')}</div>`) + addCard()
+    : heroHtml()) + (addCard() || bakCard())
     + shelf('Recently played', RECENT.slice(0, 15).map((t, i) => songCard(t, i, 'ri')).join(''))
+    + shelf('Your playlists', pls.slice(0, 15).map(p => `<button class="card press" data-pl="${esc(p.id)}">${cover(p)}<b class="cut">${esc(p.name)}</b><small>${plural(p.songs.length, 'song')}</small></button>`).join(''))
     + `<div id="simBox">${simHtml()}</div>`
     + shelf('Artists you follow', LIB.arts.slice(0, 15).map((a, i) => cardHtml({...a, kind: 'artist'}, i, 'Artist', 'ar')).join(''))
     + shelf('Moods', MOODS.map(tile).join(''));
+  drawHero();
   document.querySelectorAll('#home .hsc').forEach((e, i) => { if (x[i]) e.scrollLeft = x[i]; });
   loadSimilar();
 }
