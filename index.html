@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="edb278428c24">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 28 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="a23c768d9f4d">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 29 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -432,17 +432,19 @@ body.loading .pp.big::after{inset:-6px;border-top-color:var(--or)}
 .loudNo input::after{content:"";width:6px;height:11px;border:solid #1a0d02;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px);opacity:0}
 .loudNo input:checked{background:var(--or);box-shadow:none}
 .loudNo input:checked::after{opacity:1}
-.knobs{display:grid;grid-template-columns:1fr 1fr;padding-top:8px}
-.knob{display:flex;flex-direction:column;align-items:center}
-.knob svg{width:min(38vw,156px);height:min(38vw,156px);overflow:visible;touch-action:none;cursor:grab}
-.knob .tk line{stroke:#383532;stroke-width:4.5;stroke-linecap:round}
-.knob .tk .on{stroke:var(--or)}
-.knob .kb{stroke:#4a4643;stroke-width:1.5}
-.knob .dot{stroke:var(--cream);stroke-width:6;stroke-linecap:round}
-.knob .kv{fill:#fff;font:700 32px Figtree,sans-serif}
-.knob .kl{margin-top:-14px;color:#cfc5bd;font-size:14px;font-weight:600}
-.bassoff .knob{opacity:.45;filter:grayscale(1)}
-.yton .graph,.yton .knobs{opacity:.35}
+.tones{display:grid;gap:18px;padding-top:12px}
+.tl{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:15px}
+.tl b{font-weight:600}
+.tl span{font-weight:700;font-variant-numeric:tabular-nums}
+.tl .no{color:var(--dim);font-weight:600}
+.tone .tr{--x:calc(3px + var(--p,0)*(100% - 6px));position:relative;height:48px;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline-offset:3px;border-radius:12px}
+.tone .tr i{position:absolute;top:4px;bottom:4px;pointer-events:none}
+.tone .on{left:0;width:max(0px,calc(var(--x) - 8px));border-radius:10px 4px 4px 10px;background:var(--or)}
+.tone .off{right:0;left:min(100%,calc(var(--x) + 8px));border-radius:4px 10px 10px 4px;background:var(--el2)}
+.tone .tr .hd{top:0;bottom:0;left:calc(var(--x) - 3px);width:6px;border-radius:3px;background:var(--cream);transition:transform .15s}
+.tone .tr:active .hd{transform:scaleX(.67)}
+.bassoff .tone{opacity:.45;filter:grayscale(1)}
+.yton .graph,.yton .tones{opacity:.35}
 
 /* sheets */
 .scrim{position:fixed;inset:0;z-index:12;touch-action:none;display:flex;align-items:flex-end;justify-content:center}
@@ -653,7 +655,7 @@ body.kb .dock{visibility:visible}
 #vEq>.eqh,#vEq>.eqnote,#vEq>.chips2{grid-column:1/-1}
 #vEq>.eqh{grid-row:1}#vEq>.eqnote{grid-row:2;margin-bottom:8px}#vEq>.chips2{grid-row:3}
 #vEq>.eqcard{grid-column:2;margin:0 16px 14px 0}
-#vEq>.modecard{grid-row:4}#vEq>.eqcard:has(.knobs){grid-row:5}#vEq>.eqcard.eqrow{grid-row:6}
+#vEq>.modecard{grid-row:4}#vEq>.eqcard:has(.tones){grid-row:5}#vEq>.eqcard.eqrow{grid-row:6}
 #vEq>.eqcard:has(.graph){grid-column:1;grid-row:4/span 3;margin:0 14px 14px 16px;padding:18px}
 #vEq .graph{height:clamp(220px,calc(100dvh - 530px),440px)}
 #vEq .chips2{flex-wrap:wrap}
@@ -821,7 +823,7 @@ body.kb .dock{visibility:visible}
   <div class="eqcard modecard"><div class="eqrow"><b>Sound mode</b></div><div class="modes" data-modes></div></div>
   <div class="eqcard">
     <div class="eqrow"><b>Bass and treble</b><button class="tog" id="bassTog" role="switch" aria-checked="true" aria-label="Bass and treble"></button></div>
-    <div class="knobs" id="knobs"></div>
+    <div class="tones" id="tones"></div>
   </div>
   <div class="eqcard eqrow"><span><b>Auto headroom</b><small>Stops big boosts from distorting</small></span><button class="tog" id="hrTog" role="switch" aria-checked="true" aria-label="Auto headroom (prevents distortion)"></button></div>
 </section>
@@ -1288,7 +1290,7 @@ function ensureCtx(force) {
 
 function eqValues() {
   const g = S.eqOn ? gains().slice() : [0, 0, 0, 0, 0, 0, 0, 0];
-  // The knobs add less where the sliders are far up already: more would only bury the singing and crackle.
+  // Bass and treble add less where the sliders are far up already: more would only bury the singing and crackle.
   const left = (...a) => Math.min(16, 26 - Math.max(0, ...a)), bass = S.bassOn ? S.bass * left(g[0], g[1]) : 0, treble = S.bassOn ? S.treble * left(g[6], g[7]) : 0;
   const peak = Math.max(0, ...g) + Math.max(bass, treble) * 0.6;
   return {g, bass, treble, pre: S.hr ? -peak * 0.4 : 0, over: Math.min(2.6, Math.max(0, bass / 6.5, g[0] / 10, g[1] / 10)), mode: modeNow() === 'airpods' ? undefined : modeNow(), lv: modeNow() === 'custom' ? loudNow() : undefined};
@@ -2148,7 +2150,7 @@ $('fClose').addEventListener('click', () => closeFull());
 $('fMore').addEventListener('click', () => songMenu(queue[idx]));
 $('fA').addEventListener('click', () => { const t = queue[idx]; if (t && t.artist && (t.yt || t.sc)) goArtist(t); });
 $('fEq').addEventListener('click', () => { closeFull(); showView('eq'); });
-// The small EQ curve on the player (bands plus the bass and treble knobs), and the EQ name on Home.
+// The small EQ curve on the player (bands plus the bass and treble), and the EQ name on Home.
 function drawEqBits() {
   const v = eqValues(), g = v.g.slice();
   g[0] += v.bass * .8; g[1] += v.bass * .45; g[6] += v.treble * .45; g[7] += v.treble * .8;
@@ -4142,7 +4144,7 @@ function drawBands() {
   $('eqTog').setAttribute('aria-checked', S.eqOn);
   $('hrTog').setAttribute('aria-checked', S.hr);
   $('bassTog').setAttribute('aria-checked', S.bassOn);
-  $('knobs').classList.toggle('bassoff', !S.bassOn);
+  $('tones').classList.toggle('bassoff', !S.bassOn);
   drawSound();
 }
 // The sound modes: on the equalizer and in the settings.
@@ -4194,45 +4196,38 @@ $('hrTog').addEventListener('click', () => { S.hr = !S.hr; eqChanged(); toast(S.
 $('bassTog').addEventListener('click', () => { S.bassOn = !S.bassOn; eqChanged(); });
 for (const k of [0, 1]) $('slot' + k).addEventListener('click', () => { S.slot = k; eqChanged(); });
 
-/* ---------- knobs ---------- */
-// A ring of lights around a dial. Turn it like a real one: drag around it (clockwise = more). Touching a spot jumps there,
-// double-tap is off. The gap at the bottom is the off/full stop.
-const KN = [['bass', 'Bass'], ['treble', 'Treble']], TICKS = 31;
-const pol = (a, r) => [100 + r * Math.sin(a * Math.PI / 180), 100 - r * Math.cos(a * Math.PI / 180)];
-$('knobs').innerHTML = KN.map(([k, l]) => `<div class="knob" data-k="${k}" role="slider" tabindex="0" aria-label="${l}" aria-valuemin="0" aria-valuemax="100">
-  <svg viewBox="0 0 200 200"><defs><radialGradient id="kg-${k}" cx="38%" cy="28%" r="85%"><stop offset="0" stop-color="#3b3430"/><stop offset=".55" stop-color="#272220"/><stop offset="1" stop-color="#1c1917"/></radialGradient></defs>
-  <g class="tk">${Array.from({length: TICKS}, (_, i) => { const a = -135 + 270 * i / (TICKS - 1), [x, y] = pol(a, 82), [u, v] = pol(a, 95); return `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${u.toFixed(1)}" y2="${v.toFixed(1)}" style="--h:${Math.round(36 - 26 * i / (TICKS - 1))}"/>`; }).join('')}</g>
-  <circle class="kb" cx="100" cy="100" r="66" fill="url(#kg-${k})"/><line class="dot"/>
-  <text class="kv" x="100" y="111" text-anchor="middle"></text></svg>
-  <span class="kl">${l}</span></div>`).join('');
-function drawKnobs() {
-  document.querySelectorAll('.knob').forEach(kn => {
-    const v = S[kn.dataset.k], a = -135 + 270 * v, [x, y] = pol(a, 48), [u, w] = pol(a, 60), d = kn.querySelector('.dot');
-    kn.querySelectorAll('.tk line').forEach((l, i) => l.classList.toggle('on', v > .002 && i <= Math.round(v * (TICKS - 1))));
-    for (const [n, z] of [['x1', x], ['y1', y], ['x2', u], ['y2', w]]) d.setAttribute(n, z.toFixed(1));
-    const t = Math.round(v * 100) + '%'; kn.querySelector('.kv').textContent = t === '0%' ? 'Off' : t;
-    kn.setAttribute('aria-valuenow', Math.round(v * 100));
+/* ---------- bass and treble ---------- */
+// Two thick sliders. A finger moves the level by as much as it moves sideways, wherever it is on the slider, so scrolling past
+// never changes the sound. A tap jumps to that spot, a double tap turns it off. A mouse jumps right away.
+$('tones').innerHTML = [['bass', 'Bass'], ['treble', 'Treble']].map(([k, l]) => `<div class="tone"><div class="tl" aria-hidden="true"><b>${l}</b><span></span></div>
+  <div class="tr" data-k="${k}" role="slider" tabindex="0" aria-label="${l}" aria-valuemin="0" aria-valuemax="100"><i class="on"></i><i class="off"></i><i class="hd"></i></div></div>`).join('');
+function drawTones() {
+  document.querySelectorAll('.tone .tr').forEach(r => {
+    const v = S[r.dataset.k], n = Math.round(v * 100), t = n ? n + '%' : 'Off', tx = r.previousElementSibling.lastElementChild;
+    r.style.setProperty('--p', v); tx.textContent = t; tx.classList.toggle('no', !n);
+    r.setAttribute('aria-valuenow', n); r.setAttribute('aria-valuetext', t);
   });
 }
-document.querySelectorAll('.knob').forEach(kn => {
-  const k = kn.dataset.k, svg = kn.querySelector('svg'); let lastTap = 0;
-  const set = v => { S[k] = Math.max(0, Math.min(1, v)); if (v > 0 && !S.bassOn) { S.bassOn = true; drawBands(); } drawKnobs(); apply(); persist(); };
-  const angle = e => { const r = svg.getBoundingClientRect(); return Math.atan2(e.clientX - (r.left + r.width / 2), (r.top + r.height / 2) - e.clientY) * 180 / Math.PI; };
-  svg.addEventListener('pointerdown', e => {
-    ensureCtx();
-    const now = Date.now(); if (now - lastTap < 300) { set(0); lastTap = 0; return; } lastTap = now;
-    svg.setPointerCapture(e.pointerId);
-    const a = angle(e); if (Math.abs(a) <= 135) set((a + 135) / 270);
+document.querySelectorAll('.tone .tr').forEach(r => {
+  const k = r.dataset.k; let d = null, last = 0, lastX = 0;
+  const set = v => { S[k] = Math.round(clamp(v, 0, 1) * 100) / 100; if (v > 0 && !S.bassOn) { S.bassOn = true; drawBands(); } drawTones(); apply(); persist(); };
+  const jump = x => { const now = Date.now(), b = r.getBoundingClientRect(), twice = now - last < 300 && Math.abs(x - lastX) < 24; last = twice ? 0 : now; lastX = x; set(twice ? 0 : (x - b.left - 3) / (b.width - 6)); };
+  r.addEventListener('pointerdown', e => {
+    if (e.button || d) return;
+    ensureCtx(); d = {id: e.pointerId, x: e.clientX, y: e.clientY, w: r.clientWidth - 6, on: e.pointerType === 'mouse'};
+    if (d.on) { r.setPointerCapture(e.pointerId); jump(e.clientX); }
+    d.v = S[k];
   });
-  svg.addEventListener('pointermove', e => {
-    if (!svg.hasPointerCapture(e.pointerId)) return;
-    const a = angle(e);
-    if (Math.abs(a) > 135) { set(S[k] > .5 ? 1 : 0); return; }    // finger in the bottom gap: hold at the nearest stop
-    const v = (a + 135) / 270; if (Math.abs(v - S[k]) <= .5) set(v);      // no jumps straight across the gap
+  r.addEventListener('pointermove', e => {
+    if (e.pointerId !== d?.id) return;
+    if (!d.on) { const x = Math.abs(e.clientX - d.x); if (x < 6 || x < Math.abs(e.clientY - d.y)) return; d.on = true; r.setPointerCapture(e.pointerId); }
+    const v = d.v + (e.clientX - d.x) / d.w; if (Math.abs(clamp(v, 0, 1) - S[k]) >= .005) set(v);
   });
-  kn.addEventListener('keydown', e => {
-    const d = {ArrowUp: .05, ArrowRight: .05, ArrowDown: -.05, ArrowLeft: -.05}[e.key];
-    if (d) { e.preventDefault(); set(S[k] + d); }
+  r.addEventListener('pointerup', e => { if (e.pointerId !== d?.id) return; if (!d.on && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10) jump(e.clientX); d = null; });
+  r.addEventListener('pointercancel', e => { if (e.pointerId === d?.id) d = null; });
+  r.addEventListener('keydown', e => {
+    const v = {ArrowUp: S[k] + .05, ArrowRight: S[k] + .05, ArrowDown: S[k] - .05, ArrowLeft: S[k] - .05, Home: 0, End: 1}[e.key];
+    if (v !== undefined) { e.preventDefault(); set(v); }
   });
 });
 
@@ -4649,7 +4644,7 @@ $('moveForm').addEventListener('submit', e => {
   if (Array.isArray(x.eq?.slots) && x.eq.slots.length === 2 && x.eq.slots.every(okBands)) {
     S = {...S, ...x.eq, mode: isMode(x.eq.mode) ? x.eq.mode : S.mode, loud: +x.eq.loud || S.loud, slot: x.eq.slot ? 1 : 0, names: [0, 1].map(i => String(x.eq.names?.[i] || 'Custom').slice(0, 60)), bass: Math.min(1, Math.max(0, +x.eq.bass || 0)), treble: Math.min(1, Math.max(0, +x.eq.treble || 0)),
       custom: {...S.custom, ...Object.fromEntries(Object.entries(x.eq.custom || {}).filter(([, v]) => okBands(v)))}};
-    eqChanged(); drawKnobs();
+    eqChanged(); drawTones();
   }
   close('moveSheet'); saveLib(); toast(`Restored: ${plural(n, 'song')} added`);
 });
@@ -4720,7 +4715,7 @@ for (const ev of ['online', 'offline']) addEventListener(ev, () => { if (!NATIVE
 if (NATIVE) {
   document.body.classList.add('native');
 }
-deskOn(); drawInst(); drawBands(); drawKnobs(); apply(); drawModes(); drawSound(); drawEqBits(); drawSearchHome();
+deskOn(); drawInst(); drawBands(); drawTones(); apply(); drawModes(); drawSound(); drawEqBits(); drawSearchHome();
 if (NATIVE) {
   tell('repeat', {mode: PP.repeat}); tell('warm');
   // If iOS reloaded the page while music kept playing, pick up where the player is.
