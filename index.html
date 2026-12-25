@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="ab2d22be16b7">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 48 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="f5c51e8f5be1">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 49 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -3232,8 +3232,8 @@ function startSC(t, id, at = 0, go = true) {
   mode = 'sc'; ytSlow = false; const old = SCP.f, x = SPARE.get(id), f = x?.f || scFrame(id), ready = !!x?.ready; SPARE.delete(id); old?.remove();
   if (x) { f.style.cssText = ''; f.removeAttribute('aria-hidden'); f.tabIndex = 0; } else $('scWrap').append(f);          // (a frame that's moved loads again, so it stays where it is)
   Object.assign(SCP, {f, id, ready, go, on: false, slow: false, at, pos: at, seen: 0, dur: 0, tried: false, moved: at <= 1, key: t.key});
-  setLoading(go); showVideo(true); scMsg(); if (ready) scReady();
-  clearTimeout(startSC.t); startSC.t = setTimeout(() => { if (SCP.f === f && !SCP.ready) scNot('it never loaded'); }, 12000);
+  setLoading(go); showVideo(true); scMsg(); clearTimeout(startSC.t);
+  if (ready) scReady(); else startSC.t = setTimeout(() => { if (SCP.f === f && !SCP.ready) scNot('it never loaded'); }, 12000);
 }
 function scReady() {
   for (const n of ['play', 'pause', 'finish', 'playProgress', 'error']) scSay('addEventListener', n);
