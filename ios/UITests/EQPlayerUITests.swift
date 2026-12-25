@@ -168,7 +168,9 @@ final class EQPlayerUITests: XCTestCase {
         defer { try? FileManager.default.removeItem(atPath: refuse) }
         app.launch()
         tap(button("Search"), 60)
-        search("fleetwood mac")          // nothing the first test saved: a saved song plays without asking anyone
+        // Nothing the first test saved: a saved song plays without asking anyone. And songs that people put on SoundCloud
+        // themselves, because YouTube refuses every song on GitHub's Macs, also when the app may ask again.
+        search("phonk")
         see(button("Save to Liked Songs"), 40, "a heart")
         sleep(3)
         tap(inView(app.webViews.buttons.matching(NSPredicate(format: "label MATCHES %@", "(?s).* · [2-4]:[0-5][0-9]"))))
