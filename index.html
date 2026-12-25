@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="a1b5cfe8f7bf">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 30 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="a988ef88674a">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 31 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -57,6 +57,7 @@ body.scr .statusbar{opacity:1}
 .bname .i{width:30px;height:30px;color:var(--or);stroke-width:2.6}
 #vHome .hh h1{margin-right:auto}
 .hero{margin:0 16px;border-radius:24px;background:var(--or);color:var(--on);overflow:hidden}
+.welcome+.hero{margin-top:8px}
 .htop{display:block;width:100%;padding:18px 18px 0}
 .htx{display:block}
 .htx small{display:block;font-size:14px;font-weight:600}
@@ -170,7 +171,7 @@ body.paused .bars i{animation-play-state:paused}
 
 #verBody .pad{padding-bottom:6px}
 .li.ver{padding-right:16px}
-.mv{margin:-4px 0 6px 78px}
+.mv{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 6px 78px}
 .mv button{display:flex;align-items:center;gap:4px;min-height:32px;padding:0 12px;border-radius:16px;background:var(--s1);color:var(--dim);font-size:13px;font-weight:600}
 .mv .i{width:15px;height:15px;transition:transform .2s}
 .mv [aria-expanded=true] .i{transform:rotate(180deg)}
@@ -335,7 +336,7 @@ body.loading .pp.big::after{inset:-6px;border-top-color:var(--or)}
 .fart.cov .cv{position:absolute;z-index:1}
 .fart.cov .yt{position:absolute;width:min(100cqw,100cqh);height:min(100cqw,100cqh);max-height:none;aspect-ratio:auto}
 .fart.cov.thru .cv{pointer-events:none}
-.fart .cv{width:min(100cqw,100cqh);height:min(100cqw,100cqh);border-radius:8px;box-shadow:0 14px 44px rgba(0,0,0,.45)}
+.fart .cv{width:min(100cqw,100cqh);height:min(100cqw,100cqh);border-radius:20px;box-shadow:0 14px 44px rgba(0,0,0,.45)}
 .yt{width:100%;aspect-ratio:16/9;max-height:100%;border-radius:8px;overflow:hidden;background:#000;touch-action:auto}
 .yt iframe,#ytBox{width:100%;height:100%;display:block;border:0}
 .fmeta{display:flex;align-items:center;margin-right:-10px}
@@ -917,7 +918,7 @@ body.kb .dock{visibility:visible}
       <button class="ib sm press" id="fRep" aria-label="Repeat"><svg class="i" aria-hidden="true"><use href="#i-repeat"/></svg></button>
     </div>
     <div class="fbot">
-      <button class="feq press" id="fEq" aria-label="Open the equalizer"><span class="tx"><small>Equalizer</small><b class="cut" id="fEqName">Flat</b></span><svg viewBox="0 0 200 46" preserveAspectRatio="none" id="fCurve"></svg></button>
+      <button class="feq press" id="fEq" aria-label="Open the equalizer"><span class="tx"><small>Equalizer</small><b class="cut" id="fEqName">Flat</b></span><svg viewBox="0 0 200 46" preserveAspectRatio="xMaxYMid meet" id="fCurve"></svg></button>
       <button class="fq press" id="fQueue" aria-label="Up next"><svg class="i" aria-hidden="true"><use href="#i-list-music"/></svg></button>
     </div>
     <div class="fup dk" id="fUp"><h3>Up next</h3></div>
@@ -1634,8 +1635,11 @@ function renderResults(items) {
   libHits = [...LIB.pls, LOCALPL].flatMap(p => p.songs).filter(s => !seen.has(s.key) && seen.add(s.key) && words.every(w => (s.title + ' ' + s.artist).toLowerCase().includes(w))).slice(0, 3);
   $('rLib').innerHTML = libHits.length ? `<div class="sech">In your library</div><ul class="list">${libHits.map(rowHtml).join('')}</ul>` : '';
   // More uploads of a song that's further up: behind a small button under it. The one that's playing is never hidden.
-  const kids = items ? foldSongs(items) : new Map(); folded = new Set([...kids.values()].flat());
-  const one = (t, i, o) => rowHtml(t, i, o), group = (t, i) => { const k = kids.get(i) || [], n = k.length; return i === guessAt || folded.has(i) ? '' : one(t, i, {fan: true}) + (n ? `<li class="mv"><button class="press" data-fold aria-expanded="false">${plural(n, 'more upload')} of this${ic('chevron-down')}</button></li>` + k.map(j => one(items[j], j).replace('class="li"', 'class="li kid" hidden')).join('') : ''); };
+  const kids = items ? foldSongs(items, lastQ) : new Map(); folded = new Set([...kids.values(), ...(kids.rem?.values() || [])].flat());
+  const one = (t, i, o) => rowHtml(t, i, o), group = (t, i) => {
+    const k = kids.get(i) || [], r = kids.rem?.get(i) || []; if (i === guessAt || folded.has(i)) return '';
+    const but = (l, n, x) => l.length ? `<button class="press" data-fold="${x}" aria-expanded="false">${plural(l.length, n)}${ic('chevron-down')}</button>` : '', hid = (l, x) => l.map(j => one(items[j], j).replace('class="li"', `class="li kid" data-x="${x}" hidden`)).join('');
+    return one(t, i, {fan: true}) + (k.length || r.length ? `<li class="mv">${but(k, 'more upload', 'k')}${but(r, 'fan version', 'r')}</li>` + hid(k, 'k') + hid(r, 'r') : ''); };
   const rows = (a, b) => { const h = items.slice(a, b).map((t, i) => group(t, a + i)).join(''); return h && `<ul class="list">${h}</ul>`; }, sec = (head, a, b) => { const h = rows(a, b); return h && head + h; }, at = items?.ytAt ?? items?.length, to = items?.ytTo ?? at;
   $('rList').innerHTML = (!items ? '' : items.length ? (at ? sec(`<div class="sech">Songs${items.asked ? `<small>for “${esc(items.asked)}”</small>` : ''}</div>`, 0, at) : '') + (to > at ? sec(`<div class="sech"><span>On YouTube<small>${YTX ? 'Your EQ works on these too.' : 'No EQ unless marked. Stops when you leave the app.'}</small></span></div>`, at, to) : '') + (items.length > to ? sec('<div class="sech">More from SoundCloud</div>', to) : '') : `<div class="empty"><b>No songs found</b>Check the spelling, or try fewer words.</div>`);
 }
@@ -1669,7 +1673,7 @@ $('sForm').addEventListener('submit', e => { e.preventDefault(); $('q').blur(); 
 $('q').addEventListener('input', () => { $('qClear').hidden = !$('q').value; if (!$('q').value) drawSearchHome(); });
 $('qClear').addEventListener('click', () => { $('q').value = ''; $('qClear').hidden = true; drawSearchHome(); $('q').focus(); });
 $('results').addEventListener('click', e => {
-  const fold = e.target.closest('[data-fold]'); if (fold) { const on = fold.getAttribute('aria-expanded') !== 'true'; fold.setAttribute('aria-expanded', on); for (let x = fold.parentElement.nextElementSibling; x?.classList.contains('kid'); x = x.nextElementSibling) x.hidden = !on; return; }
+  const fold = e.target.closest('[data-fold]'); if (fold) { const on = fold.getAttribute('aria-expanded') !== 'true'; fold.setAttribute('aria-expanded', on); for (let x = fold.parentElement.nextElementSibling; x?.classList.contains('kid'); x = x.nextElementSibling) if (x.dataset.x === fold.dataset.fold) x.hidden = !on; return; }
   if (e.target.closest('[data-qclear]')) { const old = QS, put = l => { QS = l; store.set('eqp-qs', QS); if (!$('q').value) drawSearchHome(); }; put([]); toast('Recent searches cleared', 'Undo', () => put([...QS, ...old].slice(0, 6))); return; }
   if (e.target.closest('[data-again]')) { doSearch(lastQ); return; }
   if (e.target.closest('[data-exact]')) { doSearch(lastQ, true); return; }
@@ -1760,14 +1764,18 @@ function webMix(yt, sc, q, tw = new Map()) {
 }
 // One row per song: more uploads of the same version of a song wait behind its row. Gives {the song's place: [the others' places]}.
 const NOISE = /^(official|lyrics?|lyric|audio|video|visuali[sz]er|hq|hd|4k|clean|explicit|original|full|song|music|version|prod|by|the|m|v|mv|cdq|new|final|mastered)$/;
-function foldSongs(l) {
-  const kids = new Map(), heads = [];
+// .rem, the same way: fans' remixes and covers of a song that's further up. Not the ones that were asked for (q).
+function foldSongs(l, q = '') {
+  const kids = new Map(), heads = [], asked = new Set(flat(q).split(' ')); kids.rem = new Map();
   const of = t => { const who = people(t.artist); let n = flat(t.title.replace(/[(\[]?\b[\w-]+\.(com|net|org|info|m4r|mp3)\b[)\]]?/gi, '').replace(/\s*[(\[](feat|ft|with|prod)\b[^)\]]*[)\]]/gi, '').replace(/\s+(feat|ft|prod)\b\.?.*$/i, '')); const all = n.split(' ').filter(w => !NOISE.test(w)); return {t, who, n: (all.length ? all : n.split(' ')).join(''), all: tight(t.title + t.artist)}; };
   l.forEach((t, i) => {
     const x = of(t); if (t.local || !x.n) return;
     const h = heads.find(({x: y}) => (y.t.full === false) === (t.full === false) && (x.n === y.n || y.who.some(w => w.length > 2 && x.n.replace(w, '') === y.n) || x.who.some(w => w.length > 2 && y.n.replace(w, '') === x.n))
       && (y.who.some(w => w.length > 1 && x.all.includes(w)) || x.who.some(w => w.length > 1 && y.all.includes(w))) && (!t.dur || !y.t.dur || Math.max(t.dur, y.t.dur) < Math.min(t.dur, y.t.dur) * (y.t.yt && y.who.join() === x.who.join() ? 2.2 : 1.3)));      // a music video can be a lot longer than its song
-    if (h) kids.set(h.i, [...(kids.get(h.i) || []), i]); else heads.push({i, x});
+    if (h) { kids.set(h.i, [...(kids.get(h.i) || []), i]); return; }
+    const words = flat(t.title).split(' '), of1 = !t.yt && heads.find(({x: y}) => { const w = flat(y.t.title.replace(/[(\[].*$/, '')).split(' ').filter(Boolean), who = flat(y.t.artist).split(' ');
+      return w.length && y.n.length > 3 && x.all.includes(tight(w.join(' '))) && y.who.some(a => a.length > 1 && x.all.includes(a)) && !words.some(v => v.length > 1 && !w.includes(v) && !who.includes(v) && asked.has(v)); });
+    if (of1) kids.rem.set(of1.i, [...(kids.rem.get(of1.i) || []), i]); else heads.push({i, x});
   });
   return kids;
 }
@@ -2230,12 +2238,9 @@ $('fA').addEventListener('click', () => { const t = queue[idx]; if (t && t.artis
 $('fEq').addEventListener('click', () => { closeFull(); showView('eq'); });
 // The small EQ curve on the player (bands plus the bass and treble), and the EQ name on Home.
 function drawEqBits() {
-  const v = eqValues(), g = v.g.slice();
-  g[0] += v.bass * .8; g[1] += v.bass * .45; g[6] += v.treble * .45; g[7] += v.treble * .8;
-  const W = 200, H = 46, mid = H / 2, pts = [[0, g[0]], ...g.map((x, i) => [(i + .5) / 8 * W, x]), [W, g[7]]].map(([x, y]) => [x, mid - Math.max(-24, Math.min(24, y)) / 24 * (mid - 3)]);
-  const d = smooth(pts);
-  const c = S.eqOn || (S.bassOn && (S.bass || S.treble)) ? '#ff7f32' : '#8d837c';
-  $('fCurve').innerHTML = `<line x1="0" y1="${mid}" x2="${W}" y2="${mid}" stroke="rgba(255,255,255,.2)" vector-effect="non-scaling-stroke"/><path d="${d} L${W} ${mid} L0 ${mid}Z" fill="${c}" opacity=".25"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+  // the same bars as on the home page
+  const b = heroBars().map(h => h * .46), c = S.eqOn || S.bassOn && (S.bass || S.treble) ? '#ff7f32' : '#8d837c', w = 200 / b.length;
+  $('fCurve').innerHTML = b.map((h, i) => `<rect x="${(i * w + w * .2).toFixed(1)}" y="${(23 - h / 2).toFixed(1)}" width="${(w * .6).toFixed(1)}" height="${h.toFixed(1)}" rx="${(w * .3).toFixed(1)}" fill="${c}"/>`).join('');
   drawReach();
   drawHero();
 }
@@ -4842,7 +4847,7 @@ function drawHome() {
   const pls = [likedPl(), ...LIB.pls.filter(p => p.id !== 'liked'), LOCALPL].filter(p => p.songs.length);
   const fresh = !RECENT.length && !pls.length, x = [...document.querySelectorAll('#home .hsc')].map(e => e.scrollLeft);
   $('home').innerHTML = (fresh
-    ? `<div class="welcome"><h2>Your music, with your EQ${NATIVE ? ' on every song' : ''}</h2><p>${NATIVE || FULL ? `Search ${FULL ? 'YouTube or SoundCloud' : 'for a song'}, ${tap} it, and it plays with the sound you set. ${TAP} the heart to save it${KEEPS() ? ' to your ' + HERE : ''}.` : 'Search for a song and tap it. If SoundCloud has it, it plays with your EQ. If not, it plays from YouTube without it.'}</p><button class="btn press" data-go="search">Find a song</button>${FULL ? '<button class="btn ghost press" data-go="link">Import a playlist</button>' : ''}</div>`
+    ? `<div class="welcome"><h2>Your music, with your EQ${NATIVE ? ' on every song' : ''}</h2><p>${NATIVE || FULL ? `Search ${FULL ? 'YouTube or SoundCloud' : 'for a song'}, ${tap} it, and it plays with the sound you set. ${TAP} the heart to save it${KEEPS() ? ' to your ' + HERE : ''}.` : 'Search for a song and tap it. If SoundCloud has it, it plays with your EQ. If not, it plays from YouTube without it.'}</p><button class="btn press" data-go="search">Find a song</button>${FULL ? '<button class="btn ghost press" data-go="link">Import a playlist</button>' : ''}</div>` + heroHtml()
     : heroHtml()) + (addCard() || bakCard())
     + shelf('Recently played', RECENT.slice(0, 15).map((t, i) => songCard(t, i, 'ri')).join(''))
     + shelf('Your playlists', pls.slice(0, 15).map(p => `<button class="card press" data-pl="${esc(p.id)}">${cover(p)}<b class="cut">${esc(p.name)}</b><small>${plural(p.songs.length, 'song')}</small></button>`).join(''))
