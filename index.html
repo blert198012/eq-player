@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="d85570b35103">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 38 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="44fe6ff3d132">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 39 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -3739,12 +3739,19 @@ const WEB = {
 const libAt = {read: 0};
 // A list from storage: anything that isn't a list (broken or hand-edited) counts as empty, so the page still opens.
 function jsonArr(k) { const x = store.json(k, []); return Array.isArray(x) ? x : []; }
+// A backup can come from anyone. Pictures and sound only from where the app's own songs have them, so a made-up song can't call another place.
+const PICS = /^https:\/\/([\w-]+\.)*(sndcdn\.com|ytimg\.com|ggpht\.com|googleusercontent\.com|gstatic\.com|scdn\.co|spotifycdn\.com|mzstatic\.com)\//i, SOUND = /^https:\/\/([\w-]+\.)*(sndcdn\.com|soundcloud\.cloud|scdn\.co|itunes\.apple\.com|audius\.co|archive\.org)\//i;
+const okPic = u => typeof u === 'string' && PICS.test(u) ? u : '', strOr = (x, o) => typeof x === 'string' ? x.slice(0, 500) : o;
+const safeSong = s => ({...slim(s), key: s.key.slice(0, 200), title: s.title.slice(0, 500), artist: strOr(s.artist, ''), by: strOr(s.by), art: okPic(s.art), artBig: okPic(s.artBig), url: SOUND.test(s.url) ? s.url : undefined,
+  yt: /^[\w-]{11}$/.test(s.yt) ? s.yt : undefined, sc: Number.isInteger(+s.sc) && +s.sc > 0 ? s.sc : undefined, dur: +s.dur > 0 && +s.dur < 1e6 ? +s.dur : undefined});
+const goodMiss = l => l.filter(m => m && typeof m === 'object' && m.title).map(m => ({...m, title: String(m.title), artist: String(m.artist || '')}));
 function goodLib(x) {
   if (!Array.isArray(x?.pls)) return null;
   x.pls = x.pls.filter(p => p?.id && typeof p === 'object');
   for (const p of x.pls) {
     p.name = String(p.name || 'Playlist'); p.songs = (Array.isArray(p.songs) ? p.songs : []).filter(s => s?.key && typeof s.key === 'string');
     if (p.src) for (const k of ['seen', 'miss']) if (!Array.isArray(p.src[k])) p.src[k] = [];
+    if (p.src) p.src.miss = goodMiss(p.src.miss);
   }
   if (!x.pls.some(p => p.id === 'liked')) x.pls.unshift({id: 'liked', songs: []});
   x.pls.find(p => p.id === 'liked').name = 'Liked Songs';
@@ -4931,10 +4938,10 @@ function restoreFrom(txt) {
   for (const q of x.pls) {
     if (!q || typeof q.name !== 'string' || !Array.isArray(q.songs)) continue;
     const p = q.id === 'liked' ? likedPl() : LIB.pls.find(p => p.id !== 'liked' && p.name === q.name) || newPl(q.name.slice(0, 60)), have = new Set(p.songs.map(s => s.key));
-    for (const s of q.songs) if (s && typeof s.key === 'string' && typeof s.title === 'string' && !have.has(s.key)) { p.songs.push(slim(s)); n++; }
-    if (!p.src && q.src && typeof q.src.id === 'string' && Array.isArray(q.src.seen) && Array.isArray(q.src.miss)) { p.src = q.src; for (const k of ['art', 'by']) if (typeof q[k] === 'string') p[k] = q[k]; }
+    for (const s of q.songs) if (s && typeof s.key === 'string' && typeof s.title === 'string' && !have.has(s.key)) { p.songs.push(safeSong(s)); have.add(s.key); n++; }
+    if (!p.src && q.src && typeof q.src.id === 'string' && Array.isArray(q.src.seen) && Array.isArray(q.src.miss)) { p.src = {...q.src, miss: goodMiss(q.src.miss)}; if (okPic(q.art)) p.art = q.art; if (typeof q.by === 'string') p.by = q.by.slice(0, 200); }
   }
-  for (const a of Array.isArray(x.arts) ? x.arts : []) if (a && typeof a.id === 'string' && typeof a.name === 'string' && !follows(a.id)) LIB.arts.push({kind: 'artist', id: a.id, name: a.name, art: typeof a.art === 'string' ? a.art : ''});
+  for (const a of Array.isArray(x.arts) ? x.arts : []) if (a && typeof a.id === 'string' && typeof a.name === 'string' && !follows(a.id)) LIB.arts.push({kind: 'artist', id: a.id, name: a.name, art: okPic(a.art)});
   const okBands = a => Array.isArray(a) && a.length === 8 && a.every(v => typeof v === 'number' && Math.abs(v) <= 20);
   if (Array.isArray(x.eq?.slots) && x.eq.slots.length === 2 && x.eq.slots.every(okBands)) {
     S = {...S, ...x.eq, mode: isMode(x.eq.mode) ? x.eq.mode : S.mode, loud: +x.eq.loud || S.loud, slot: x.eq.slot ? 1 : 0, names: [0, 1].map(i => String(x.eq.names?.[i] || 'Custom').slice(0, 60)), bass: Math.min(1, Math.max(0, +x.eq.bass || 0)), treble: Math.min(1, Math.max(0, +x.eq.treble || 0)),
