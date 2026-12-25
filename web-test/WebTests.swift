@@ -85,7 +85,22 @@ final class WebTests: XCTestCase {
         follow(safari, "safari") { safari.activate() }
     }
     /// Safari's Share > Add to Home Screen, then the same from its icon.
-    func test3HomeScreen() {
+    func test3HomeScreen() { fromHome { icon in
+        self.follow(nil, "app") {
+            XCUIDevice.shared.press(.home); sleep(1)
+            XCTAssertTrue(self.find(icon), "the icon is gone"); icon.tap()
+        }
+    } }
+    /// YouTube's own player inside the Home Screen app, in turn with SoundCloud songs.
+    func test5YouTube() { fromHome { icon in
+        XCTAssertTrue(self.reach("START", 90), "the page isn't ready: " + self.step()); sleep(2)
+        for _ in 0..<5 { self.home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); if self.reach("RUNNING", 6) || self.step() != "START" { break } }
+        sleep(15); self.shot("yt-1")
+        XCTAssertTrue(self.reach("HOME", 200), "didn't come to HOME: " + self.step()); self.shot("yt-2"); XCUIDevice.shared.press(.home)
+        XCTAssertTrue(self.reach("BACK", 90), "didn't get through HOME: " + self.step()); XCTAssertTrue(self.find(icon), "the icon is gone"); icon.tap(); sleep(3); self.shot("yt-3")
+        XCTAssertTrue(self.reach("DONE", 120), "didn't finish: " + self.step()); self.shot("yt-4")
+    } }
+    private func fromHome(_ then: (XCUIElement) -> Void) {
         forget(); open("http://localhost:8099/")
         guard let menu = bar("Share") ?? bar("More") ?? bar("Page Menu") else { list("no menu"); return XCTFail("no menu in Safari's bar") }
         let direct = menu.label == "Share"; menu.tap()
@@ -107,10 +122,7 @@ final class WebTests: XCTestCase {
         let icon = home.icons["EQ Player"].firstMatch
         let there = find(icon)
         shot("add-icon"); XCTAssertTrue(there, "no icon"); forget(); icon.tap()          // Safari's page has left its own START
-        follow(nil, "app") {
-            XCUIDevice.shared.press(.home); sleep(1)
-            XCTAssertTrue(find(icon), "the icon is gone"); icon.tap()
-        }
+        then(icon)
     }
     /// Hides Safari's bar with its own menu, then uses the app's buttons, which sit where the bar was.
     func test4Bar() {

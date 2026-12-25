@@ -18,8 +18,28 @@
     for (let i = 0; i < 4 && !songs?.length; i++) try { songs = (await run(`return (await svc('search', {src: 'sc', q: 'phonk'})).filter(t => t.full && t.dur > 90 && t.dur < 220).map(tidy).slice(0, 4)`)); } catch (e) { say('search: ' + e.message); await wait(3000); }
     window.__s = songs; if (!ok(songs?.length === 4, 'songs: ' + (songs || []).map(t => t.title.slice(0, 20) + ' ' + t.dur).join(' | '))) return; step('START');
   })();
+  // YouTube's own player and SoundCloud songs in turn, as from the Home Screen (AUTO=yt).
+  const youTube = async () => {
+    const V = [{key: 'ydQw4w9WgXcQ', yt: 'dQw4w9WgXcQ', title: 'Never Gonna Give You Up', artist: 'Rick Astley', dur: 213}, {key: 'yYQHsXMglC9A', yt: 'YQHsXMglC9A', title: 'Hello', artist: 'Adele', dur: 367}];
+    window.__s = [V[0], songs[0], V[1], songs[1]]; for (const v of V) E(`noSound.set('${v.key}', Date.now())`);
+    const yts = () => E('mode + " state " + (ytReady ? yt.getPlayerState() : "not ready") + " at " + (ytReady && yt.getCurrentTime ? (yt.getCurrentTime() || 0).toFixed(1) : "-")');
+    E(`startQueue(__s, 0, {from: 'Test', name: 'Test'})`); setInterval(() => say('     ' + E('idx') + ' ' + yts() + ' host ' + E('HP.on && !HP.cur.paused')), 3000);
+    const plays = async (i, what) => {
+      const n = await until(`idx === ${i} && mode === "yt" && ytReady && yt.getPlayerState() === 1 && yt.getCurrentTime() > .3`, 25000); if (!ok(n >= 0, `${what}: YouTube plays after ${n} ms, ${yts()}`)) return;
+      const x = E('yt.getCurrentTime()'); await wait(5000); ok(E('yt.getCurrentTime()') - x > 3.5, `${what}: and goes on, ${(E('yt.getCurrentTime()') - x).toFixed(1)} s in 5 s`); ok(!E('HP.on && !HP.cur.paused'), `${what}: nothing else sounds`);
+    };
+    const sound = async (i, what) => { const n = await until(`idx === ${i} && mode === "host" && HP.w && !HP.cur.paused && HP.cur.currentTime > .1`, 30000); ok(n >= 0, `${what}: SoundCloud plays after ${n} ms`); await wait(2500); ok(E('!ytReady || yt.getPlayerState() !== 1'), `${what}: YouTube is quiet`); };
+    try {
+      await plays(0, 'first song'); E('P.next()'); await sound(1, 'next'); E('P.next()'); await plays(2, 'next again');
+      step('HOME'); await until('document.hidden', 60000); await wait(8000); say('     away from the app: ' + yts()); step('BACK'); await until('!document.hidden', 60000); await wait(3000); say('     back again: ' + yts());
+      if (E('ytReady && yt.getPlayerState() !== 1')) { E('P.play()'); await wait(3000); } ok(E('ytReady && yt.getPlayerState() === 1'), 'back in the app, it plays on: ' + yts());
+      E('yt.seekTo(yt.getDuration() - 4, true)'); await sound(3, 'the video ended');
+    } catch (e) { say('FAIL CRASH ' + e.message + ' ' + (e.stack || '').slice(0, 300)); }
+    step('DONE');
+  };
   b.onclick = async () => {
     if (b.textContent !== 'START') return; step('RUNNING');
+    if (window.__ytTest) return youTube();
     window.__say = say;           // how long the first few steps take
     E(`(() => { const on = {}, timed = (n, f) => (...a) => { const s = performance.now(), i = on[n] = (on[n] || 0) + 1, r = f(...a); r.then(() => { if (i < 4) __say('     ' + n + ' ' + i + ' took ' + (performance.now() - s).toFixed(0) + ' ms'); }, () => {}); return r; }; openSong = timed('openSong', openSong); finish = timed('finish', finish);
       const net = (n, f, name) => (...a) => { const s = performance.now(), r = f(...a), t = x => () => { if (mode !== 'host' || !HP.w) __say('     ' + n + ' ' + name(a) + x + (performance.now() - s).toFixed(0) + ' ms'); }; r.then(t(' took '), t(' failed after ')); return r; };

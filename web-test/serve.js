@@ -12,6 +12,6 @@ http.createServer((q, s) => {
   if (u.pathname === '/log') { let b = ''; q.on('data', x => b += x); q.on('end', () => { fs.appendFileSync(OUT + 'log.txt', b + '\n'); console.log(b); const m = b.match(/STEP (\w+)/); if (m) fs.writeFileSync(OUT + 'step', m[1]); s.end(); }); return; }
   if (!/^[\w.-]+$/.test(name) || !fs.existsSync(R + name)) { s.statusCode = 404; return s.end(); }
   let b = fs.readFileSync(R + name);
-  if (name === 'index.html' && (u.searchParams.has('auto') || process.env.AUTO)) b = String(b).replace('let IMP = store', 'window.__E = s => eval(s); let IMP = store').replace('</body>', '<script>' + fs.readFileSync(__dirname + '/auto.js') + '</script></body>');
+  if (name === 'index.html' && (u.searchParams.has('auto') || process.env.AUTO)) b = String(b).replace('let IMP = store', 'window.__E = s => eval(s); let IMP = store').replace('</body>', '<script>' + (process.env.AUTO === 'yt' ? 'window.__ytTest = 1;' : '') + fs.readFileSync(__dirname + '/auto.js') + '</script></body>');
   s.setHeader('Content-Type', TYPE[name.split('.').pop()] || 'application/octet-stream'); s.setHeader('Cache-Control', 'no-cache'); s.end(b);
 }).listen(+process.argv[2] || 8099, () => console.log('serving'));
