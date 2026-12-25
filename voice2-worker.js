@@ -133,12 +133,13 @@
     for (const j of jobs) { j.p = await j.p; j.g = d.createBindGroup({layout: j.p.getBindGroupLayout(0), entries: j.bufs.map((buffer, binding) => ({binding, resource: {buffer}}))}); }
     const bad = await d.popErrorScope(), full = await d.popErrorScope(); if (bad || full) throw new Error((bad || full).message.slice(0, 300));
     // In small portions, one after the other: the screen is drawn by the same chip.
-    net.run = async spec => {
+    net.run = async (spec, most = Infinity) => {        // most: milliseconds it may take
+      const t = performance.now();
       if (net.dead) throw new Error(net.dead); d.queue.writeBuffer(net.inp, 0, spec);
       for (let i = 0; i < jobs.length;) {
         const e = d.createCommandEncoder(), c = e.beginComputePass(); let sum = 0;
         while (i < jobs.length && (!sum || sum + jobs[i].work < 3e9)) { const j = jobs[i++]; sum += j.work; c.setPipeline(j.p); c.setBindGroup(0, j.g); c.dispatchWorkgroups(...j.n); }
-        c.end(); if (i === jobs.length) e.copyBufferToBuffer(net.out, 0, net.back, 0, T * BINS * 16); d.queue.submit([e.finish()]); if (i < jobs.length) await d.queue.onSubmittedWorkDone(); if (net.dead) throw new Error(net.dead);
+        c.end(); if (i === jobs.length) e.copyBufferToBuffer(net.out, 0, net.back, 0, T * BINS * 16); d.queue.submit([e.finish()]); if (i < jobs.length) await d.queue.onSubmittedWorkDone(); if (net.dead) throw new Error(net.dead); if (performance.now() - t > most) throw new Error('too slow');
       }
       await net.back.mapAsync(GPUMapMode.READ); const o = new Float32Array(net.back.getMappedRange()).slice(); net.back.unmap(); if (net.dead) throw new Error(net.dead); return o;
     };
@@ -150,7 +151,7 @@
   async function check(net) {
     const x = new Float32Array(T * BINS * 4), k = new Uint16Array(Uint8Array.from(atob(KNOWN), c => c.charCodeAt(0)).buffer); let d = 0, e = 0;
     for (let i = 0; i < x.length; i++) x[i] = Math.sin(i * .37 + i % 97 * .9) * 25 * Math.exp(-(i >> 2 & 2047) / 160) * (1 + Math.sin((i >> 13) * .21));
-    await net.run(x); const t = performance.now(), o = await net.run(x), ms = performance.now() - t;      // the first one is slower
+    await net.run(x, 9000); const t = performance.now(), o = await net.run(x, 9000), ms = performance.now() - t;      // the first one is slower
     for (let i = 0; i < k.length; i++) { const v = wide(k[i]); d += (o[i * 4088] - v) ** 2; e += v * v; }
     if (!(d < e * .001)) throw new Error('counts wrong: ' + (10 * Math.log10(d / e)).toFixed(1) + ' dB'); if (ms > (T - 2 * EDGE) * HOP / 44.1 * .7) throw new Error('too slow: ' + Math.round(ms) + ' ms'); return ms;
   }
