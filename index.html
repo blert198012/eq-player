@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="84c64cebb968">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 45 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="e920a9f86509">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 46 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -64,7 +64,8 @@ body.scr .statusbar{opacity:1}
 .hname{display:block;font-size:clamp(28px,9vw,38px);font-weight:800;letter-spacing:-.03em;line-height:1.08;margin-top:2px;overflow-wrap:anywhere}
 .hbars{display:flex;align-items:center;justify-content:space-between;height:104px;margin-top:12px}
 .hbars i{flex:none;width:2.4%;height:var(--h,30%);border-radius:9px;background:var(--on);transition:height .35s cubic-bezier(.32,.72,0,1)}
-body.hasnow:not(.paused):not(.loading) .hbars i{animation:hb var(--t) ease-in-out var(--w) infinite alternate}
+/* All bars move on the same beat, 8 times a second. Gliding, or each at its own moment, keeps a phone drawing all the time and makes it warm. */
+body.hasnow:not(.paused):not(.loading) .hbars i{animation:hb var(--t) var(--n) var(--w) infinite alternate}
 @media (max-height:700px){.hbars{height:72px}.htop{padding-top:14px}}
 @keyframes hb{0%{transform:scaleY(1)}100%{transform:scaleY(.62)}}
 .hmodes{display:flex;gap:6px;padding:14px 12px 14px}
@@ -161,11 +162,12 @@ body.hasnow:not(.paused):not(.loading) .hbars i{animation:hb var(--t) ease-in-ou
 .row.on .cv{position:relative}
 .bars{display:none}
 .row.on .bars{z-index:1;display:flex;position:absolute;inset:0;align-items:center;justify-content:center;gap:3px;background:rgba(0,0,0,.6)}
-.bars i{width:3px;height:16px;background:var(--or);border-radius:1px;animation:eqb .8s ease-in-out infinite alternate;transform-origin:center}
-.bars i:nth-child(2){animation-delay:-.35s}.bars i:nth-child(3){animation-delay:-.6s}
+.bars i{width:3px;height:16px;background:var(--or);border-radius:1px;animation:eqb .75s steps(6,end) infinite alternate;transform-origin:center}
+.bars i:nth-child(2){animation-delay:-.375s}.bars i:nth-child(3){animation-delay:-.625s}
 @keyframes eqb{from{transform:scaleY(.25)}}
 /* the bars are only there while the song is heard: not when it's paused, and faint while it loads */
 body.paused .row.on .bars{display:none}
+body.away .hbars i,body.away .row.on .bars i{animation-play-state:paused}      /* nobody sees them while the page is in the background */
 body.loading .row.on .bars{display:flex}
 body.loading .bars i{animation:none;opacity:.45}         /* still, on purpose: an animation here makes the song start later */
 .wNow{font-style:normal}.wNow::before{content:"Now playing"}
@@ -344,6 +346,7 @@ body.loading .pp.big::after{inset:-6px;border-top-color:var(--or)}
 .fart.cov .cv{position:absolute;z-index:1}
 .fart.cov .yt{position:absolute;width:min(100cqw,100cqh);height:min(100cqw,100cqh);max-height:none;aspect-ratio:auto;border-radius:20px}
 .fart.cov.thru .cv{pointer-events:none}
+.fart.cov:not(.thru) .yt{width:200px;height:200px}      /* only the cover shows: a small video is less work for the phone. YouTube wants at least this size */
 .fart .cv{width:min(100cqw,100cqh);height:min(100cqw,100cqh);border-radius:20px;box-shadow:0 14px 44px rgba(0,0,0,.45)}
 .yt{width:100%;aspect-ratio:16/9;max-height:100%;border-radius:8px;overflow:hidden;background:#000;touch-action:auto}
 .yt iframe,#ytBox{width:100%;height:100%;display:block;border:0}
@@ -1018,19 +1021,10 @@ body.kb .dock{visibility:visible}
   </div>
 </div>
 <div class="scrim" id="ytHelp" hidden>
-  <div class="sheet" role="dialog" aria-label="Your EQ on every song">
-    <h3>Your EQ on every song <button class="ib" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></h3>
+  <div class="sheet" role="dialog" aria-label="EQ on YouTube songs">
+    <h3>EQ on YouTube songs <button class="ib" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></h3>
     <div class="pad">
-    <p>One free App Store app for Safari does it. No computer, no extra login, nothing to renew. YouTube songs then have your EQ, bass and sound mode too, and play on when the phone is locked. It takes about 3 minutes, once.</p>
-    <div class="homebox" id="yhHome" hidden>
-      <b>First: move to Safari</b>
-      <p>You opened EQ Player from the Home Screen. Safari’s add-ons only work in Safari itself, and your playlists don’t come along by themselves.</p>
-      <ol class="steps">
-        <li><button class="link" data-do="yhcopy">Save a backup</button> of your playlists to Files.</li>
-        <li>Open <b>Safari</b> and go to <button class="link sel" data-do="yhlink">eq-player.vercel.app</button>.</li>
-        <li>There, open <b>Settings → Restore a backup</b>, then <b>EQ on YouTube songs</b> for the steps below.</li>
-      </ol>
-    </div>
+    <p>One free App Store app for Safari does it. No computer, no extra login, nothing to renew. YouTube songs then have your EQ, bass and sound mode too, and play on when the phone is locked. It takes about 3 minutes, once. Safari’s bar stays, and it works only in Safari, not in the app on the Home Screen.</p>
     <ol class="steps big" id="yhSteps">
       <li><b>Install Userscripts.</b> It’s free, and its code is public. <a class="btn sm press" href="https://apps.apple.com/app/id1463298887" target="_blank" rel="noopener">Open the App Store</a></li>
       <li><b>Allow it in Safari.</b> In the iPhone’s Settings: <b>Apps → Safari → Extensions → Userscripts</b>. Turn on <b>Allow Extension</b> and set <b>All Websites</b> to <b>Allow</b>.</li>
@@ -1040,7 +1034,6 @@ body.kb .dock{visibility:visible}
     <button class="btn big press" id="yhCheck" style="width:100%">Check if it works</button>
     <p id="yhSay" role="status" hidden></p>
     <button class="btn big ghost press" id="yhBar" data-bar style="width:100%;margin-top:10px" hidden>Hide Safari’s bar</button>
-    <p class="fine">Want an icon? In Safari tap <b>Share → Add to Home Screen</b> and turn <b>Open as Web App</b> off, or the EQ can’t reach YouTube songs.</p>
     </div>
   </div>
 </div>
@@ -1937,7 +1930,7 @@ function ytEqMsg() {
     setEqNote('This song is playing in YouTube’s own player because its audio couldn’t be fetched, so the EQ can’t reach it. The next song uses your EQ again.');
     return;
   }
-  const ver = FULL && !ytEq ? (PC ? '<button class="btn sm press" data-addon>Get the EQ here too</button>' : `<button class="btn ghost sm press" data-ver>Versions with EQ</button>${IOS ? '<button class="btn sm press" data-addon>EQ on every song</button>' : ''}`) : '', say = (ytSlow && st !== 1 ? `${TAP} the ${it} to start the song.` : st === 1 && ytMute ? `${TAP} the ${it} to turn the sound on.` : {
+  const ver = FULL && !ytEq && !homeApp() ? (PC ? '<button class="btn sm press" data-addon>Get the EQ here too</button>' : `<button class="btn ghost sm press" data-ver>Versions with EQ</button>`) : '', say = (ytSlow && st !== 1 ? `${TAP} the ${it} to start the song.` : st === 1 && ytMute ? `${TAP} the ${it} to turn the sound on.` : {
     on: 'Your EQ is on.',
     here: 'Connecting the EQ…',
     needtap: `${TAP} the ${it} once to switch the EQ on.`,
@@ -1945,7 +1938,7 @@ function ytEqMsg() {
     waiting: 'Connecting the EQ…'
   }[ytEq] || (FULL ? 'This plays from YouTube, without your EQ.' : 'In Safari, YouTube songs play without your EQ and stop when you leave. The iPhone app fixes both.'));
   note(ver ? `${say}<span class="nb">${ver}${vid.replace('"link"', '"btn ghost sm press"')}</span>` : say + ' ' + vid);
-  setEqNote(ytEq === 'on' ? '' : FULL ? 'This song plays in YouTube’s own player, which the EQ can’t reach' + (PC ? ' without the free add-on. <button class="link" data-addon>Get the add-on</button>' : '. <button class="link" data-ver>Choose a version with EQ</button>' + (IOS ? ' or <button class="link" data-addon>get it on every song</button>' : '')) : 'In Safari, YouTube songs play in YouTube’s own player, which the EQ can’t reach. The installed iPhone app plays them with your EQ. <button class="link" data-dl>Other ways</button>');
+  setEqNote(ytEq === 'on' ? '' : FULL ? (PC ? 'This song plays in YouTube’s own player, which the EQ can’t reach without the free add-on. <button class="link" data-addon>Get the add-on</button>' : (homeApp() ? 'The EQ can’t reach this song here.' : 'This song plays in YouTube’s own player, which the EQ can’t reach.') + ' <button class="link" data-ver>Versions with EQ</button>') : 'In Safari, YouTube songs play in YouTube’s own player, which the EQ can’t reach. The installed iPhone app plays them with your EQ. <button class="link" data-dl>Other ways</button>');
 }
 addEventListener('message', e => {
   if (NATIVE || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
@@ -2291,7 +2284,8 @@ function restoreLast() {
   const n = queue[idx]; $('npA').textContent = 'Last played · ' + (n.artist || srcName(n));       // nothing is heard yet
 }
 const goingAway = () => { if (!restored) saveLast(); saveSpot(); store.flush(); };
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') goingAway(); });
+// The bars that dance while a song plays stop while nobody can see them (the page is in the background or locked).
+document.addEventListener('visibilitychange', () => { document.body.classList.toggle('away', document.visibilityState === 'hidden'); if (document.visibilityState === 'hidden') goingAway(); });
 addEventListener('pagehide', goingAway);
 
 /* ---------- now playing screen ---------- */
@@ -4560,7 +4554,7 @@ function heroBars(k = 1) {          // k: how much the shape stands out
   });
 }
 function heroHtml() {
-  return `<section class="hero"><button class="htop press" data-hero aria-label="Your sound. Open the equalizer"><span class="htx"><small>Your sound</small><b class="hname"></b></span><span class="hbars" aria-hidden="true">${Array.from({length: HBARS}, (_, i) => `<i style="--w:${-(i * 37 % 100) / 50}s;--t:${.75 + i * 53 % 50 / 100}s"></i>`).join('')}</span></button>
+  return `<section class="hero"><button class="htop press" data-hero aria-label="Your sound. Open the equalizer"><span class="htx"><small>Your sound</small><b class="hname"></b></span><span class="hbars" aria-hidden="true">${Array.from({length: HBARS}, (_, i) => `<i style="--w:${-(i * 37 % 17) / 8}s;--t:${(6 + i * 53 % 5) / 8}s;--n:steps(${6 + i * 53 % 5},end)"></i>`).join('')}</span></button>
     <div class="hmodes" role="radiogroup" aria-label="Sound mode">${Object.entries(MODES).map(([k, m]) => `<button class="press" role="radio" data-hm="${k}">${ic(m.icon)}<b>${m.name}</b></button>`).join('')}</div></section>`;
 }
 function drawHero() {
@@ -5102,7 +5096,7 @@ async function drawSettings() {
   const act = (a, i, l, s = '') => `<button class="act" data-do="${a}">${ic(i)}<span>${l}${s ? `<small>${s}</small>` : ''}</span></button>`;
   const grp = (name, l) => { const x = l.filter(Boolean).join(''); return x ? `<div class="sgrp">${name}</div>${x}` : ''; };
   $('setBody').innerHTML = act('eq', 'sliders-vertical', 'Equalizer', 'One setting for every song')
-    + grp('Playing', [FULL && !NATIVE && act('addon', 'audio-lines', 'EQ on YouTube songs', YTX ? 'On. Every song has your EQ' : PC ? 'Free add-on for this browser, 2 minutes' : 'Free, about 3 minutes, no computer'), FULL && tog('radio', 'radio', 'Play similar songs', 'After a song you pick from search'), FULL && !NATIVE && aheadTog()])
+    + grp('Playing', [FULL && !NATIVE && !homeApp() && act('addon', 'audio-lines', 'EQ on YouTube songs', YTX ? 'On. Every song has your EQ' : PC ? 'Free add-on for this browser, 2 minutes' : 'Free, about 3 minutes. Safari’s bar stays'), FULL && tog('radio', 'radio', 'Play similar songs', 'After a song you pick from search'), FULL && !NATIVE && aheadTog()])
     + grp('Storage', [KEEPS() && tog('keep', 'circle-arrow-down', 'Keep songs on this ' + HERE, 'Liked songs and playlists play offline'), NATIVE && act('clear', 'hard-drive', 'Clear temporary songs', '<span id="stTx">Checking storage…</span>')])
     + grp('Your library', [act('copy', 'download', 'Back up', BAK.at ? `Last one: ${new Date(BAK.at).toLocaleDateString(undefined, {day: 'numeric', month: 'long'})}, ${plural(BAK.n || 0, 'song')}` : 'Saves your playlists and EQ as a file'), act('restore', 'clipboard-paste', 'Restore a backup', 'Also moves everything to a new phone or laptop'),
       NATIVE || FULL ? '' : act('dl', 'download', 'EQ for songs only YouTube has', 'Needs a free app')])
@@ -5129,13 +5123,13 @@ function openAddon() {
   $('addDo').hidden = YTX; $('addTx').textContent = YTX ? 'It’s on. Songs that only YouTube has play with your EQ, bass and sound mode too.' : 'A few big songs are only on YouTube. This small free add-on lets your EQ, bass and sound mode work on those too. It takes about 2 minutes, once.';
   $('addCopy').textContent = /Edg\//.test(navigator.userAgent) ? 'edge://extensions' : 'chrome://extensions'; open('addSheet');
 }
-document.addEventListener('click', e => { if (e.target.closest('[data-addon]')) openAddon(); if (e.target.closest('[data-noeqc]')) { store.set('eqp-eqcard', '1'); drawHome(); }
-  if (e.target.closest('[data-bar]')) { close('ytHelp'); open('barSheet'); } if (e.target.closest('[data-nobar]') || e.target.closest('#barSheet .big[data-close]')) { store.set('eqp-barcard', '1'); drawHome(); } });
+document.addEventListener('click', e => { if (e.target.closest('[data-addon]')) openAddon();
+  if (e.target.closest('[data-bar]')) { close('ytHelp'); open('barSheet'); } });
 /* -- the iPhone's steps: they end with a real try -- */
 const yhSay = (t, good) => { $('yhSay').hidden = !t; $('yhSay').textContent = t || ''; $('yhSay').classList.toggle('good', !!good); };
 function drawYh() {
-  $('yhHome').hidden = !homeApp(); $('yhSteps').hidden = $('yhCheck').hidden = homeApp(); $('yhBar').hidden = !YTS || homeApp();
-  $('yhCheck').textContent = YTS ? 'Check again' : 'Check if it works'; yhSay(YTS && !homeApp() ? 'It’s on. Every song has your EQ.' : '', true);
+  $('yhBar').hidden = !YTS;
+  $('yhCheck').textContent = YTS ? 'Check again' : 'Check if it works'; yhSay(YTS ? 'It’s on. Every song has your EQ.' : '', true);
 }
 async function yhTry(quiet) {
   if (yhTry.on) return; yhTry.on = true; $('yhCheck').disabled = true; if (!quiet) yhSay('Checking…');
@@ -5193,19 +5187,16 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; d
 addEventListener('appinstalled', () => { instEv = null; drawInst(); if (view === 'home') drawHome(); toast('Installed. You can open EQ Player like any other app now'); });
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 const MACSAF = PC && /Macintosh.*Version\/\d+.*Safari/.test(navigator.userAgent) && !IOS;
-// On an iPhone: how to get the EQ on YouTube songs too.
-const barCard = () => !IOS || NATIVE || !YTS || homeApp() || store.get('eqp-barcard') === '1' ? '' : `<div class="addcard"><span class="tx"><b>Hide Safari’s bar</b><small>2 taps, then this looks like a normal app.</small></span><button class="btn sm press" data-bar>Show me</button><button class="ib press" data-nobar aria-label="Hide this">${ic('x')}</button></div>`;
-const eqCard = () => barCard() || (!IOS || !FULL || NATIVE || YTS || store.get('eqp-eqcard') === '1' ? '' : `<div class="addcard"><span class="tx"><b>Your EQ on every song</b><small>YouTube songs too, also with the phone locked. Free, 3 minutes, no computer.</small></span><button class="btn sm press" data-addon>Set up</button><button class="ib press" data-noeqc aria-label="Hide this">${ic('x')}</button></div>`);
 function addCard() {
   if (NATIVE || !FULL || navigator.standalone || matchMedia('(display-mode: standalone)').matches || !(IOS || instEv || MACSAF) || store.get('eqp-add') === '1') return '';
-  return `<div class="addcard"><span class="tx"><b>${PC ? 'Get it as a desktop app' : 'Get the app'}</b><small>${instEv ? PC ? 'Free. It gets its own window and icon, like Spotify.' : 'Free, and it opens like any other app.' : MACSAF ? 'In Safari’s menu at the top: <b>File</b>, then <b>Add to Dock</b>. It gets its own window and icon.' : 'In Safari tap <b>•••</b> or <b>Share</b>, then <b>Add to Home Screen</b>.' + (YTS ? ' Turn <b>Open as Web App</b> off, or YouTube songs lose the EQ.' : '')}</small></span>${instEv ? '<button class="btn sm press" data-inst>Install</button>' : ''}<button class="ib press" data-noadd aria-label="Hide this">${ic('x')}</button></div>`;
+  return `<div class="addcard"><span class="tx"><b>${PC ? 'Get it as a desktop app' : 'Get the app'}</b><small>${instEv ? PC ? 'Free. It gets its own window and icon, like Spotify.' : 'Free, and it opens like any other app.' : MACSAF ? 'In Safari’s menu at the top: <b>File</b>, then <b>Add to Dock</b>. It gets its own window and icon.' : 'In Safari tap <b>•••</b> or <b>Share</b>, then <b>Add to Home Screen</b>. Turn <b>Open as Web App</b> on, so it opens like an app, with no bar.' + (songCount() ? ' Your playlists stay behind in Safari, so <button class="link" data-bak>save a backup</button> first and restore it in the app’s Settings.' : '')}</small></span>${instEv ? '<button class="btn sm press" data-inst>Install</button>' : ''}<button class="ib press" data-noadd aria-label="Hide this">${ic('x')}</button></div>`;
 }
 function drawHome() {
   const pls = [likedPl(), ...LIB.pls.filter(p => p.id !== 'liked'), LOCALPL].filter(p => p.songs.length);
   const fresh = !RECENT.length && !pls.length, x = [...document.querySelectorAll('#home .hsc')].map(e => e.scrollLeft);
   $('home').innerHTML = (fresh
     ? `<div class="welcome"><h2>Your music, with your EQ${NATIVE ? ' on every song' : ''}</h2><p>${NATIVE || FULL ? `Search ${FULL ? 'YouTube or SoundCloud' : 'for a song'}, ${tap} it, and it plays with the sound you set. ${TAP} the heart to save it${KEEPS() ? ' to your ' + HERE : ''}.` : 'Search for a song and tap it. If SoundCloud has it, it plays with your EQ. If not, it plays from YouTube without it.'}</p><button class="btn press" data-go="search">Find a song</button>${FULL ? '<button class="btn ghost press" data-go="link">Import a playlist</button>' : ''}</div>` + heroHtml()
-    : heroHtml()) + (eqCard() || addCard() || bakCard())
+    : heroHtml()) + (addCard() || bakCard())
     + shelf('Recently played', RECENT.slice(0, 15).map((t, i) => songCard(t, i, 'ri')).join(''))
     + shelf('Your playlists', pls.slice(0, 15).map(p => `<button class="card press" data-pl="${esc(p.id)}">${cover(p)}<b class="cut">${esc(p.name)}</b><small>${plural(p.songs.length, 'song')}</small></button>`).join(''))
     + `<div id="simBox">${simHtml()}</div>`
