@@ -487,7 +487,7 @@ var EQR = (function () {
   /* ----------------------------- SoundCloud ---------------------------- */
   var SC = 'https://api-v2.soundcloud.com';
   var SC_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15';
-  var scId = null, scIdP = null, scAt = 0;
+  var scId = null, scIdP = null, scAt = 0, scLast = null;                 // scLast: the last one that was found. SoundCloud's page comes empty at times, and it still works then
 
   var scNo = null;         // SoundCloud's page came without one: not everybody's next question needs to read it all again
   function scClientId(refresh) {
@@ -503,7 +503,7 @@ var EQR = (function () {
         if (page.length > 1000) read++;
         // The page itself says it; only if it doesn't, look through its scripts (several MB).
         var c = page.match(/"hydratable":"apiClient","data":\{[^}]*"id":"([0-9a-zA-Z]{32})"/);
-        if (c) { scAt = Date.now(); return scId = c[1]; }
+        if (c) { scAt = Date.now(); return scId = scLast = c[1]; }
         var srcs = [], re = /<script[^>]+src="([^"]+)"/g, m;
         while ((m = re.exec(page))) if (/sndcdn\.com/.test(m[1])) srcs.push(m[1]);
         srcs.reverse();
@@ -511,11 +511,12 @@ var EQR = (function () {
           try {
             var js = await getText(srcs[i], {'User-Agent': SC_UA}, 15); tried++;
             c = js.match(/client_id\s*:\s*"([0-9a-zA-Z]{32})"/) || js.match(/client_id=([0-9a-zA-Z]{32})/);
-            if (c) { scAt = Date.now(); return scId = c[1]; }
+            if (c) { scAt = Date.now(); return scId = scLast = c[1]; }
           } catch (e) {}
         }
         why.push(page.length + ' characters, ' + tried + ' of ' + srcs.length + ' scripts, "' + ((page.match(/<title>([^<]*)/) || [])[1] || page.slice(0, 60)) + '"');
       }
+      if (scLast) { scAt = Date.now(); return scId = scLast; }
       var e = new Error('SoundCloud client id not found (' + why.join('; ') + ')'); if (read) scNo = {at: Date.now(), e: e};
       throw e;
     })();
