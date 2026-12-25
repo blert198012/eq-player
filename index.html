@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="fdeedc77441f">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 23 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="7e85aed42c72">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 24 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -2394,7 +2394,7 @@ const hpP = {
     if (HP.lost) return hpStart(queue[idx], (setLoading(true), HP.at));
     if (HP.bad) return playIdx(idx, HP.at);
     if (HP.live) ensureCtx();
-    if ((HP.cur.ended || HP.over) && HP.w && HP.over === HP.w) { HP.on = true; return HP.w.from > 0 ? hpP.seek(0) : hpUse(HP.w, 0); }      // it was over: from the front
+    if (HP.w && HP.over === HP.w && !HP.wait) { HP.on = true; return HP.w.from > 0 ? hpP.seek(0) : hpUse(HP.w, 0); }      // it was over: from the front
     if (HP.w && !HP.wait) hpPlay(); else { HP.on = true; setLoading(true); if (HP.meta) hpPlay(); }
     if (HP.late === HP.job) hpSettle();
   },
@@ -2405,7 +2405,7 @@ const hpP = {
     if (!HP.wait && inIt()) { HP.over = HP.hush = null; HP.cur.currentTime = t - w.at; hpPos(); return; }
     if (!HP.s) return;
     const job = ++HP.job, gone = () => job !== HP.job, song = queue[idx]; clearTimeout(HP.t);
-    HP.cur.pause(); HP.wait = true; HP.live = false; HP.meta = null; setLoading(HP.on);
+    HP.cur.pause(); HP.wait = true; HP.live = false; HP.meta = HP.over = null; setLoading(HP.on);
     hpGo(gone).catch(e => { if (!gone()) hpFailed(song, e, t); });
   }
 };
@@ -2413,6 +2413,7 @@ const hpP = {
 async function hpSettle() {
   const job = ++HP.job, gone = () => job !== HP.job, s = HP.s, t = queue[idx]; clearTimeout(HP.t);
   if (mode !== 'host' || !s) return;
+  HP.run = job;
   try {
     await HP.quick; if (gone()) return;
     const [a, b] = winOf(s, pieceAt(s, hpTime())), w = HP.w;
@@ -2428,7 +2429,7 @@ async function hpSettle() {
   } catch (e) {
     if (gone()) return; if (HP.wait || !HP.w) return hpFailed(t, e, HP.at);
     HP.late = job; if (HP.on) HP.t = setTimeout(hpSettle, 4000);        // the first part plays, the rest didn't come: ask again
-  }
+  } finally { if (HP.run === job) HP.run = 0; }
 }
 // Starts b silently and brings it in step with a, which goes on playing. shift: b's time when a is at 0. A jump takes a
 // moment, always about the same on one phone: b jumps that far ahead, and LEAD keeps what was right the last time.
@@ -2464,7 +2465,7 @@ async function inStep(a, b, shift, stop, rounds = 6, near = .015) {
 }
 // Changes from what's playing to w without a gap.
 let swaps = Promise.resolve();                              // one change at a time: the quick one (eqfast.js) and the whole song never run together
-const hpSwap = (w, gone) => swaps = swaps.catch(() => {}).then(() => gone() ? drop(w) : hpSwapNow(w, gone));
+const hpSwap = (w, gone) => swaps = swaps.catch(() => {}).then(() => gone() ? drop(w) : (HP.swap = true, hpSwapNow(w, gone))).finally(() => { HP.swap = false; hpGoOn(); });
 async function hpSwapNow(w, gone) {
   const a = HP.cur, b = a === raw ? raw2 : raw;
   if (HP.wait || !HP.on || a.paused || a.ended || HP.over === HP.w || document.hidden) return hpUse(w, hpTime());
@@ -2475,7 +2476,7 @@ async function hpSwapNow(w, gone) {
   if (stop() || !b.readyState) return gone() ? drop(w) : hpUse(w, hpTime());
   const good = await inStep(a, b, HP.base - w.at, stop);
   if (gone()) { b.pause(); b.muted = false; return drop(w); }
-  if (HP.cur !== a || a.paused || b.paused || !good) { const t = hpTime(); b.pause(); return hpUse(w, t); }
+  if (HP.cur !== a || a.paused || b.paused || HP.wait || !good) { const t = hpTime(); b.pause(); return hpUse(w, t); }
   const old = HP.w; HP.cur = b; HP.base = w.at; HP.w = w; HP.live = false; b.muted = false; a.pause(); drop(old); hpPos();
 }
 // The rest of a long mix, or the next song. On a locked phone there's no time for that at the end of this one.
@@ -2503,11 +2504,10 @@ const hpNext = () => PP.repeat === 'one' ? [] : [...queue.slice(idx + 1), ...(PP
 function hpEnded() {
   const s = HP.s, w = HP.w; if (!s || !w || HP.over === w) return;
   HP.over = w; clearTimeout(HP.end); HP.hush = HP.cur === fx ? null : HP.cur;      // plays its silence until the next one is heard
-  if (w.part || s.parts && w.to < s.n) {                   // the end of this part, not of the song
-    const at = w.at + w.len, r = READY;
-    if (r?.s === s && r.w.from === w.to && !w.part && r.w.sig === eqSig()) { READY = null; hpUse(r.w, at); HP.t = setTimeout(hpSettle, 400); return; }
-    HP.at = at; HP.wait = true; setLoading(true);
-    if (w.part || w.to - w.from > QUICK || HP.late === HP.job) hpSettle();                 // after the first few pieces the rest is on its way already
+  if (w.part && HP.cur !== fx || s.parts && w.to < s.n) {                   // the end of this part, not of the song
+    HP.at = HP.cur === fx ? s.starts[w.to] : w.at + w.len; HP.wait = true;
+    hpGoOn(); if (!HP.wait) return;
+    setLoading(true); if (HP.run !== HP.job && (w.part || w.to - w.from > QUICK || HP.late === HP.job)) hpSettle();                 // after the first few pieces the rest is on its way already
     return;
   }
   // Locked, only songs that are ready can follow. YouTube's own player wouldn't start there.
@@ -2515,8 +2515,30 @@ function hpEnded() {
   if (nextIdx(false) < 0 && !radioWeb()) { HP.on = false; HP.cur.pause(); hpPos(); }
   advance();
 }
+// While the sound is changed again and again, the whole song never gets finished, and the first pieces run out. So shortly
+// before that the next few are made ready. The sound they were made with doesn't matter much: hpEq takes over from there.
+const runsOut = () => mode === 'host' && HP.w && HP.s?.parts && HP.w.to < HP.s.n && (!HP.w.part || HP.cur === fx);
+const hpFollow = () => READY?.s === HP.s && READY.w.from === HP.w.to ? READY.w : null;
+function hpBridge() {
+  if (HP.bridge || !runsOut() || hpFollow()?.sig === eqSig()) return;
+  const s = HP.s, w = HP.w, no = () => HP.w !== w || !runsOut();
+  HP.bridge = finish(s, w.to, Math.min(s.n, w.to + QUICK), no).then(n => {
+    if (no()) return drop(n);
+    const old = READY?.w; READY = {key: '', s, w: n}; if (old) drop(old);
+    hpGoOn();
+  }).catch(() => no() ? 0 : new Promise(r => setTimeout(r, 2000))).finally(() => { HP.bridge = null; });
+}
+// A part is over: on with what follows it.
+function hpGoOn() {
+  if (!HP.w || !HP.wait || HP.over !== HP.w || HP.swap) return;
+  const w = runsOut() && hpFollow(); if (!w) return hpBridge();
+  READY = null; hpUse(w, HP.at);
+  clearTimeout(HP.t); HP.t = setTimeout(() => { if (HP.run !== HP.job) hpSettle(); }, 400);
+  if (w.sig !== eqSig()) hpEq();
+}
 // Is the sound over? Only silence comes after that.
 function hpEdge() {
+  if (runsOut() && !HP.wait && HP.s.starts[HP.w.to] - hpTime() < 8) hpBridge();
   const w = HP.w, a = HP.cur; if (mode !== 'host' || !w || HP.wait || a === fx || a.paused || HP.over === w) return;
   clearTimeout(HP.end); const left = w.len - a.currentTime;
   if (left <= .02) hpEnded(); else if (left < 2) HP.end = setTimeout(hpEdge, left * 1000);
@@ -2538,9 +2560,9 @@ function hpEq() {
     for (let i = 0; i < 4; i++) { fx.src = HP.fx; if (await new Promise(r => { fx.addEventListener('loadedmetadata', () => r(1), {once: true}); fx.addEventListener('error', () => r(0), {once: true}); setTimeout(r, 1500); })) break; }
     if (HP.go !== my || HP.w !== w || !HP.live) return;
     const a = HP.cur, stop = () => HP.go !== my || HP.w !== w || !HP.live || !HP.on || HP.cur !== a || HP.over === w; if (a === fx) return;
-    live.mute.gain.value = 0; const good = await inStep(a, fx, 0, stop, 3, .04);          // soon matters more here
+    live.mute.gain.value = 0; const good = await inStep(a, fx, w.at - s.starts[w.from], stop, 3, .04);          // soon matters more here
     if (stop() || !good) { fx.pause(); if (HP.go === my) HP.live = false; if (!good) hpQuick(); return; }
-    HP.cur = fx; if (fx.muted) fx.muted = false; live.mute.gain.value = 1; a.pause();
+    HP.cur = fx; HP.base = s.starts[w.from]; if (fx.muted) fx.muted = false; live.mute.gain.value = 1; a.pause();
   })().catch(() => { if (HP.go === my && HP.cur !== fx) HP.live = false; hpQuick(); });
 }
 
