@@ -87,7 +87,7 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void) {
-        guard message.frameInfo.isMainFrame, let b = message.body as? [String: Any], let cmd = b["cmd"] as? String else {
+        guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == baseURL.host, let b = message.body as? [String: Any], let cmd = b["cmd"] as? String else {
             replyHandler(nil, "bad message"); return
         }
         let p = Player.shared
@@ -189,6 +189,11 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
         guard let url = action.request.url, let scheme = url.scheme?.lowercased() else { decisionHandler(.allow); return }
         let isMain = action.targetFrame?.isMainFrame ?? true
         let web = ["http", "https", "about", "blob", "data"].contains(scheme)
+        // Only the app's own page may be here, because it can talk to the player: everything else opens in Safari or not at all.
+        if isMain && web && action.navigationType != .linkActivated && scheme != "about" && url.host != baseURL.host {
+            decisionHandler(.cancel)
+            return
+        }
         if !web || (isMain && action.navigationType == .linkActivated) {
             UIApplication.shared.open(url)          // other apps (a-Shell, Shortcuts) and outside links
             decisionHandler(.cancel)

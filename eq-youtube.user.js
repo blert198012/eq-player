@@ -18,7 +18,7 @@
 // This file is made from the app's own sound code (v3/audio.js), so both sound the same.
 (() => {
   'use strict';
-  const HOSTS = /^https:\/\/eq-player\.vercel\.app$/;                    // only the app itself, no shared or local address
+  const APP = 'https://eq-player.vercel.app';                // the only page this listens and talks to (anywhere else the browser drops what it says)
   const AC = window.AudioContext || window.webkitAudioContext;
   if (window.parent === window) return;
   if (/[?&]eqp=1\b/.test(location.search)) return helper();
@@ -80,9 +80,9 @@
     return row(from, gain(dB(m.push)), make('highpass', 28, 0, .7), make('peaking', 3000, m.clear, .8), comp, gain(dB(m.out) / 4), top(4, .8));      // what's below 28 Hz only takes room
   }
 
-  let ctx = null, live = null, cfg = null, status = '', app = '', slow = 0;
+  let ctx = null, live = null, cfg = null, status = '', slow = 0;
   const done = new WeakSet(), nums = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
-  const report = s => { status = s; try { window.parent.postMessage({eqp: 'status', s, v: 2}, app || '*'); } catch {} };
+  const report = s => { status = s; try { window.parent.postMessage({eqp: 'status', s, v: 2}, APP); } catch {} };
   // Only sensible settings get through, whoever sends them.
   function read(d) {
     const v = d.v || d, lim = (x, m) => Math.max(-m, Math.min(m, +x || 0)); if (!nums(v.g, 8)) return null;
@@ -112,9 +112,9 @@
     if (ctx && live && ctx.state !== 'running') ctx.resume().catch(() => {});      // after a phone call, for example
   }
   window.addEventListener('message', e => {
-    if (e.source !== window.parent || !e.data || e.data.eqp !== 'set' || !HOSTS.test(e.origin)) return;
+    if (e.source !== window.parent || !e.data || e.data.eqp !== 'set' || e.origin !== APP) return;
     const v = read(e.data); if (!v) return;
-    app = e.origin; cfg = v; apply(); attach(); report(status || 'waiting');
+    cfg = v; apply(); attach(); report(status || 'waiting');
   });
   for (const ev of ['touchend', 'click', 'play', 'playing', 'loadeddata']) document.addEventListener(ev, attach, true);
   setInterval(attach, 700);
@@ -125,8 +125,8 @@
   function helper() {
     if (window.__eqpHelp) return; window.__eqpHelp = true;
     try { window.stop(); } catch {}                          // the player itself isn't needed here
-    const YT = location.origin, songs = new Map(); let app = '', visitor = null, good = 0;
-    const say = (m, move) => window.parent.postMessage({eqp: 'help', v: 3, ...m}, app || '*', move || []);
+    const YT = location.origin, songs = new Map(); let visitor = null, good = 0;
+    const say = (m, move) => window.parent.postMessage({eqp: 'help', v: 3, ...m}, APP, move || []);
     const plain = {credentials: 'omit', referrerPolicy: 'strict-origin-when-cross-origin'}, late = s => ({signal: AbortSignal.timeout(s * 1000)});
     // The kinds of player YouTube gives plain sound to, the same as in the iPhone app.
     const KINDS = [
@@ -182,8 +182,8 @@
       }
     }
     window.addEventListener('message', e => {
-      const d = e.data; if (e.source !== window.parent || !d || d.eqp !== 'ask' || !HOSTS.test(e.origin) || !/^[\w-]{6,20}$/.test(d.id || '')) return;
-      app = e.origin; answer(d).then(a => say({n: d.n, ...a}, a.part ? [a.part] : []), x => say({n: d.n, err: String(x?.message || x).slice(0, 300)}));
+      const d = e.data; if (e.source !== window.parent || !d || d.eqp !== 'ask' || e.origin !== APP || !/^[\w-]{6,20}$/.test(d.id || '')) return;
+      answer(d).then(a => say({n: d.n, ...a}, a.part ? [a.part] : []), x => say({n: d.n, err: String(x?.message || x).slice(0, 300)}));
     });
     say({here: 1});
   }

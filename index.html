@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="79dd2a5e0dea">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 37 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="d85570b35103">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 38 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -3559,7 +3559,7 @@ function drawPage(p) {
     const all = d.kind === 'row';
     $('pg').innerHTML = `<header class="pgh"><h1>${esc(all ? d.name : 'Artists and playlists')}</h1><p>${esc(all ? d.by : `For “${d.name}”`)}</p></header>` + (d.state === 'err' ? pgErr(d) : wait ? skRows(9)
       : all ? `<div class="grid">${d.rows[0].cards.map(c => cardHtml(c, put(c), rowSub(c, d))).join('')}</div>`
-      : d.rows.map((r, ri) => `<div class="sech big">${r.title}</div>${r.cards.slice(0, d.open?.[ri] ? 40 : 5).map(c => cardRow(c, put(c))).join('')}${r.cards.length > 5 && !d.open?.[ri] ? `<button class="btn ghost sm press more" data-open="${ri}">Show more</button>` : ''}`).join('')
+      : d.rows.map((r, ri) => `<div class="sech big">${esc(r.title)}</div>${r.cards.slice(0, d.open?.[ri] ? 40 : 5).map(c => cardRow(c, put(c))).join('')}${r.cards.length > 5 && !d.open?.[ri] ? `<button class="btn ghost sm press more" data-open="${ri}">Show more</button>` : ''}`).join('')
         || '<div class="empty"><b>Nothing found</b>Check the spelling, or try fewer words.</div>');
   }
   drawPgPlay(); drawPgBtns();

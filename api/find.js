@@ -11,6 +11,7 @@ const fine = u => { try { const x = new URL(u); return x.protocol === 'https:' &
 
 globalThis.nativeLog = s => { if (process.env.EQP_LOG) console.log(s); };
 const LIMIT = 22e3;                         // the page waits 28 seconds for an answer, so it hears what's wrong before that
+let bumps = 0;                              // how often a place refused or didn't answer: what was found then may be only a part
 globalThis.nativeHttp = (json, done, fail) => {
   const o = JSON.parse(json), start = Date.now(), stop = AbortSignal.timeout(Math.min(o.timeout || 15, 9) * 1000);
   const once = async () => {
@@ -29,10 +30,10 @@ globalThis.nativeHttp = (json, done, fail) => {
   (async () => {                            // a hiccup over there (a cut connection, a 50x) gets one more try
     for (let last = false; ; last = true) {
       const late = last || Date.now() - start > 3000;
-      try { const r = await once(); if (late || !/^50[0234]$/.test(r.status)) return done(r); } catch (e) { if (late || Date.now() - start > 3000 || e.message === 'not allowed') throw e; }
+      try { const r = await once(); if (late || !/^50[0234]$/.test(r.status)) { if (r.status === 403 || r.status === 429 || r.status >= 500) bumps++; return done(r); } } catch (e) { if (late || Date.now() - start > 3000 || e.message === 'not allowed') throw e; }
       await new Promise(r => setTimeout(r, 300));
     }
-  })().catch(e => fail(String(e.message || e)));
+  })().catch(e => { bumps++; fail(String(e.message || e)); });
 };
 
 const text = (x, max) => typeof x === 'string' ? x.slice(0, max) : '';
@@ -52,6 +53,14 @@ function ask(c, a) {
   return null;
 }
 
+// One visitor gets far more than the app ever asks for, but nobody can use this up for everyone. Vercel sets the address itself.
+const MANY = 300, SEEN = new Map();
+function tooMany(req) {
+  const ip = String(req.headers['x-real-ip'] || ''), now = Date.now(); if (!ip) return false;
+  let e = SEEN.get(ip); if (!e || now - e.on > 6e4) { if (SEEN.size > 5000) SEEN.clear(); SEEN.set(ip, e = {on: now, n: 0}); }
+  return ++e.n > MANY;
+}
+
 module.exports = async (req, res) => {
   const send = (status, body, keep) => {
     res.statusCode = status;
@@ -61,6 +70,7 @@ module.exports = async (req, res) => {
   };
   const from = req.headers['sec-fetch-site']; let clock;
   if (req.method !== 'GET' || from && from !== 'same-origin') return send(403, {error: 'only for this page'});
+  if (tooMany(req)) return send(429, {error: 'too many questions, wait a minute'});
   try {
     const p = new URL(req.url, 'http://x').searchParams, c = p.get('c') || 'up';
     if (c === 'up') return send(200, true);
@@ -73,11 +83,11 @@ module.exports = async (req, res) => {
       const l = ((await r.json()).results || []).map(x => ({trackName: x.trackName, artistName: x.artistName, trackTimeMillis: x.trackTimeMillis, previewUrl: x.previewUrl}));
       return send(200, {results: l}, 'public, max-age=300, s-maxage=86400');
     }
-    const slow = new Promise((_, no) => { clock = setTimeout(() => no(new Error('took too long')), LIMIT); });
+    const was = bumps, slow = new Promise((_, no) => { clock = setTimeout(() => no(new Error('took too long')), LIMIT); });
     const r = JSON.parse(await Promise.race([EQR.call(c, JSON.stringify(q)), slow]));
     // The same search is answered from Vercel's cache for a while. An address of a song only works for a time, so that isn't kept.
-    // Nothing found can also be a bad moment over there: that's kept for a minute only.
-    const none = !r || Array.isArray(r.songs || r) && !(r.songs || r).length;
+    // Nothing found, or a refused question on the way, can be a bad moment over there: that's kept for a minute only.
+    const none = !r || bumps !== was || Array.isArray(r.songs || r) && !(r.songs || r).length;
     send(200, r, c === 'search' && a.src !== 'link' || c === 'radio' ? none ? 'public, max-age=30, s-maxage=60' : 'public, max-age=300, s-maxage=1800, stale-while-revalidate=86400' : '');
   } catch (e) { send(502, {error: String(e && e.message || e).slice(0, 300)}); } finally { clearTimeout(clock); }
 };

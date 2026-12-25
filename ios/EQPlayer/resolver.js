@@ -1,5 +1,5 @@
 /* eqp-api: 2 */
-/* eqp-ver: 9 */
+/* eqp-ver: 10 */
 // EQ Player network logic for the iPhone app. Runs inside the app's own JavaScript engine
 // (JavaScriptCore), not in the web page, so it is not limited by browser CORS rules and keeps
 // working while the phone is locked. It only finds songs and works out where their audio is;
@@ -24,7 +24,7 @@ var EQR = (function () {
   }
   async function getText(url, headers, timeout) {
     var r = await http({url: url, headers: headers || {}, timeout: timeout || 15});
-    if (r.status < 200 || r.status >= 300) throw new Error('HTTP ' + r.status + ' ' + url.slice(0, 80));
+    if (r.status < 200 || r.status >= 300) throw new Error('HTTP ' + r.status + ' ' + url.split('/')[2]);      // not the whole address: it can hold a key
     return r.body;
   }
   async function getJson(url, headers, timeout) { return JSON.parse(await getText(url, headers, timeout)); }
@@ -300,8 +300,10 @@ var EQR = (function () {
     var channel = function (a) { return plain(String(a || '').replace(/ - Topic$|\s*VEVO$/i, '')); };
     // Spotify writes "Song - Slowed" and "Song - 2011 Remaster": what's behind the dash is the version, not the song.
     var tail = String(t.title).match(/^(.+?)\s[-\u2013\u2014]\s([^-\u2013\u2014]+)$/), SAME = /^((the|\d{4}|digital(ly)?|remaster(ed)?|single|album|radio|original|mono|stereo|version|edit|mix|explicit|bonus|track|deluxe|edition|main)\s*)+$/i;
-    var KIND = /^((super|ultra|hyper|extra|over|slightly|slowed|slow|slower|sped|speed|up|down|spedup|nightcore|reverb|and|version|edit|remix|instrumental|acoustic|live|extended|x|\+|&|\d+(\.\d+)?x?)\s*)+$/i;
-    if (tail && !self) { if (SAME.test(tail[2].trim())) t = Object.assign({}, t, {title: tail[1]}); else if (KIND.test(tail[2].trim())) t = Object.assign({}, t, {title: tail[1] + ' (' + tail[2].trim() + ')'}); }
+    // Word by word: one big pattern for the whole tail can be made to run for minutes with a title written for that.
+    var WORD = /^(?:(super|ultra|hyper|extra|over)?(slightly|slowed|slower|slow|sped|speed|spedup)|super|ultra|hyper|extra|over|up|down|nightcore|reverb|and|version|edit|remix|instrumental|acoustic|live|extended|x\d*|\d+(\.\d+)?x?)$/i;
+    var isKind = function (x) { var w = x.length < 80 ? x.split(/[\s+&]+/).filter(Boolean) : []; return w.length > 0 && w.every(function (y) { return WORD.test(y); }); };
+    if (tail && !self) { if (SAME.test(tail[2].trim())) t = Object.assign({}, t, {title: tail[1]}); else if (isKind(tail[2].trim())) t = Object.assign({}, t, {title: tail[1] + ' (' + tail[2].trim() + ')'}); }
     var split = String(t.title).match(/^(.+?)\s[-\u2013\u2014]\s(.+)$/), acts = String(t.artist || '').replace(/ - Topic$|\s*VEVO$/i, ''), title = t.title;
     if (split && !self) { acts = split[1]; title = split[2]; }           // "Artist - Song", put up by anyone
     acts = acts.split(/\s*(?:,|&| x | feat\.? | ft\.? )\s*/i).filter(Boolean); var by = acts[0] || '';
@@ -487,15 +489,18 @@ var EQR = (function () {
   var SC_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15';
   var scId = null, scIdP = null, scAt = 0;
 
+  var scNo = null;         // SoundCloud's page came without one: not everybody's next question needs to read it all again
   function scClientId(refresh) {
+    if (scNo && Date.now() - scNo.at < 2e4) return Promise.reject(scNo.e);
     if (refresh) { scId = null; scIdP = null; }
     if (scId) return Promise.resolve(scId);
     if (scIdP) return scIdP;
     scIdP = (async function () {
-      var pages = ['https://soundcloud.com/', 'https://soundcloud.com/discover'], why = [];
+      var pages = ['https://soundcloud.com/', 'https://soundcloud.com/discover'], why = [], read = 0;
       for (var p = 0; p < pages.length; p++) {
         var page = '', tried = 0;
         try { page = await getText(pages[p], {'User-Agent': SC_UA}, 15); } catch (e) { why.push(e.message); continue; }
+        if (page.length > 1000) read++;
         // The page itself says it; only if it doesn't, look through its scripts (several MB).
         var c = page.match(/"hydratable":"apiClient","data":\{[^}]*"id":"([0-9a-zA-Z]{32})"/);
         if (c) { scAt = Date.now(); return scId = c[1]; }
@@ -511,16 +516,18 @@ var EQR = (function () {
         }
         why.push(page.length + ' characters, ' + tried + ' of ' + srcs.length + ' scripts, "' + ((page.match(/<title>([^<]*)/) || [])[1] || page.slice(0, 60)) + '"');
       }
-      throw new Error('SoundCloud client id not found (' + why.join('; ') + ')');
+      var e = new Error('SoundCloud client id not found (' + why.join('; ') + ')'); if (read) scNo = {at: Date.now(), e: e};
+      throw e;
     })();
     scIdP.catch(function () { scIdP = null; });
     return scIdP;
   }
+  var scRe = 0;
   async function scGet(url) {
     for (var attempt = 0; attempt < 2; attempt++) {
       var id = await scClientId(attempt > 0 && scId === id);         // several requests refused at once: one new id is enough
       var r = await http({url: url + (url.indexOf('?') < 0 ? '?' : '&') + 'client_id=' + id, headers: {'User-Agent': SC_UA, Origin: 'https://soundcloud.com'}, timeout: 15});
-      if (r.status === 401 || r.status === 403) { if (r.status === 403 && scId === id && Date.now() - scAt < 6e4) break; continue; }      // 403 with an id this new: it's the song that's refused
+      if (r.status === 401 || r.status === 403) { var now = Date.now(); if (scId === id && (r.status === 403 ? now - scAt < 6e4 : now - scRe < 1e4)) break; if (r.status === 401 && attempt === 0) scRe = now; continue; }      // 403 with an id this new: it's the song that's refused. 401: one new id in 10 seconds is enough
       if (r.status < 200 || r.status >= 300) throw new Error('SoundCloud HTTP ' + r.status);
       return JSON.parse(r.body);
     }
@@ -604,7 +611,7 @@ var EQR = (function () {
     if (!/^https?:/i.test(url)) url = 'https://' + url;
     if (/\/\/(on\.soundcloud\.com|spotify\.link|spoti\.fi|spotify\.app\.link)\//i.test(url) || /soundcloud\.app\.goo\.gl/i.test(url)) {   // short links from the share button
       var r = await http({url: url, headers: {'User-Agent': SC_UA}, timeout: 15});
-      if (/open\.spotify\.com\/|\/\/(www\.|m\.)?soundcloud\.com\/./i.test(r.url || '')) url = r.url;
+      if (/^https:\/\/(open\.spotify\.com|(www\.|m\.)?soundcloud\.com)\/./i.test(r.url || '')) url = r.url;
       else {
         var inner = String(r.body || '').match(/https:\/\/(?:open\.spotify\.com\/(?:[\w-]+\/)?(?:playlist|album|track)\/\w+|(?:www\.)?soundcloud\.com\/[^\s"'<>\\]+)/);
         if (!inner) throw bad('That short link didn’t open. Copy the link again from the playlist’s share button.');
@@ -657,7 +664,7 @@ var EQR = (function () {
   // SoundCloud lists only the first few songs of a playlist in full, the others as numbers.
   async function scFill(pl) {
     var have = {}, need = [];
-    pl.tracks.forEach(function (t) { if (t.title) have[t.id] = t; else need.push(t.id); });
+    pl.tracks.forEach(function (t) { if (t.title) have[t.id] = t; else if (need.length < 1000) need.push(t.id); });      // SoundCloud's own limit is 500 songs in a playlist
     var asks = [];
     for (var i = 0; i < need.length; i += 50) {
       var a = {ids: need.slice(i, i + 50).join(',')};
@@ -988,7 +995,7 @@ var EQR = (function () {
     if (t.yt && t.away) try { return await onSoundCloud(t); } catch (e) { log(e.message); }      // YouTube's audio servers refused every way of asking
     if (t.yt) return resolveYouTube(t.yt, t.skip, t);    // skip: clients whose audio the app couldn't download
     if (t.sc) return resolveSoundCloud(t.sc, t);
-    if (t.url) return {parts: [t.url], headers: {}, ext: '', dur: t.dur || 0, via: 'direct'};
+    if (/^https:\/\//.test(t.url)) return {parts: [t.url], headers: {}, ext: '', dur: t.dur || 0, via: 'direct'};
     throw new Error('nothing to play');
   }
   var API = {search: search, radio: radio, resolve: resolve, warm: function () { return scClientId().then(function () { return true; }, function () { return false; }); }};
