@@ -1,5 +1,5 @@
 /* eqp-api: 2 */
-/* eqp-ver: 12 */
+/* eqp-ver: 13 */
 // EQ Player network logic for the iPhone app. Runs inside the app's own JavaScript engine
 // (JavaScriptCore), not in the web page, so it is not limited by browser CORS rules and keeps
 // working while the phone is locked. It only finds songs and works out where their audio is;
@@ -337,6 +337,7 @@ var EQR = (function () {
     var says = function (r) { var u = channel((r.user || {}).username); return !acts.some(function (x) { return channel(x) === u; }) ? SAYS_OTHER.test(plain(String(r.description || '').slice(0, 300))) && !/\b(live|cover|edit|remix)\b/.test(asked) : false; };
     // "Sports Car (Tate McRae x Nelly Furtado x Timbaland)" is a mashup: more names tied together than the song has.
     var ties = function (s) { return (String(s || '').match(/\sx\s|\s\/\/\s|\bvs\b/gi) || []).length; }, most = Math.max(1, acts.length - 1, ties(t.title) + ties(t.artist));
+    var isAct = function (a) { a = channel(a); return !!a && acts.some(function (x) { return channel(x) === a; }); };
     // "Jigga ft Big Sean - Dance": somebody else's version with the artist as the guest. "(big boy edition)", an uploader called "Prod. ...".
     var guest = function (r) {
       var n = plain(r.title), g = n.match(/^(.{2,40}?) (?:ft|feat|featuring) (.+)$/), in1 = function (s, w) { return telling(w).length > 0 && has(telling(w), words(s)); }, act = function (s) { return acts.some(function (a) { return in1(s, a); }); };
@@ -346,7 +347,6 @@ var EQR = (function () {
     // What's in its name besides the song and the artists.
     var known = need.concat.apply(need, whos), extra = function (r) { return telling(paceless(r.title, need)).filter(function (x) { return known.indexOf(x) < 0 && x !== 'and' && x !== 'x'; }).length; };
     var all = asIs.filter(function (r) { return fits(r) && !changed(r); });
-    var isAct = function (a) { a = channel(a); return !!a && acts.some(function (x) { return channel(x) === a; }); };
     // The release itself: by the artist or the label, with nothing else in its name.
     var named = function (r) { var a = (r.publisher_metadata || {}).artist; return isAct(a) || isAct(String(a || '').split(/,|&/)[0]) || isAct((r.user || {}).username); };
     // Most label songs are there in full, but locked: only SoundCloud's own player can play them. The page uses that when nothing else has the song.
