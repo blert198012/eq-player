@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="eab906faf839">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 47 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="ab2d22be16b7">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 48 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -2695,7 +2695,9 @@ function lookUp(t, s, only, weak) {                        // only: SoundCloud o
   };
   return only || !YTS || TRY.has(t.key) || MINE.has(t.key) ? sc() : anySound(t, s, sc);
 }
-function lookUpNow(t, s) { if (s.thin) THIN.set(t.key, s); return lookUpFor(t, s).finally(() => { if (THIN.get(t.key) === s) THIN.delete(t.key); }); }
+// LOOKED: songs whose quick look found no copy for the EQ. A whole search takes seconds and seldom finds one.
+const LOOKED = new Set();
+function lookUpNow(t, s) { if (s.thin) THIN.set(t.key, s); return lookUpFor(t, s).catch(e => { if (s.thin && /quick look/.test(e?.message)) { LOOKED.add(t.key); setTimeout(scAhead, 50); } throw e; }).finally(() => { if (THIN.get(t.key) === s) THIN.delete(t.key); }); }
 async function lookUpFor(t, s) {
   if (TRY.has(t.key)) { const r = await svc('resolve', {sc: TRY.get(t.key).sc}); if (!r.parts) throw new Error('not given out'); return r; }          // picked by hand, see pick.js
   const kn = knows(t), was = REAL.get(t.key) || kn?.[1] && kn.slice(1); if (!was && kn) throw new Error('not on SoundCloud');
@@ -2814,6 +2816,8 @@ function hpStart(t, at) {
   keepSongs([t.key, READY?.key]);
   (async () => {
     try {
+      // Known to be locked on SoundCloud, and a quick look found no copy: it plays from there at once, still inside the tap. The whole search goes on behind it.
+      if (scSoon(t)) { const p = openSong(t); p.catch(() => {}); return tooLong(t, p, at); }
       const p = openSong(t), s = t.yt && !sure(t) && !away() ? await Promise.race([p, new Promise(ok => setTimeout(ok, 7000))]) : await p; if (gone()) return;
       if (!s) return tooLong(t, p, at);
       HP.s = s;
@@ -3161,6 +3165,7 @@ const SCNO = new Set();                                    // didn't play in the
 const bare = () => mode === 'yt' || mode === 'sc';         // the song plays in somebody else's player
 const scDead = () => Date.now() - (+store.get('eqp-scdead') || 0) < 864e5;      // it failed twice in a row on this device, and never worked: YouTube goes first for a day
 const scFirst = t => !NATIVE && FULL && !scDead() && !t.local && !YTX && !YTS && !SCNO.has(t.key) && WHOLE.get(t.key)?.[0] !== 0;
+const scSoon = t => !!t.yt && LOOKED.has(t.key) && !!WHOLE.get(t.key)?.[0] && scFirst(t) && !REAL.has(t.key) && !SAVED.has(t.key) && !MINE.has(t.key) && !TRY.has(t.key) && !away();
 const scOnly = t => noSound.has(t.key) && !!WHOLE.get(t.key)?.[0] && scFirst(t);      // known already: it's there, locked, and has no copy for the EQ
 function isWhole(t, w) { WHOLE.delete(t.key); WHOLE.set(t.key, [w?.sc || 0, w?.dur || 0, Date.now()]); store.set('eqp-whole', [...WHOLE].slice(-600)); }
 const scSay = (method, value, f = SCP.f) => { try { f?.contentWindow?.postMessage(JSON.stringify({method, value}), SCO); } catch {} };
@@ -3181,9 +3186,9 @@ addEventListener('click', () => { tapAt = performance.now(); }, true);
 const SPARE = new Map(), WASKED = new Set();                // upload -> {f, ready}: loaded behind the scenes, silent
 const scSpare = t => { const x = SPARE.get(WHOLE.get(t?.key)?.[0]); return x?.ready ? x : null; };
 // On such a device: does this tap start it in SoundCloud's player? Not when the song after it needs YouTube's player, which nobody has tapped yet: the list would stop there.
-const scTap = t => { if (performance.now() - tapAt > 300 || !scSpare(t)) return false; const n = nextIdx(false), x = n >= 0 && n !== idx ? queue[n] : null; return ytRan || !x || !x.yt || !noSound.has(x.key); };
+const scTap = t => { if (performance.now() - tapAt > 300 || !scSpare(t)) return false; const n = nextIdx(false), x = n >= 0 && n !== idx ? queue[n] : null; return ytRan || !x || !x.yt || !noSound.has(x.key) && !LOOKED.has(x.key); };
 function lockedAt(t) {      // its upload, if it's known to play only in there
-  if (!t || !scFirst(t) || !noSound.has(t.key)) return 0; const w = WHOLE.get(t.key); if (w) return w[0];
+  if (!t || !scFirst(t) || !noSound.has(t.key) && !(LOOKED.has(t.key) && !REAL.has(t.key))) return 0; const w = WHOLE.get(t.key); if (w) return w[0];
   if (t.title && !WASKED.has(t.key)) { WASKED.add(t.key); svc('search', {src: 'whole', sc: t.sc || '', title: t.title, artist: t.artist, dur: t.dur}).then(l => isWhole(t, [].concat(l || [])[0]), () => {}); } return 0;
 }
 function scKeep(ids) {
@@ -3200,7 +3205,7 @@ function scAhead() {
   if (!ONETAP) { if (left > 20) { if (left < 40) lockedAt(after()); return scKeep([]); } return scKeep([lockedAt(after())]); }        // starts by itself there, so just before the end is enough
   if (away()) return; const l = [];
   if (mode === 'yt' && !restored) l.push(lockedAt(queue[idx]));                                                                       // for "Play it from SoundCloud"
-  for (const e of [...document.querySelectorAll('[data-ek]')].filter(e => e.offsetParent).slice(0, 3)) { const id = lockedAt({key: e.dataset.ek}); if (id) { l.push(id); break; } }      // the top of the page
+  for (const e of [...document.querySelectorAll('[data-ek]')].filter(e => e.parentElement?.offsetParent).slice(0, 3)) { const id = lockedAt({key: e.dataset.ek}); if (id) { l.push(id); break; } }      // the top of the page
   if (on) l.push(lockedAt(after())); scKeep(l.filter(Boolean));
 }
 setInterval(scAhead, 1500);
