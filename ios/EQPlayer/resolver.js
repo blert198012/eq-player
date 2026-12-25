@@ -775,6 +775,27 @@ var EQR = (function () {
     if (/views$/.test(p[1] || '')) t.plays = p[1];
     t.raw = true; return t;
   }
+  // Some words of a song's lyrics: the songs that YouTube Music thinks of, from its whole search and from its songs only.
+  // kind: song (from its catalogue) or video, top: its best answer. The page works out which one is meant (guessSong).
+  async function lyricSongs(q) {
+    var js = await Promise.all([ytMusic('search', {query: q}), ytMusic('search', {query: q, params: 'EgWKAQIIAWoMEA4QChADEAQQCRAF'}).catch(function () { return null; })]), out = [];
+    var add = function (id, title, sub, extra, only) {
+      var p = String(sub || '').split(' • ').map(function (s) { return s.trim(); }), k = /^(song|video|artist|album|single|ep|playlist|profile|episode|podcast)$/i.test(p[0]) ? p.shift().toLowerCase() : only ? 'song' : '';
+      if (!id || !/^(song|video)$/.test(k)) return;
+      var t = ytItem(id, title, p[0], parseTime(p.filter(function (s) { return /^\d+(:\d\d)+$/.test(s); })[0] || '')), n = (p.join(' ') + ' ' + extra).match(/[\d.,]+[KMB]? (?:plays|views)/);
+      if (n) t.plays = n[0]; if (/views$/.test(p[1] || '')) k = 'video'; t.kind = k; if (k === 'video') t.raw = true; out.push(t); return t;
+    };
+    js.forEach(function (j, only) {
+      if (!j) return;
+      var c = collect(j, 'musicCardShelfRenderer', [])[0], w = c && ((((((c.title || {}).runs || [])[0] || {}).navigationEndpoint) || {}).watchEndpoint || {}).videoId, top = w && add(w, txt(c.title), txt(c.subtitle), '', false);
+      if (top) top.top = true;
+      collect(j, 'musicResponsiveListItemRenderer', []).slice(0, 14).forEach(function (r) {
+        var c = columns(r), w = ((((((c[0] || {}).runs || [])[0] || {}).navigationEndpoint) || {}).watchEndpoint || {}).videoId || (r.playlistItemData || {}).videoId;
+        add(w, txt(c[0]), txt(c[1]), txt(c[2]), !!only);
+      });
+    });
+    return out;
+  }
 
   async function ytFind(q, kind) {
     var js = await Promise.all((kind ? FILTERS[kind] : ['']).map(function (p) { return ytMusic('search', p ? {query: q, params: p} : {query: q}); })), out = [];
@@ -945,6 +966,7 @@ var EQR = (function () {
     if (a.src === 'yt') return searchYouTube(a.q);
     if (a.src === 'sc') return searchSoundCloud(a.q);
     if (a.src === 'twins') return twinsOf(a.songs || []);
+    if (a.src === 'lyr') return lyricSongs(a.q);
     // What SoundCloud's own search box suggests. It understands typos ("cynmxi": "cynmixx").
     if (a.src === 'sug') return ((await scGet(SC + '/search/queries?' + qs({q: a.q, limit: 10, offset: 0, linked_partitioning: 1}))).collection || []).map(function (x) { return String(x.query || x.output || ''); }).filter(Boolean);
     throw new Error('unknown source ' + a.src);
