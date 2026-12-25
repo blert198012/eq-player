@@ -25,7 +25,9 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
         w.allowsBackForwardNavigationGestures = false
         w.navigationDelegate = self
         w.uiDelegate = self
-        if #available(iOS 16.4, *) { w.isInspectable = true }
+        #if DEBUG
+        if #available(iOS 16.4, *) { w.isInspectable = true }      // a computer may look inside only in test builds
+        #endif
         web = w
         view = w
 

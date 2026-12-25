@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="44fe6ff3d132">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 39 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="0420c24c09e3">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 40 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -1273,7 +1273,8 @@ const PRESETS = {
 
 /* ---------- state ---------- */
 let S = {mode:'airpods', loud:35, slots:[[...PRESETS.Flat],[...PRESETS.Flat]], names:['Flat','Flat'], slot:0, eqOn:true, bassOn:true, hr:true, bass:0, treble:0, custom:{}};
-{ const x = store.json('eqp-state'); if (x?.slots) S = {...S, ...x}; }
+const ownS = x => Object.fromEntries([...Object.keys(S), 'loudSet'].filter(k => Object.hasOwn(x, k)).map(k => [k, x[k]]));      // only what this app itself keeps there
+{ const x = store.json('eqp-state'); if (x?.slots) S = {...S, ...ownS(x)}; }
 const persist = () => store.set('eqp-state', S);
 const gains = () => S.slots[S.slot];
 let PP = {shuffle: false, repeat: 'off', ...store.json('eqp-play', {})};
@@ -4944,7 +4945,7 @@ function restoreFrom(txt) {
   for (const a of Array.isArray(x.arts) ? x.arts : []) if (a && typeof a.id === 'string' && typeof a.name === 'string' && !follows(a.id)) LIB.arts.push({kind: 'artist', id: a.id, name: a.name, art: okPic(a.art)});
   const okBands = a => Array.isArray(a) && a.length === 8 && a.every(v => typeof v === 'number' && Math.abs(v) <= 20);
   if (Array.isArray(x.eq?.slots) && x.eq.slots.length === 2 && x.eq.slots.every(okBands)) {
-    S = {...S, ...x.eq, mode: isMode(x.eq.mode) ? x.eq.mode : S.mode, loud: +x.eq.loud || S.loud, slot: x.eq.slot ? 1 : 0, names: [0, 1].map(i => String(x.eq.names?.[i] || 'Custom').slice(0, 60)), bass: Math.min(1, Math.max(0, +x.eq.bass || 0)), treble: Math.min(1, Math.max(0, +x.eq.treble || 0)),
+    S = {...S, ...ownS(x.eq), mode: isMode(x.eq.mode) ? x.eq.mode : S.mode, loud: Math.min(100, Math.max(1, +x.eq.loud || S.loud)), eqOn: x.eq.eqOn !== false, bassOn: x.eq.bassOn !== false, hr: x.eq.hr !== false, slot: x.eq.slot ? 1 : 0, names: [0, 1].map(i => String(x.eq.names?.[i] || 'Custom').slice(0, 60)), bass: Math.min(1, Math.max(0, +x.eq.bass || 0)), treble: Math.min(1, Math.max(0, +x.eq.treble || 0)),
       custom: {...S.custom, ...Object.fromEntries(Object.entries(x.eq.custom || {}).filter(([, v]) => okBands(v)))}};
     eqChanged(); drawTones();
   }
