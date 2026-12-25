@@ -16,6 +16,24 @@ const look = async () => {
   await say('STEP RUN'); await say('---- in the page: ' + await look().catch(e => 'FAILS: ' + e.message));
   const w = new Worker(URL.createObjectURL(new Blob([`const look = ${look};look().catch(e => 'FAILS: ' + e.message).then(m => postMessage(m))`])));
   await say('---- in a worker: ' + await Promise.race([new Promise(r => { w.onmessage = e => r(e.data); w.onerror = e => r('FAILS: ' + e.message); }), new Promise(r => setTimeout(r, 20000, 'no answer'))]));
-  await say('ok   looked'); await say('STEP DONE');
+  // The engine of "Voice only", on a made-up spectrum: is its answer the one of the original network (gpu-ref.bin has every 511th number of it)?
+  const get = async u => (await fetch(u)).arrayBuffer(); let fine = true;
+  if (navigator.gpu && await navigator.gpu.requestAdapter()) try {
+    await new Promise((ok, no) => { const c = document.createElement('script'); c.src = 'voice2-worker.js'; c.onload = ok; c.onerror = no; document.head.append(c); });
+    const bin = await get('voice2.bin'), ref = new Float32Array(await get('gpu-ref.bin')), x = new Float32Array(256 * 2048 * 4);
+    for (let i = 0; i < x.length; i++) x[i] = Math.sin(i * .37 + i % 97 * .9) * 25 * Math.exp(-(i >> 2 & 2047) / 160) * (1 + Math.sin((i >> 13) * .21));
+    for (const half of [true, false]) {
+      let t = performance.now(); const net = await VOICE2.network(bin, half), made = performance.now() - t, ms = []; let o;
+      for (let i = 0; i < 4; i++) { t = performance.now(); o = await net.run(x); ms.push(Math.round(performance.now() - t)); }
+      let d = 0, e = 0; ref.forEach((v, i) => { d += (o[i * 511] - v) ** 2; e += v * v; }); const db = 10 * Math.log10(d / e); if (!(db < -35)) fine = false;
+      await say(`---- the engine (half ${net.half}): off by ${db.toFixed(1)} dB, ready after ${Math.round(made)} ms, one look (5.2 s of music) in ${ms} ms${net.dead ? ', ' + net.dead : ''}`); net.d.destroy(); if (!net.half) break;
+    }
+    // And as the app uses it: 10 seconds of sound, in a worker
+    const v = new Worker('voice2-worker.js'), ask = (m, t) => new Promise((ok, no) => { v.onmessage = e => { if (e.data.t === 'fail') no(new Error(e.data.why)); else if (e.data.t !== 'load') ok(e.data); }; v.onerror = e => no(new Error(e.message)); v.postMessage(m); });
+    const r = await ask({t: 'load', bin: 'voice2.bin'}), L = Float32Array.from({length: 524288}, (_, i) => Math.sin(i * .03) * .3 * (1 + Math.sin(i * .0003)) + Math.sin(i * .1) * .1), l = [];
+    for (let i = 0; i < 3; i++) l.push(Math.round((await ask({t: 'run', id: i, L: L.slice(), R: L.slice(), a: 41644, b: 41644 + 441000})).ms));
+    await say(`---- in a worker: ready after ${Math.round(r.ms)} ms, half ${r.half}, 10 seconds of music in ${l} ms`);
+  } catch (e) { fine = false; await say('---- the engine FAILS: ' + e.message.slice(0, 600)); }
+  await say(fine ? 'ok   looked' : 'FAIL the engine'); await say('STEP DONE');
 })();
 </script>

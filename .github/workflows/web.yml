@@ -6,27 +6,29 @@ on:
     paths: ['web-test/**', 'api/**', 'index.html', 'sw.js', '.github/workflows/web.yml']
   workflow_dispatch:
     inputs:
-      only: {description: 'One test only, like test4Bar', default: ''}
+      only: {description: 'One test only, like test4Bar. macSafari: the graphics chip in Safari on the Mac itself', default: ''}
+      mac: {description: 'The kind of Mac', default: 'macos-26-intel'}
 
 concurrency:
-  group: web-test-${{ github.ref }}
+  group: web-test-${{ github.ref }}-${{ inputs.mac }}
   cancel-in-progress: true
 
 jobs:
   iphone:
-    runs-on: macos-26-intel          # the kind of Mac this repository gets, see ios.yml
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}          # the kind of Mac this repository gets, see ios.yml
     timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}      # the tools downloaded below don\'t need the key
       - name: Prepare
+        if: ${{ inputs.only != 'macSafari' }}
         run: |
           curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
           unzip -q /tmp/xcodegen.zip -d /tmp && cd web-test && /tmp/xcodegen/bin/xcodegen generate
           node --version
       - name: Use the website
         env: {ONLY: '${{ inputs.only }}'}
-        run: bash web-test/run.sh
+        run: if [ "$ONLY" = macSafari ]; then bash web-test/mac-safari.sh; else bash web-test/run.sh; fi
       - name: The report again, and pictures (as text, so they can be read from the log)
         if: ${{ !cancelled() }}
         run: |

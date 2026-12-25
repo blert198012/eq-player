@@ -10,6 +10,7 @@ http.createServer((q, s) => {
     return find(q, s);
   }
   if (u.pathname === '/log') { let b = ''; q.on('data', x => b += x); q.on('end', () => { fs.appendFileSync(OUT + 'log.txt', b + '\n'); console.log(b); const m = b.match(/STEP (\w+)/); if (m) fs.writeFileSync(OUT + 'step', m[1]); s.end(); }); return; }
+  if (name === 'gpu-ref.bin') return s.end(fs.readFileSync(path.join(__dirname, name)));
   if (/^(sc|gpu)-test\.html$/.test(name)) { s.setHeader('Content-Type', TYPE.html); return s.end(fs.readFileSync(path.join(__dirname, name))); }
   if (!/^[\w.-]+$/.test(name) || !fs.existsSync(R + name)) { s.statusCode = 404; return s.end(); }
   let b = fs.readFileSync(R + name);
