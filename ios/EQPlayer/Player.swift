@@ -12,13 +12,13 @@ final class Player {
     /// Events for the web page: state updates, track changes, failures.
     var onEvent: (([String: Any]) -> Void)?
 
-    let engine = AVAudioEngine()
-    private let node = AVAudioPlayerNode()
-    private let input = AVAudioMixerNode()      // turns any file (mono, 22 kHz, surround…) into 44.1 kHz stereo for the EQ
-    private let eq = AVAudioUnitEQ(numberOfBands: 10)
-    private let limiter = AVAudioUnitEffect(audioComponentDescription: AudioComponentDescription(
-        componentType: kAudioUnitType_Effect, componentSubType: kAudioUnitSubType_PeakLimiter,
-        componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0))
+    // Made again when the phone's sound system starts over (rebuild).
+    private(set) var engine = AVAudioEngine()
+    private var node = AVAudioPlayerNode()
+    private var input = AVAudioMixerNode()      // turns any file (mono, 22 kHz, surround…) into 44.1 kHz stereo for the EQ
+    private var eq = AVAudioUnitEQ(numberOfBands: 10)
+    private var limiter = Player.effect(kAudioUnitSubType_PeakLimiter)
+    private var eqNow: [String: Any] = [:]      // the page's last EQ message
     private var format: AVAudioFormat?          // what the player node is connected with
     private var ready = false                   // the parts above are connected to each other
 
@@ -44,20 +44,7 @@ final class Player {
     private static let freqs: [Float] = [65, 125, 300, 750, 2000, 4000, 8000, 16000]
 
     private init() {
-        engine.attach(node)
-        engine.attach(input)
-        engine.attach(eq)
-        engine.attach(limiter)
-        for (i, f) in Player.freqs.enumerated() {
-            let b = eq.bands[i]
-            b.frequency = f
-            b.filterType = i == 0 ? .lowShelf : i == 7 ? .highShelf : .parametric
-            b.bandwidth = 1.17          // octaves; same shape as the web app's Q = 1.2
-            b.gain = 0
-            b.bypass = false
-        }
-        eq.bands[8].filterType = .lowShelf; eq.bands[8].frequency = 90; eq.bands[8].bypass = false     // bass knob
-        eq.bands[9].filterType = .highShelf; eq.bands[9].frequency = 7000; eq.bands[9].bypass = false  // treble knob
+        setUpNodes()
         if let saved = UserDefaults.standard.dictionary(forKey: "eqp-eq") { setEQ(saved, save: false) }
         Songs.shared.onProgress = { [weak self] key, p in
             guard let self = self, self.loading, let t = self.current, Songs.key(t) == key else { return }
@@ -79,16 +66,55 @@ final class Player {
 
     // MARK: EQ
 
+    private static func effect(_ type: OSType) -> AVAudioUnitEffect {
+        AVAudioUnitEffect(audioComponentDescription: AudioComponentDescription(
+            componentType: kAudioUnitType_Effect, componentSubType: type,
+            componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0))
+    }
+
+    private func setUpNodes() {
+        for n in [node, input, eq, limiter] as [AVAudioNode] { engine.attach(n) }
+        for (i, f) in Player.freqs.enumerated() {
+            let b = eq.bands[i]
+            b.frequency = f
+            b.filterType = i == 0 ? .lowShelf : i == 7 ? .highShelf : .parametric
+            b.bandwidth = 1.17          // octaves; same shape as the web app's Q = 1.2
+            b.gain = 0
+            b.bypass = false
+        }
+        eq.bands[8].filterType = .lowShelf; eq.bands[8].frequency = 200; eq.bands[8].bypass = false     // bass knob
+        eq.bands[9].filterType = .highShelf; eq.bands[9].frequency = 7000; eq.bands[9].bypass = false  // treble knob
+    }
+
+    /// The phone's sound system stopped and started again. It's rare, but everything made before is dead then, and the
+    /// app would stay silent until it's closed. So make it all new and carry on from the same place.
+    private func rebuild() {
+        let t = lastTime, on = playing
+        playing = false
+        segGen += 1
+        interrupted = false
+        engine = AVAudioEngine(); node = AVAudioPlayerNode(); input = AVAudioMixerNode(); eq = AVAudioUnitEQ(numberOfBands: 10)
+        limiter = Player.effect(kAudioUnitSubType_PeakLimiter)
+        ready = false
+        format = nil
+        setUpNodes()
+        setEQ(eqNow, save: false)
+        guard let u = file?.url, let f = try? AVAudioFile(forReading: u) else { return }
+        file = f
+        connect(f.processingFormat)
+        if on { goOrWait(from: t) }
+        changed()
+    }
+
     func setEQ(_ v: [String: Any], save: Bool = true) {
         let g = (v["g"] as? [Any])?.map { ($0 as? NSNumber)?.floatValue ?? 0 } ?? []
         for i in 0..<8 { eq.bands[i].gain = i < g.count ? clamp(g[i], -24, 24) : 0 }
         eq.bands[8].gain = clamp((v["bass"] as? NSNumber)?.floatValue ?? 0, -24, 24)
         eq.bands[9].gain = clamp((v["treble"] as? NSNumber)?.floatValue ?? 0, -24, 24)
         eq.globalGain = clamp((v["pre"] as? NSNumber)?.floatValue ?? 0, -40, 24)
-        if save {
-            UserDefaults.standard.set(["g": g.map { Double($0) }, "bass": Double(eq.bands[8].gain),
-                                       "treble": Double(eq.bands[9].gain), "pre": Double(eq.globalGain)], forKey: "eqp-eq")
-        }
+        eqNow = ["g": g.map { Double($0) }, "bass": Double(eq.bands[8].gain), "treble": Double(eq.bands[9].gain),
+                 "pre": Double(eq.globalGain)]
+        if save { UserDefaults.standard.set(eqNow, forKey: "eqp-eq") }
     }
     private func clamp(_ x: Float, _ a: Float, _ b: Float) -> Float { max(a, min(b, x.isFinite ? x : 0)) }
 
@@ -121,6 +147,7 @@ final class Player {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
             try AVAudioSession.sharedInstance().setActive(true)
         }
+        interrupted = false             // the phone gave us the sound, so nobody else has it
         if !engine.isRunning { try engine.start() }
     }
 
@@ -209,8 +236,10 @@ final class Player {
     private func run(from t: Double) throws {
         try startEngine()
         schedule(from: t)
-        node.play()
         playing = true
+        // Headphones that come or go stop the engine at any moment, and asking a stopped one to play ends the app. The
+        // message about that change is on its way then, and starts it again (setUpSessionObservers).
+        if engine.isRunning { node.play() }
     }
 
     /// Plays from a position, or waits there if that part of the song hasn't arrived yet.
@@ -226,6 +255,18 @@ final class Player {
         try run(from: t)
     }
 
+    /// The same, but when the phone won't give the sound now (a call is on, or another app took over while this song was
+    /// loading), the song waits there, paused, for Play or for the end of the call.
+    private func goOrWait(from t: Double) {
+        if !interrupted {
+            do { try go(from: t); return } catch { NSLog("[player] no sound now: %@", error.localizedDescription) }
+        }
+        halt()
+        loading = false
+        seekBase = t; lastTime = t
+        resumeAfterInterruption = interrupted
+    }
+
     /// Stops the sound but remembers the position.
     private func halt() {
         let t = currentTime
@@ -237,15 +278,16 @@ final class Player {
     }
 
     private func segmentFinished(_ my: Int) {
-        guard my == segGen, playing else { return }
+        // An engine that was stopped (headphones, a call) also calls its songs finished. Those carry on from where they were.
+        guard my == segGen, playing, engine.isRunning else { return }
         if partial {
             // Played faster than it downloads: wait for the rest.
-            do { try go(from: usable) } catch { halt() }
+            goOrWait(from: usable)
             changed()
             return
         }
         if repeatMode == "one" {
-            do { try run(from: 0) } catch { halt() }
+            goOrWait(from: 0)
             changed()
             return
         }
@@ -267,6 +309,7 @@ final class Player {
         extending = false
         whenExtended = []
         fails = 0
+        interrupted = false
         start(at: i, from: t)
     }
 
@@ -297,12 +340,13 @@ final class Player {
     }
 
     func resume() {
+        interrupted = false
         guard file != nil else {
             if current != nil, !loading { start(at: index, from: startAt) }
             return
         }
         guard !loading, !playing || !engine.isRunning else { return }
-        do { try go(from: lastTime) } catch { NSLog("[player] resume: %@", error.localizedDescription) }
+        goOrWait(from: lastTime)
         changed()
     }
 
@@ -310,13 +354,13 @@ final class Player {
 
     func seek(_ t: Double) {
         guard file != nil else { startAt = max(0, t); return }
-        if playing || loading { do { try go(from: max(0, min(t, duration - 0.25))) } catch { halt() } }
+        if playing || loading { goOrWait(from: max(0, min(t, duration - 0.25))) }
         else { halt(); lastTime = max(0, min(t, duration - 0.25)); seekBase = lastTime }
         changed()
     }
 
-    func next() { start(at: nextIndex) }
-    func prev() { if currentTime > 3 { seek(0) } else { start(at: max(0, index - 1)) } }
+    func next() { interrupted = false; start(at: nextIndex) }
+    func prev() { interrupted = false; if currentTime > 3 { seek(0) } else { start(at: max(0, index - 1)) } }
 
     func stop() {
         gen += 1
@@ -399,14 +443,13 @@ final class Player {
         }
     }
 
+    /// Only throws when the file itself can't be read.
     private func startFile(_ url: URL, whole: Bool = true) throws {
         let f = try AVAudioFile(forReading: url)
         file = f
         partial = !whole
-        do {
-            connect(f.processingFormat)
-            try go(from: startAt)
-        } catch { file = nil; partial = false; throw error }
+        connect(f.processingFormat)
+        goOrWait(from: startAt)
         startAt = 0
         fails = 0
         changed()
@@ -424,10 +467,10 @@ final class Player {
         if whole { loadError = nil }
         if loading {
             connect(f.processingFormat)
-            try go(from: lastTime)
+            goOrWait(from: lastTime)
         } else if playing {
             if f.processingFormat == old.processingFormat, usableFrames > end { append(from: end) }
-            else { connect(f.processingFormat); try run(from: t) }
+            else { connect(f.processingFormat); goOrWait(from: t) }
         } else { connect(f.processingFormat) }
         changed()
         if whole { prefetchNext() }
@@ -611,12 +654,25 @@ final class Player {
             guard let self = self, let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                   let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
             if type == .began {
-                // A call or another app took over.
+                // A call or another app took over. A song that's still loading waits as well (goOrWait).
+                self.interrupted = true
                 if self.playing { self.halt(); self.changed(); self.resumeAfterInterruption = true }
             } else {
                 let opts = AVAudioSession.InterruptionOptions(rawValue: n.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
-                if opts.contains(.shouldResume), self.resumeAfterInterruption { self.resume() }
+                let again = opts.contains(.shouldResume) && self.resumeAfterInterruption
+                self.interrupted = false
                 self.resumeAfterInterruption = false
+                guard again else { return }
+                self.resume()
+                guard !self.playing, !self.loading else { return }
+                // Right after a call the phone sometimes still says no: once more, unless something else happens first.
+                self.resumeAfterInterruption = true
+                let my = self.gen
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    guard my == self.gen, self.resumeAfterInterruption, !self.interrupted, !self.playing else { return }
+                    self.resumeAfterInterruption = false
+                    self.resume()
+                }
             }
         }
         nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] n in
@@ -626,17 +682,19 @@ final class Player {
         }
         // Headphones or a speaker connected or disconnected: the engine stops itself. Carry on from the
         // same place, after a moment so that unplugging headphones pauses instead of playing out loud.
-        nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
-            guard let self = self, self.file != nil, self.playing else { return }
+        nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { [weak self] n in
+            guard let self = self, n.object as? AVAudioEngine === self.engine, self.file != nil, self.playing else { return }
             let t = self.lastTime, my = self.gen
             self.segGen += 1
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                 guard my == self.gen, self.playing, self.file != nil else { return }
-                do { try self.go(from: t) } catch { self.halt() }
+                self.goOrWait(from: t)
                 self.changed()
             }
         }
+        nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in self?.rebuild() }
         nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.resync() }
     }
+    private var interrupted = false             // a call or another app has the sound
     private var resumeAfterInterruption = false
 }

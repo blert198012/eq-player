@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: {persist-credentials: false}      # the tools downloaded below don\'t need the key
       - run: node -e "require('./ios/EQPlayer/resolver.js'); console.log('resolver.js loads')"
 
   build:
@@ -30,6 +31,7 @@ jobs:
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
+        with: {persist-credentials: false}      # the tools downloaded below don\'t need the key
 
       - name: Generate Xcode project
         run: |

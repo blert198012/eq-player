@@ -6,7 +6,7 @@ A personal music player with an 8-band equalizer and a bass booster. Set your EQ
 |---|---|---|---|
 | Install | 7 days at a time, see below | open the link, Share → Add to Home Screen | the same |
 | SoundCloud | with your EQ | with your EQ | not available |
-| YouTube | with your EQ | with your EQ when SoundCloud has the same song, otherwise in YouTube's own player without it | YouTube's own player, no EQ |
+| YouTube | with your EQ | on a computer: with your EQ, once the free add-on is installed. On a phone: with your EQ when SoundCloud has the same song, otherwise in YouTube's own player without it | YouTube's own player, no EQ |
 | Artist, album and playlist pages | from YouTube and SoundCloud | from YouTube and SoundCloud | from YouTube |
 | Your playlists from Spotify and SoundCloud | import from a link | import from a link | not available |
 | Your own music files | with your EQ | with your EQ | with your EQ |
@@ -17,9 +17,20 @@ A personal music player with an 8-band equalizer and a bass booster. Set your EQ
 
 Search once for YouTube and SoundCloud together, tap a song, and it plays with your EQ. Similar songs follow by themselves. A search also shows artists, albums and playlists: an artist's page has their top songs, albums and playlists, and a playlist's page has all its songs and saves them to your library in one tap. Tap the heart to save a song: Liked Songs and playlists are downloaded to the phone and play without a connection (Library → *Keep songs on this phone*).
 
-### Installing
+### The easy way on an iPhone: no install, no Apple ID, no computer
 
-You need a free Apple ID. A spare one, without a card or devices on it, is the safer choice: every installer below asks for it, and none of them is made by Apple.
+Open https://eq-player.vercel.app in Safari. SoundCloud songs have your EQ right away and play on when the phone is locked. For YouTube songs too, once:
+
+1. Install [Userscripts](https://apps.apple.com/app/id1463298887) from the App Store (free, open source).
+2. iPhone Settings → Apps → Safari → Extensions → Userscripts: turn on **Allow Extension** and set **All Websites** to **Allow**.
+3. In Safari open https://eq-player.vercel.app/eq-youtube.user.js, tap the icon at the left end of the address bar → **Userscripts** → **Install**.
+4. In EQ Player: Settings → **EQ on YouTube songs** → **Check if it works**.
+
+Use it in Safari, or add the icon with **Open as Web App** turned off: Safari's add-ons don't run in Home Screen web apps. How it works is written at the top of `eq-youtube.user.js`. It answers only this page. YouTube can change at any time; then songs go on in YouTube's own player.
+
+### Installing the full app
+
+The app below does the same without Safari, but it's more work: you need a free Apple ID. A spare one, without a card or devices on it, is the safer choice: every installer below asks for it, and none of them is made by Apple.
 
 **On the iPhone alone (iOS 27 or later).** An iPhone can pair with itself since iOS 27. [siboot](https://github.com/FrizzleM/siboot) uses that from [a-Shell mini](https://apps.apple.com/app/id1543537943), a free terminal on the App Store. Follow its README, choose *any IPA from a link* and give it `https://github.com/blert198012/eq-player/releases/download/ios-latest/EQPlayer.ipa`. `siboot refresh` renews the app. This way hasn't been tried with EQ Player on a real iPhone yet.
 
@@ -56,14 +67,15 @@ Open the page in Safari, then Share → Add to Home Screen.
 
 - A song is fetched, put through your EQ and handed to the phone as one finished sound, so it can go on with the screen locked. While you move the EQ you hear the change live.
 - Most hits from big labels are only previews on SoundCloud. Those play in YouTube's own player, without the EQ, and stop when you leave the page.
-- To use the EQ on YouTube songs in Safari itself, install the free **Userscripts** app with `eq-youtube.user.js` from this repo (Settings → *YouTube songs with the EQ in Safari*).
+- On a computer with Chrome or Edge, a small add-on (`eq-player-addon.zip`) puts the EQ, bass, treble and sound mode on songs in YouTube's own player. Settings → *EQ on YouTube songs* has the download and the steps. In Safari on an iPhone the same script (`eq-youtube.user.js`) is meant for the free **Userscripts** app; that hasn't been tried on a real iPhone.
 
-The library lives in the browser. Settings → *Copy library* and *Restore a library* move playlists and EQ to another device or into the app.
+There are no accounts: the library lives in the browser. Settings → *Back up* saves playlists, artists and EQ as a file, and *Restore a backup* loads it on another device or in the app.
 
 ## How it's built
 
 - `index.html`: the whole interface, for both the web and the app.
 - `api/find.js`: the same song lookup for the website, on a host. `sw.js` and `manifest.webmanifest` make it open like an app.
+- `eq-youtube.user.js` and `eq-player-addon.zip`: the EQ inside YouTube's own player, as a userscript and as a browser add-on.
 - `ios/EQPlayer/`: the app. `Player.swift` plays songs through the EQ (AVAudioEngine), `Songs.swift` downloads and keeps them, `Store.swift` keeps settings and playlists, `resolver.js` looks up songs, artists and playlists on YouTube and SoundCloud.
 - `ios/Tests`, `ios/UITests`: tests that run on an iPhone simulator for every push outside `main`.
 - `web-test/`: uses the website in Safari and from the Home Screen on an iPhone simulator.

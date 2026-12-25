@@ -34,7 +34,7 @@ final class WebTests: XCTestCase {
     }
     private func open(_ url: String) {
         safari.launch()
-        for l in ["Continue", "Not Now", "Close"] where any(safari, l).waitForExistence(timeout: 2) { any(safari, l).tap() }
+        for l in ["Continue", "Not Now", "Close"] { let e = any(safari, l); if e.waitForExistence(timeout: 2) && e.isHittable { e.tap() } }          // the page has a "Close" too, out of sight
         XCUIDevice.shared.system.open(URL(string: url)!)
         sleep(4)
     }
@@ -100,7 +100,9 @@ final class WebTests: XCTestCase {
         }
         shot("add-list"); list("the share sheet")
         XCTAssertEqual(add.label.lowercased(), "add to home screen"); add.tap(); sleep(3); shot("add-name"); list("adding it")
-        guard let ok = wait(["Add"], 15) else { return XCTFail("no Add button") }; ok.tap()
+        guard let ok = wait(["Add"], 15) else { return XCTFail("no Add button") }
+        for _ in 0..<120 where !ok.isEnabled { usleep(500_000) }          // grey until Safari has read the page's name and icon
+        shot("add-ready"); XCTAssertTrue(ok.isEnabled, "Add stays grey"); ok.tap()
         sleep(3); XCUIDevice.shared.press(.home); sleep(2)
         let icon = home.icons["EQ Player"].firstMatch
         let there = find(icon)

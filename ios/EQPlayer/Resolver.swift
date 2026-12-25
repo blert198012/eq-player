@@ -34,6 +34,9 @@ final class Resolver {
         }
         c.setObject(http, forKeyedSubscript: "nativeHttp" as NSString)
         c.evaluateScript(Updater.shared.text("resolver.js"), withSourceURL: URL(string: "eqp://resolver.js"))
+        if c.objectForKeyedSubscript("EQR")?.isObject != true {       // a downloaded copy that doesn't run: use the one in the app
+            c.evaluateScript(Updater.shared.bundled("resolver.js"), withSourceURL: URL(string: "eqp://resolver.js"))
+        }
         ctx = c
     }
 

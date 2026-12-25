@@ -25,7 +25,9 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
         w.allowsBackForwardNavigationGestures = false
         w.navigationDelegate = self
         w.uiDelegate = self
-        if #available(iOS 16.4, *) { w.isInspectable = true }
+        #if DEBUG
+        if #available(iOS 16.4, *) { w.isInspectable = true }      // a computer may look inside only in test builds
+        #endif
         web = w
         view = w
 
@@ -55,7 +57,7 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
     }
 
     private func send(_ event: [String: Any]) {
-        guard let data = try? JSONSerialization.data(withJSONObject: event),
+        guard JSONSerialization.isValidJSONObject(event), let data = try? JSONSerialization.data(withJSONObject: event),
               let json = String(data: data, encoding: .utf8) else { return }
         web.evaluateJavaScript("window.eqpNative && window.eqpNative(\(json))", completionHandler: nil)
     }
@@ -87,11 +89,11 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void) {
-        guard message.frameInfo.isMainFrame, let b = message.body as? [String: Any], let cmd = b["cmd"] as? String else {
+        guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == baseURL.host, let b = message.body as? [String: Any], let cmd = b["cmd"] as? String else {
             replyHandler(nil, "bad message"); return
         }
         let p = Player.shared
-        let num = { (k: String) -> NSNumber? in b[k] as? NSNumber }
+        let num = { (k: String) -> NSNumber? in (b[k] as? NSNumber).flatMap { $0.doubleValue.isFinite ? $0 : nil } }
         switch cmd {
         case "search", "radio":
             Task {
@@ -189,6 +191,11 @@ final class WebViewController: UIViewController, WKScriptMessageHandlerWithReply
         guard let url = action.request.url, let scheme = url.scheme?.lowercased() else { decisionHandler(.allow); return }
         let isMain = action.targetFrame?.isMainFrame ?? true
         let web = ["http", "https", "about", "blob", "data"].contains(scheme)
+        // Only the app's own page may be here, because it can talk to the player: everything else opens in Safari or not at all.
+        if isMain && web && action.navigationType != .linkActivated && scheme != "about" && url.host != baseURL.host {
+            decisionHandler(.cancel)
+            return
+        }
         if !web || (isMain && action.navigationType == .linkActivated) {
             UIApplication.shared.open(url)          // other apps (a-Shell, Shortcuts) and outside links
             decisionHandler(.cancel)

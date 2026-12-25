@@ -214,6 +214,10 @@ final class Songs {
             do { return try await downloadOnce(track, name: n) }
             catch {
                 let via = (error as? RefusedError)?.via
+                if attempt == 0, via != nil, track["yt"] == nil, track["sc"] != nil {
+                    // SoundCloud's addresses only work for a while: asking again gets new ones. Once is enough.
+                    continue
+                }
                 guard track["yt"] != nil, attempt < 4, via != nil || !skip.isEmpty else {
                     throw via == nil ? error : ResolverError(message: "The audio server refused this song")
                 }
@@ -520,8 +524,8 @@ final class BackgroundTask {
         id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in self?.end() }
     }
     func end() {
-        DispatchQueue.main.async {
-            if self.id != .invalid { UIApplication.shared.endBackgroundTask(self.id); self.id = .invalid }
-        }
+        // iOS ends the app if this isn't done by the time its expiration handler returns, so no hop to the main queue.
+        guard Thread.isMainThread else { DispatchQueue.main.async { self.end() }; return }
+        if id != .invalid { UIApplication.shared.endBackgroundTask(id); id = .invalid }
     }
 }

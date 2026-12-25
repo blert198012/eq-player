@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
+        with: {persist-credentials: false}      # the tools downloaded below don\'t need the key
       - name: Prepare
         run: |
           curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip

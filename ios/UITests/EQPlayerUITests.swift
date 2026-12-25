@@ -51,10 +51,26 @@ final class EQPlayerUITests: XCTestCase {
         return p.reduce(0) { $0 * 60 + $1 }
     }
 
+    /// Types into the search box. The words of the last search are still there, also after the app was closed.
+    private func search(_ words: String) {
+        let q = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Search songs'")).firstMatch
+        tap(q)
+        sleep(1)
+        let clear = button("Clear search")
+        if clear.exists { tap(clear); sleep(1); tap(q); sleep(1) }
+        q.typeText(words + "\n")
+    }
+
     /// Says what was missing and what was on the screen instead.
     private func lost(_ what: String, file: StaticString, line: UInt) {
-        shot("x-missing")
-        for l in app.debugDescription.split(separator: "\n") where l.contains("label:") { print("[screen] \(l.trimmingCharacters(in: .whitespaces))") }
+        shot("x-missing-\(line)")
+        // Only what's in view: a long list would push the rest out of the log.
+        let high = app.frame.height
+        for l in app.debugDescription.split(separator: "\n") where l.contains("label:") {
+            let place = String(l).components(separatedBy: "{{").last ?? "", corner = place.components(separatedBy: "}").first ?? ""
+            let y = CGFloat(Double(corner.components(separatedBy: ", ").last ?? "") ?? 0)
+            if y >= 0 && y < high { print("[screen] " + String(l.trimmingCharacters(in: .whitespaces).prefix(170))) }
+        }
         XCTFail("Not on screen: \(what)", file: file, line: line)
     }
 
@@ -64,10 +80,7 @@ final class EQPlayerUITests: XCTestCase {
         sleep(3)
         shot("1-home-first")
         tap(button("Search"))
-        let q = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Search songs'")).firstMatch
-        tap(q)
-        sleep(1)
-        q.typeText("daft punk\n")
+        search("daft punk")
         let like = button("Save to Liked Songs")
         see(like, 40, "a heart")
         sleep(3)
@@ -119,10 +132,14 @@ final class EQPlayerUITests: XCTestCase {
         tap(button("Equalizer"))
         sleep(1)
         shot("6-eq")
-        tap(button("Presets"))
+        tap(button("Choose a preset"))
         sleep(1)
-        tap(button("Hip-Hop"))
+        // The row above the sliders has the same names, and may go on past the edge. The list that just opened comes later.
+        let hip = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] 'Hip-Hop'"))
+        see(hip.firstMatch, 10, "the presets")
+        tap(hip.allElementsBoundByIndex.last { app.frame.contains($0.frame) } ?? hip.firstMatch)
         sleep(3)
+        for part in ["Sound mode", "Custom", "Bass", "Treble"] { see(button(part), 5, "the Equalizer's \(part)") }
         shot("7-eq-preset")
         // The mini player opens the big one.
         tap(app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Open the player'")).firstMatch)
@@ -132,7 +149,8 @@ final class EQPlayerUITests: XCTestCase {
         // Close the app completely: the library, the EQ and the last song are still there.
         app.terminate()
         app.launch()
-        see(text("EQ: Hip-Hop"), 40, "the EQ is kept")
+        tap(button("Home"), 60)          // it opens on the page it was closed on
+        see(text("Your sound: Hip-Hop"), 40, "the EQ is kept")
         sleep(4)
         shot("9-home")
         tap(button("Library"))
@@ -150,10 +168,9 @@ final class EQPlayerUITests: XCTestCase {
         defer { try? FileManager.default.removeItem(atPath: refuse) }
         app.launch()
         tap(button("Search"), 60)
-        let q = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Search songs'")).firstMatch
-        tap(q)
-        sleep(1)
-        q.typeText("fleetwood mac\n")          // nothing the first test saved: a saved song plays without asking anyone
+        // Nothing the first test saved: a saved song plays without asking anyone. And songs that people put on SoundCloud
+        // themselves, because YouTube refuses every song on GitHub's Macs, also when the app may ask again.
+        search("phonk")
         see(button("Save to Liked Songs"), 40, "a heart")
         sleep(3)
         tap(inView(app.webViews.buttons.matching(NSPredicate(format: "label MATCHES %@", "(?s).* · [2-4]:[0-5][0-9]"))))
@@ -167,7 +184,7 @@ final class EQPlayerUITests: XCTestCase {
         if button("Close the player").exists, button("Close the player").isHittable { tap(button("Close the player")); sleep(1) }
         tap(button("Library"))
         tap(button("Equalizer"))
-        see(button("Presets"), 10, "the EQ screen opens")
+        see(button("Choose a preset"), 10, "the EQ screen opens")
         shot("18-after-refused")
         try? FileManager.default.removeItem(atPath: refuse)
         tap(button("Search"))
@@ -181,10 +198,7 @@ final class EQPlayerUITests: XCTestCase {
     func testVisitArtistAndPlaylist() {
         app.launch()
         tap(button("Search"), 60)
-        let q = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Search songs'")).firstMatch
-        tap(q)
-        sleep(1)
-        q.typeText("daft punk\n")
+        search("daft punk")
         let artist = app.webViews.buttons.matching(NSPredicate(format: "label ENDSWITH ', Artist'")).firstMatch
         see(artist, 40, "an artist")
         sleep(3)

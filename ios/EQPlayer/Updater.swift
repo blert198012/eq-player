@@ -22,7 +22,7 @@ final class Updater {
         return digits.last.flatMap { Int($0) }
     }
 
-    private func bundled(_ name: String) -> String {
+    func bundled(_ name: String) -> String {
         let parts = name.split(separator: ".")
         guard let url = Bundle.main.url(forResource: String(parts[0]), withExtension: String(parts[1])),
               let s = try? String(contentsOf: url, encoding: .utf8) else { return "" }
@@ -35,20 +35,23 @@ final class Updater {
         let mine = Updater.marker("eqp-ver", in: builtIn) ?? 0
         if let s = try? String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8),
            Updater.marker("eqp-api", in: s) == Updater.apiVersion,
-           let v = Updater.marker("eqp-ver", in: s), v > mine {
+           let v = Updater.marker("eqp-ver", in: s), v > mine, Updater.whole(s) {
             return s
         }
         return builtIn
     }
+
+    /// The last lines are there too, so it isn't half a file.
+    static func whole(_ s: String) -> Bool { s.contains("</html>") || s.contains("module.exports") }
 
     func checkForUpdates() {
         for f in files {
             guard let url = URL(string: base + f.remote) else { continue }
             var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
             req.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
-            URLSession.shared.dataTask(with: req) { data, resp, _ in
-                guard (resp as? HTTPURLResponse)?.statusCode == 200, let data = data,
-                      let s = String(data: data, encoding: .utf8),
+            URLSession.shared.dataTask(with: req) { data, resp, err in
+                guard err == nil, (resp as? HTTPURLResponse)?.statusCode == 200, let data = data,
+                      let s = String(data: data, encoding: .utf8), Updater.whole(s),
                       Updater.marker("eqp-api", in: s) == Updater.apiVersion,
                       let v = Updater.marker("eqp-ver", in: s) else { return }
                 let current = Updater.marker("eqp-ver", in: self.text(f.name)) ?? 0
