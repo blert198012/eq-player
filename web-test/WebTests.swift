@@ -104,12 +104,15 @@ final class WebTests: XCTestCase {
     func test6SoundCloud() { soundCloud("sc-test.html", "TAP1") }
     /// The app itself: a tap on a song that only SoundCloud's own player can play.
     func test7SoundCloudApp() { soundCloud("?scapp", "TAPROW") }
+    /// What the graphics chip gives a page, for "Voice only".
+    func test8Gpu() { soundCloud("gpu-test.html", "RUN") }
     private func soundCloud(_ page: String, _ first: String) {
         forget(); for _ in 0..<3 { open("http://localhost:8099/" + page); if reach(first, 90) { break } }
         var last = ""; let end = Date().addingTimeInterval(420)
         while Date() < end && last != "DONE" {
             let s = step(); if s == last { usleep(300_000); continue }; last = s; print("[look] " + s)
-            if s.hasPrefix("TAP") { sleep(1); shot("sc-" + s); safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(3); shot("sc-" + s + "-after") }
+            if s.hasPrefix("TAP") { sleep(1); for e in [safari.popovers.buttons.firstMatch, any(safari, "Close")] where e.exists && e.isHittable { e.tap(); sleep(1); break }      // a tip of Safari's own takes the tap otherwise
+                shot("sc-" + s); safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(3); shot("sc-" + s + "-after") }
             if s == "HOME" { XCUIDevice.shared.press(.home) }
             if s == "BACK" { safari.activate() }
         }

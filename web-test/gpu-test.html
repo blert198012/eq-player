@@ -1,0 +1,21 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The graphics chip</title><body style="background:#222"><script>
+// Can a page (and a worker of it) use the graphics chip here, and what does it offer? "Voice only" wants to run its network on it.
+const T0 = Date.now(), say = m => fetch('/log', {method: 'POST', body: ((Date.now() - T0) / 1000).toFixed(1) + ' ' + m}).catch(() => {});
+const look = async () => {
+  if (!navigator.gpu) return 'no navigator.gpu';
+  const a = await navigator.gpu.requestAdapter({powerPreference: 'high-performance'}); if (!a) return 'no adapter';
+  const l = a.limits, half = a.features.has('shader-f16'), d = await a.requestDevice({requiredFeatures: half ? ['shader-f16'] : [], requiredLimits: {maxBufferSize: l.maxBufferSize, maxStorageBufferBindingSize: l.maxStorageBufferBindingSize}});
+  // a hundred million multiply-adds, to see that it really counts
+  const n = 1 << 20, st = GPUBufferUsage.STORAGE, b = d.createBuffer({size: n * 4, usage: st | GPUBufferUsage.COPY_SRC}), r = d.createBuffer({size: 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ});
+  const p = await d.createComputePipelineAsync({layout: 'auto', compute: {entryPoint: 'main', module: d.createShaderModule({code: '@group(0) @binding(0) var<storage, read_write> o: array<f32>; @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3u) { var x = f32(g.x & 1023u) / 1024.0; for (var i = 0; i < 100; i++) { x = x * 0.5 + 0.25; } o[g.x] = x; }'})}});
+  const t = performance.now(), e = d.createCommandEncoder(), c = e.beginComputePass(); c.setPipeline(p); c.setBindGroup(0, d.createBindGroup({layout: p.getBindGroupLayout(0), entries: [{binding: 0, resource: {buffer: b}}]})); c.dispatchWorkgroups(n / 64); c.end(); e.copyBufferToBuffer(b, 0, r, 0, 16); d.queue.submit([e.finish()]);
+  await r.mapAsync(GPUMapMode.READ); const v = new Float32Array(r.getMappedRange())[3];
+  return `works (${v}, ${(performance.now() - t).toFixed(1)} ms), f16 ${half}, buffer ${l.maxBufferSize / 1048576} MB, bound ${l.maxStorageBufferBindingSize / 1048576} MB, in a group ${l.maxComputeWorkgroupStorageSize}, ${JSON.stringify([a.info?.vendor, a.info?.architecture, a.info?.device, a.info?.description])}, features ${[...a.features].join(' ')}`;
+};
+(async () => {
+  await say('STEP RUN'); await say('---- in the page: ' + await look().catch(e => 'FAILS: ' + e.message));
+  const w = new Worker(URL.createObjectURL(new Blob([`const look = ${look};look().catch(e => 'FAILS: ' + e.message).then(m => postMessage(m))`])));
+  await say('---- in a worker: ' + await Promise.race([new Promise(r => { w.onmessage = e => r(e.data); w.onerror = e => r('FAILS: ' + e.message); }), new Promise(r => setTimeout(r, 20000, 'no answer'))]));
+  await say('ok   looked'); await say('STEP DONE');
+})();
+</script>

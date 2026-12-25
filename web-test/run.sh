@@ -33,7 +33,7 @@ part() {      # part NAME [AUTO]: one test, with the page's own report
 xcodebuild build-for-testing -project web-test/WebTest.xcodeproj -scheme WebTest -destination "id=$UDID" -derivedDataPath build-web CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > build.log 2>&1 \
   || { grep -E "error:" build.log | sort -u | head -20; tail -n 20 build.log; exit 1; }
 yt() { kill $S 2>/dev/null; AUTO=yt node web-test/serve.js 8099 > /tmp/webt-server.log 2>&1 & S=$!; sleep 2; }
-if [ -n "$ONLY" ]; then [ "$ONLY" = test5YouTube ] && yt; part "$ONLY" 1500; [ -z "$bad" ] && echo "RESULT: $ONLY passed" || echo "RESULT: failed:$bad"; kill $S; [ -z "$bad" ]; exit; fi
+if [ -n "$ONLY" ]; then [ "$ONLY" = test5YouTube ] && yt; for t in $ONLY; do part "$t" 1500; done; [ -z "$bad" ] && echo "RESULT: $ONLY passed" || echo "RESULT: failed:$bad"; kill $S; [ -z "$bad" ]; exit; fi
 part test1Look 700          # the first test also waits for the simulator to wake up
 part test2Safari 900
 part test4Bar 900
