@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="a988ef88674a">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 31 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="196048584c0c">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 32 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -171,10 +171,10 @@ body.paused .bars i{animation-play-state:paused}
 
 #verBody .pad{padding-bottom:6px}
 .li.ver{padding-right:16px}
-.mv{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 6px 78px}
-.mv button{display:flex;align-items:center;gap:4px;min-height:32px;padding:0 12px;border-radius:16px;background:var(--s1);color:var(--dim);font-size:13px;font-weight:600}
-.mv .i{width:15px;height:15px;transition:transform .2s}
-.mv [aria-expanded=true] .i{transform:rotate(180deg)}
+.mup{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 6px 78px}
+.mup button{display:flex;align-items:center;gap:4px;min-height:32px;padding:0 12px;border-radius:16px;background:var(--s1);color:var(--dim);font-size:13px;font-weight:600}
+.mup .i{width:15px;height:15px;transition:transform .2s}
+.mup [aria-expanded=true] .i{transform:rotate(180deg)}
 .li.kid[hidden]{display:none}
 .li.kid .row{padding-left:32px}
 .li.kid .cv{width:42px;height:42px}
@@ -1639,7 +1639,7 @@ function renderResults(items) {
   const one = (t, i, o) => rowHtml(t, i, o), group = (t, i) => {
     const k = kids.get(i) || [], r = kids.rem?.get(i) || []; if (i === guessAt || folded.has(i)) return '';
     const but = (l, n, x) => l.length ? `<button class="press" data-fold="${x}" aria-expanded="false">${plural(l.length, n)}${ic('chevron-down')}</button>` : '', hid = (l, x) => l.map(j => one(items[j], j).replace('class="li"', `class="li kid" data-x="${x}" hidden`)).join('');
-    return one(t, i, {fan: true}) + (k.length || r.length ? `<li class="mv">${but(k, 'more upload', 'k')}${but(r, 'fan version', 'r')}</li>` + hid(k, 'k') + hid(r, 'r') : ''); };
+    return one(t, i, {fan: true}) + (k.length || r.length ? `<li class="mup">${but(k, 'more upload', 'k')}${but(r, 'fan version', 'r')}</li>` + hid(k, 'k') + hid(r, 'r') : ''); };
   const rows = (a, b) => { const h = items.slice(a, b).map((t, i) => group(t, a + i)).join(''); return h && `<ul class="list">${h}</ul>`; }, sec = (head, a, b) => { const h = rows(a, b); return h && head + h; }, at = items?.ytAt ?? items?.length, to = items?.ytTo ?? at;
   $('rList').innerHTML = (!items ? '' : items.length ? (at ? sec(`<div class="sech">Songs${items.asked ? `<small>for “${esc(items.asked)}”</small>` : ''}</div>`, 0, at) : '') + (to > at ? sec(`<div class="sech"><span>On YouTube<small>${YTX ? 'Your EQ works on these too.' : 'No EQ unless marked. Stops when you leave the app.'}</small></span></div>`, at, to) : '') + (items.length > to ? sec('<div class="sech">More from SoundCloud</div>', to) : '') : `<div class="empty"><b>No songs found</b>Check the spelling, or try fewer words.</div>`);
 }
@@ -2275,21 +2275,29 @@ $('back').addEventListener('click', () => showView(lastView));
 // becomes 32 yes/no answers (is this band rising against the next one?). The same recording gives nearly the same answers,
 // also as an MP3 or with more bass; another one agrees on about half of them, like tossing a coin.
 const FP = {n: 2048, hop: 128, rate: 44100 / 8};
-function soundPrint(chans, rate = 44100) {
+// by 2: every other moment only, in half the time. It can be compared with a full one (see printDiff).
+function soundPrint(chans, rate = 44100, by = 1) {
   const step = Math.round(rate / FP.rate), len = Math.floor(chans[0].length / step), x = new Float32Array(len), N = FP.n, H = N / 2;
   for (const c of chans) for (let i = 0, k = 0; i < len; i++) { let s = 0; for (let j = 0; j < step; j++) s += c[k++]; x[i] += s; }
   const win = new Float32Array(N), cos = new Float32Array(H), sin = new Float32Array(H), rev = new Uint16Array(N), edge = [];
   for (let i = 0; i < N; i++) { win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / N); rev[i] = rev[i >> 1] >> 1 | (i & 1 ? H : 0); }
   for (let i = 0; i < H; i++) { cos[i] = Math.cos(2 * Math.PI * i / N); sin[i] = -Math.sin(2 * Math.PI * i / N); }
   for (let b = 0; b <= 33; b++) edge.push(Math.round(300 * Math.pow(2000 / 300, b / 33) * N / FP.rate));
-  const count = Math.max(0, Math.floor((len - N) / FP.hop) + 1), re = new Float32Array(N), im = new Float32Array(N), E = [], out = new Uint32Array(Math.max(0, count - 2));
+  const count = Math.max(0, Math.floor((len - N) / FP.hop) + 1), re = new Float32Array(N), im = new Float32Array(N), E = [], gap = 2 / by, out = new Uint32Array(Math.max(0, Math.ceil((count - 2) / by)));
   // Two moments at once: one is the real part, the next the imaginary part of the same transform, and they come apart again after it.
-  const seen = e => { E.push(e); const f = E.length - 1; if (f > 1) { const o = E[f - 2]; let w = 0; for (let b = 0; b < 32; b++) if (e[b] - e[b + 1] > o[b] - o[b + 1]) w |= 1 << b; out[f - 2] = w >>> 0; E[f - 2] = null; } };
-  for (let f = 0; f < count; f += 2) {
-    const two = f + 1 < count, at = f * FP.hop, bt = at + FP.hop;
+  const seen = e => { E.push(e); const f = E.length - 1; if (f >= gap) { const o = E[f - gap]; let w = 0; for (let b = 0; b < 32; b++) if (e[b] - e[b + 1] > o[b] - o[b + 1]) w |= 1 << b; out[f - gap] = w >>> 0; E[f - gap] = null; } };
+  for (let f = 0; f < count; f += 2 * by) {
+    const two = f + by < count, at = f * FP.hop, bt = at + FP.hop * by;
     for (let i = 0; i < N; i++) { const r = rev[i]; re[r] = x[at + i] * win[i]; im[r] = two ? x[bt + i] * win[i] : 0; }
-    for (let size = 2; size <= N; size *= 2) for (let half = size / 2, st = N / size, a = 0; a < N; a += size) for (let j = 0, k = 0; j < half; j++, k += st) {
-      const p = a + j, q = p + half, r = re[q] * cos[k] - im[q] * sin[k], m = re[q] * sin[k] + im[q] * cos[k]; re[q] = re[p] - r; im[q] = im[p] - m; re[p] += r; im[p] += m;
+    // The transform, two steps in one (2048 = 2 x 4 x 4 x 4 x 4 x 4): a third fewer multiplications and half the walks through memory.
+    for (let p = 0; p < N; p += 2) { const r = re[p + 1], m = im[p + 1]; re[p + 1] = re[p] - r; im[p + 1] = im[p] - m; re[p] += r; im[p] += m; }
+    for (let h = 2; h < N; h *= 4) for (let j = 0, st = H / h / 2; j < h; j++) {
+      const u = j * st, c1 = cos[u], s1 = sin[u], c2 = cos[2 * u], s2 = sin[2 * u], c3 = c1 * c2 - s1 * s2, s3 = c1 * s2 + s1 * c2;
+      for (let p = j; p < N; p += 4 * h) {
+        const q = p + h, v = q + h, w = v + h, br = re[q] * c2 - im[q] * s2, bi = re[q] * s2 + im[q] * c2, cr = re[v] * c1 - im[v] * s1, ci = re[v] * s1 + im[v] * c1, dr = re[w] * c3 - im[w] * s3, di = re[w] * s3 + im[w] * c3;
+        const a0 = re[p] + br, b0 = im[p] + bi, a1 = re[p] - br, b1 = im[p] - bi, a2 = cr + dr, b2 = ci + di, a3 = ci - di, b3 = dr - cr;
+        re[p] = a0 + a2; im[p] = b0 + b2; re[v] = a0 - a2; im[v] = b0 - b2; re[q] = a1 + a3; im[q] = b1 + b3; re[w] = a1 - a3; im[w] = b1 - b3;
+      }
     }
     const e = new Float32Array(33), g = new Float32Array(33);
     for (let b = 0; b < 33; b++) for (let i = edge[b]; i < edge[b + 1]; i++) { const h = N - i, a = re[i] + re[h], c = im[i] - im[h], u = im[i] + im[h], v = re[h] - re[i]; e[b] += (a * a + c * c) / 4; g[b] += (u * u + v * v) / 4; }
@@ -2299,8 +2307,13 @@ function soundPrint(chans, rate = 44100) {
 }
 const ones = v => { v -= v >>> 1 & 0x55555555; v = (v & 0x33333333) + (v >>> 2 & 0x33333333); return Math.imul(v + (v >>> 4) & 0x0f0f0f0f, 0x01010101) >>> 24; };
 // How different two prints are at the place where they fit best: {off: share of different answers, at: seconds that b is later}
+// One of them may be a print of every other moment (.half): then only those moments are compared.
 function printDiff(a, b, from = 0, secs = 10) {
-  const T = FP.rate / FP.hop, A = Math.round(from * T), n = Math.min(Math.round(secs * T), a.length - A), best = {off: 1, at: 0}; if (n < T * 5) return best;
+  const T = FP.rate / FP.hop, A = Math.round(from * T), la = a.length * (a.half ? 2 : 1), lb = b.length * (b.half ? 2 : 1), n = Math.min(Math.round(secs * T), la - A), best = {off: 1, at: 0}; if (n < T * 5) return best;
+  if (a.half || b.half) {
+    for (let o = 0; o + n <= lb; o++) { let d = 0, m = 0; if (a.half) for (let i = A & 1; i < n; i += 2, m++) d += ones(a[A + i >> 1] ^ b[o + i]); else for (let i = o & 1; i < n; i += 2, m++) d += ones(a[A + i] ^ b[o + i >> 1]); d /= m * 32; if (d < best.off) { best.off = d; best.at = (o - A) / T; } }
+    return best;
+  }
   for (let o = -A; o + A + n <= b.length; o++) { if (o + A < 0) continue; let d = 0; for (let i = 0; i < n; i++) d += ones(a[A + i] ^ b[A + o + i]); d /= n * 32; if (d < best.off) { best.off = d; best.at = o / T; } }
   return best;
 }
@@ -2319,18 +2332,19 @@ function stretch(pcm, k, rate) {
 
 /* ---------- the official clip, looked for in an upload ---------- */
 // Prints are made beside the page (in a worker), so nothing on the screen stands still while a song is being checked.
-// ink(wave, k): the print of a wave (44.1 kHz, one channel) played k times as fast.
+// ink(wave, k, by): the print of a wave (44.1 kHz, one channel) played k times as fast. by 2: of every other moment.
 const ink = (() => {
-  let ws = null, n = 0; const jobs = new Map(), here = (x, k) => soundPrint([k === 1 ? x : faster(x, k)]);
+  let ws = null, n = 0; const jobs = new Map(), here = (x, k, by) => soundPrint([k === 1 ? x : faster(x, k)], 44100, by), many = Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 1));
   const start = () => { try {
-    const u = URL.createObjectURL(new Blob([`const FP=${JSON.stringify(FP)};${soundPrint};${faster};onmessage=e=>{const{id,x,k}=e.data;const p=soundPrint([k===1?x:faster(x,k)]);postMessage({id,p},[p.buffer])}`], {type: 'text/javascript'}));
-    ws = [0, 1].map(() => { const w = new Worker(u); w.busy = 0; w.onmessage = e => { w.busy--; const j = jobs.get(e.data.id); jobs.delete(e.data.id); j?.ok(e.data.p); };
-      w.onerror = () => { ws = []; for (const j of jobs.values()) j.ok(here(j.x, j.k)); jobs.clear(); }; return w; });
+    const u = URL.createObjectURL(new Blob([`const FP=${JSON.stringify(FP)};${soundPrint};${faster};onmessage=e=>{const{id,x,k,by}=e.data;const p=soundPrint([k===1?x:faster(x,k)],44100,by);postMessage({id,p},[p.buffer])}`], {type: 'text/javascript'}));
+    ws = Array.from({length: many}, () => { const w = new Worker(u); w.busy = 0; w.onmessage = e => { w.busy--; const j = jobs.get(e.data.id); jobs.delete(e.data.id); j?.ok(e.data.p); };
+      w.onerror = () => { ws = []; for (const j of jobs.values()) j.ok(here(j.x, j.k, j.by)); jobs.clear(); }; return w; });
   } catch { ws = []; } };
-  return (x, k = 1) => {
-    if (!ws) start(); if (!ws.length) return Promise.resolve(here(x, k));
-    return new Promise(ok => { const id = ++n, w = ws[0].busy <= ws[1].busy ? ws[0] : ws[1]; w.busy++; jobs.set(id, {ok, x, k}); w.postMessage({id, x, k}); });
+  const go = (x, k, by) => {
+    if (!ws) start(); if (!ws.length) return Promise.resolve(here(x, k, by));
+    return new Promise(ok => { const id = ++n, w = ws.reduce((a, b) => b.busy < a.busy ? b : a); w.busy++; jobs.set(id, {ok, x, k, by}); w.postMessage({id, x, k, by}); });
   };
+  return (x, k = 1, by = 1) => go(x, k, by).then(p => { if (by === 2) p.half = true; return p; });
 })();
 // No preview anywhere, but the length of the official song is known, and only sped up or slowed copies are to be had. When two
 // people's copies that name the artist (there are many songs called "Location"), each played at the speed that makes it as long as the official one, are the same recording, that's the song.
@@ -2362,7 +2376,8 @@ async function clipFind(x, p, t, s, wide) {
   const c = await openUp(x, t, s), secs = p.wave.length / 44100, guess = p.dur / x.dur, one = Math.abs(guess - 1) <= .02 || x.dur > p.dur * 1.5 || x.dur > p.dur && !wide && x.dur < p.dur * 1.02;
   const g = Math.round(guess * 200) / 200, ks = one ? [1] : (wide ? [3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8] : [0, 1, -1, 2, -2]).map(j => g + j * .005);
   const clip = k => (p.inks ||= new Map()).get(k.toFixed(4)) || (p.inks.set(k.toFixed(4), ink(p.wave, k)), p.inks.get(k.toFixed(4)));
-  const hear = async (a, b) => ink(mono(await decode(await mp4File(c.head, await pieces(c, a, b)).arrayBuffer()))), mid = (p.rel ?? .4) * (one ? p.dur : x.dur) + (p.rel == null ? 0 : secs / 2);
+  const half = k => { const at = k.toFixed(4), l = p.halves ||= new Map(); if (p.inks?.has(at)) return clip(k); if (!l.has(at)) l.set(at, ink(p.wave, k, 2)); return l.get(at); };      // for finding the exact speed
+  const hear = async (a, b, by) => ink(mono(await decode(await mp4File(c.head, await pieces(c, a, b)).arrayBuffer())), 1, by), mid = (p.rel ?? .4) * (one ? p.dur : x.dur) + (p.rel == null ? 0 : secs / 2);
   const parts = []; for (let i = 0; i < c.n && c.starts[i] < p.dur / (one ? 1 : guess); i += 3) parts.push(i);
   const far = i => Math.max(0, c.starts[i] - mid, mid - c.starts[Math.min(c.n, i + 3)]); parts.sort((a, b) => far(a) - far(b)); if (p.start) parts.length = Math.min(parts.length, 2);
   // Each look takes in one piece more than the step, or a clip that lies across the edge gets lost.
@@ -2370,7 +2385,7 @@ async function clipFind(x, p, t, s, wide) {
   let best = {off: 1}; const spots = [];
   for (let i = 0; i < parts.length && best.off >= .17; i += 2) {
     await Promise.all(parts.slice(i, i + 2).map(async a => {
-      const q = await ((c.inks ||= {})[a] ||= hear(a, Math.min(c.n, a + 4))); let top = {off: 1};
+      const q = await ((c.inks ||= {})[a] ||= hear(a, Math.min(c.n, a + 4), 2)); let top = {off: 1};
       for (const k of ks) { if (top.off < .25) break; const b = await clip(k), len = secs / k; for (const from of len > 15.5 ? [.6, len - 7.6] : [.6, Math.max(.7, len - 7.6)]) { const d = printDiff(b, q, from, 6.5); if (d.off < top.off) top = {off: d.off, at: c.starts[a] + d.at, k}; } }
       spots.push(top); if (top.off < best.off) best = top;
     }));
@@ -2381,7 +2396,7 @@ async function clipFind(x, p, t, s, wide) {
   best = {off: 1};
   for (const o of tops) {
     const a = pieceAt(c, Math.max(0, o.at - 1)), b = pieceAt(c, Math.min(x.dur - .1, o.at + secs / o.k + 1)) + 1, q = await hear(a, b);
-    const whole = async k => { const d = printDiff(await clip(k), q, .4, secs / k - 1); return {off: d.off, at: c.starts[a] + d.at, k}; };
+    const whole = async k => { const d = printDiff(await half(k), q, .4, secs / k - 1); return {off: d.off, at: c.starts[a] + d.at, k}; };
     let d = await whole(o.k);
     if (d.off > .15 && d.off < (o.off < .25 ? .47 : .43)) for (let w = one ? .004 : .0025; w > .0003; w /= 2) for (const k of [d.k * (1 + w), d.k * (1 - w)]) { const e = await whole(k); if (e.off < d.off - (one ? .015 : 0)) d = e; }
     if (d.off < best.off) best = d; if (best.off < .15) break;
@@ -2401,14 +2416,17 @@ async function clipStand(t, r, s, p) {
     if (!hits(o)) close.push(o); return hits(o) ? o.hit : null;
   };
   const best = () => close.length ? close.sort((a, b) => a.off - b.off)[0].hit : null;
-  // Two at a time, until the clip was found somewhere: from then on a look is quick.
-  const round = async (l, f) => {
-    for (let i = 0, n = 2; i < l.length; i += n, n = p.rel == null ? 2 : 4) {
-      const hit = (await Promise.all(l.slice(i, i + n).map(x => f(x).catch(e => { oops = e; return null; })))).find(Boolean); if (hit) return hit; if (s.dead) throw new Error('gone');
-      if (Date.now() - since > 14000) break;
-    }
-    return null;
-  };
+  // Two at a time (four once the clip was found somewhere: from then on a look is quick). The next one starts as soon as one is
+  // done, and the first that is the song ends it.
+  const round = (l, f) => new Promise((yes, no) => {
+    let i = 0, going = 0, over = false; const end = (go, x) => { if (!over) { over = true; go(x); } };
+    const more = () => {
+      if (over) return; if (s.dead) return end(no, new Error('gone'));
+      while (going < (p.rel == null ? 2 : 4) && i < l.length && Date.now() - since < 14000) { const x = l[i++]; going++; f(x).catch(e => { oops = e; return null; }).then(hit => { going--; if (hit) end(yes, hit); else more(); }); }
+      if (!going) end(yes, null);
+    };
+    more();
+  });
   const twin = x => Math.abs(x.dur / p.dur - 1) <= .02, twins = r.tries.filter(twin), others = r.tries.filter(x => !twin(x)), paced = [...(r.slow || []), ...others.filter(x => x.dur < p.dur * 1.4 && x.dur > p.dur * .7)].sort((a, b) => !!a.wet - !!b.wet).slice(0, 10), long = others.filter(x => x.dur >= p.dur * 1.4);
   const turns = Array.from({length: Math.max(paced.length, long.length)}, (_, i) => [long[i], paced[i]]).flat().filter(Boolean);      // one of each: either kind can be the one
   const hit = await round(twins, test(false)) || best() || await round(turns, test(false)) || best() || await round(paced.slice(0, 4), test(true)) || best();
