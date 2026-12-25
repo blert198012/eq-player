@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="1fd27d61bd54">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 41 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="e787dbcdfc2f">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 42 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -1759,12 +1759,12 @@ function webMix(yt, sc, q, tw = new Map()) {
   const good = t => !other(t) && t.dur > 60 && t.dur < 1200, whole = (t, n = bareName(t)) => good(t) && fits(t) === 1 && n.split(' ').every(w => ws.some(x => almost(x, w))), core = t => whole(t, flat(t.title.replace(/\s*[(\[].*$/, '')) || '-');
   // Only the artist's name was typed. ("thunder" is a band too, but the song is further up.)
   const titled = own.findIndex(t => whole(t)), artist = own.slice(0, titled < 0 ? own.length : titled).map(t => t.artist).find(a => { const n = flat(a).split(' '), l = ws.filter(w => !FILLER.test(w)); return l.length && l.every(w => n.some(x => almost(x, w))) && (n.length === l.length || people(a).includes(l.join(''))); });
-  // The song that was asked for: the artist's own video. Where that isn't among them, two others of the same length will do.
+  // The song that was asked for: the artist's own video. It's on top even when nobody has it with the EQ: a remix isn't what was asked for. Where that isn't among them, two others of the same length will do.
   // YouTube also knows songs by a line from the lyrics: then it's the artist's own video near the top of its list.
   const meant = t => good(t) && (fits(t) >= .5 && (n => n.filter(w => ws.some(x => almost(x, w))).length >= n.length / 2)(bareName(t).split(' ')) || ws.length > 4 && /[MB] views/.test(t.plays || ''));
   const first = artist ? null : own[titled] || own.find(core) || yt.find(t => whole(t) && yt.some(o => o !== t && alikeName(t, o) && near(t, o))) || yt.slice(0, 3).find(t => own.includes(t) && meant(t));
-  const all = !first ? [] : (own.includes(first) ? own : yt).filter(t => alikeName(t, first) && good(t)), quiet = t => yt.some(o => alikeName(o, t) && noSound.has(o.key));
-  const song = all.length && !quiet(first) && (all.find(t => REAL.has(t.key)) || !own.includes(first) && first || all.filter(t => t.dur > first.dur * .6).sort((x, y) => x.dur - y.dur)[0]);      // a music video is often longer than the song
+  const all = !first ? [] : (own.includes(first) ? own : yt).filter(t => alikeName(t, first) && good(t));
+  const song = all.length && (all.find(t => REAL.has(t.key)) || !own.includes(first) && first || all.filter(t => t.dur > first.dur * .6).sort((x, y) => x.dur - y.dur)[0]);      // a music video is often longer than the song
   const once = l => l.filter((t, i) => l.findIndex(o => alikeName(o, t)) === i), theirs1 = artist ? own.filter(t => good(t) && people(t.artist).some(n => people(artist).includes(n))) : [], sureOnes = once(theirs1.filter(t => REAL.has(t.key))).slice(0, 5);
   const tops = song ? [song] : sureOnes, used = new Set(tops);
   const top = tops.map(t => { const s = sc.find(s => !s.by && s.known && !used.has(s) && !other(s) && alikeName(s, t) && s.dur > t.dur * .7 && s.dur < t.dur * 1.1); if (s) used.add(s); return s || t; });
