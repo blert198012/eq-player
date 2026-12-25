@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="b66b02f4141b">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 33 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="156c5b039ec8">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 34 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -3002,11 +3002,14 @@ for (const a of [fx, raw, raw2]) {
   a.addEventListener('playing', () => { if (mine()) { if (!a.paused) HP.on = true; setPlayIcon(true); hpPos(); } });      // iOS may start it again by itself after a call
   a.addEventListener('waiting', () => { if (mine() && !a.paused) setLoading(true); });
   a.addEventListener('pause', () => { if (mine() && !a.ended && !HP.wait) { HP.on = false; setPlayIcon(false); hpPos(); } });
-  a.addEventListener('timeupdate', () => { if (mine() && !HP.wait) { hpEdge(); if (HP.over !== HP.w) tick(); } });
+  a.addEventListener('timeupdate', () => { if (mine() && !HP.wait) { if (!a.error && a.readyState > 1) HP.seen = {w: HP.w, t: hpTime()}; hpEdge(); if (HP.over !== HP.w) tick(); } });
   a.addEventListener('ended', () => { if (mine()) hpEnded(); });
   a.addEventListener('error', () => { 
     if (mode !== 'host' || a === fx || !/^blob:/.test(a.dataset.url || '')) return;
-    const url = a.dataset.url; if (++a.tries < 6) { setTimeout(() => { if (a.dataset.url !== url) return; a.src = url; if (mine() && HP.on) hpPlay(); }, 60); return; }     // finished sound is always good: load it again
+    const url = a.dataset.url; if (++a.tries < 6) {               // finished sound is always good: load it again, and go on from the same place
+      const n = a.tries, t = mine() ? hpTime() : 0, at = mine() && t < HP.base + .3 && HP.seen?.w === HP.w ? HP.seen.t : t;
+      setTimeout(() => { if (a.dataset.url !== url) return; if (mine()) hpUse(HP.w, at); else a.src = url; a.tries = n; }, 60); return;
+    }
     if (mine()) { const at = hpTime(); HP.job++; hpFailed(queue[idx], 'broken', at); }
   });
 }

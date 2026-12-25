@@ -119,10 +119,14 @@ final class EQPlayerUITests: XCTestCase {
         tap(button("Equalizer"))
         sleep(1)
         shot("6-eq")
-        tap(button("Presets"))
+        tap(button("Choose a preset"))
         sleep(1)
-        tap(button("Hip-Hop"))
+        // The row above the sliders has the same names, and may go on past the edge. The list that just opened comes later.
+        let hip = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] 'Hip-Hop'"))
+        see(hip.firstMatch, 10, "the presets")
+        tap(hip.allElementsBoundByIndex.last { app.frame.contains($0.frame) } ?? hip.firstMatch)
         sleep(3)
+        for part in ["Sound mode", "Custom", "Bass", "Treble"] { see(button(part), 5, "the Equalizer's \(part)") }
         shot("7-eq-preset")
         // The mini player opens the big one.
         tap(app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Open the player'")).firstMatch)
@@ -132,7 +136,7 @@ final class EQPlayerUITests: XCTestCase {
         // Close the app completely: the library, the EQ and the last song are still there.
         app.terminate()
         app.launch()
-        see(text("EQ: Hip-Hop"), 40, "the EQ is kept")
+        see(text("Your sound: Hip-Hop"), 40, "the EQ is kept")
         sleep(4)
         shot("9-home")
         tap(button("Library"))
@@ -167,7 +171,7 @@ final class EQPlayerUITests: XCTestCase {
         if button("Close the player").exists, button("Close the player").isHittable { tap(button("Close the player")); sleep(1) }
         tap(button("Library"))
         tap(button("Equalizer"))
-        see(button("Presets"), 10, "the EQ screen opens")
+        see(button("Choose a preset"), 10, "the EQ screen opens")
         shot("18-after-refused")
         try? FileManager.default.removeItem(atPath: refuse)
         tap(button("Search"))

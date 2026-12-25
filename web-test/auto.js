@@ -25,6 +25,7 @@
       const net = (n, f, name) => (...a) => { const s = performance.now(), r = f(...a), t = x => () => { if (mode !== 'host' || !HP.w) __say('     ' + n + ' ' + name(a) + x + (performance.now() - s).toFixed(0) + ' ms'); }; r.then(t(' took '), t(' failed after ')); return r; };
       svc = net('asking for', svc, a => a[0] + ' ' + (a[1]?.src || '')); pull = net('a piece from', pull, a => new URL(a[0]).hostname.slice(0, 20));
       const bad = hpFailed; hpFailed = (t, e, at) => { __say('     no sound for “' + t.title.slice(0, 20) + '”: ' + (e?.message || e)); return bad(t, e, at); }; })()`);
+    E(`for (const [n, a] of [['live', fx], ['A', raw], ['B', raw2]]) for (const e of ['error', 'emptied', 'stalled']) a.addEventListener(e, () => { if (a === HP.cur && a.dataset.url) __say('     sound ' + n + ': ' + e + ' ' + (a.error?.message || '') + ' at ' + hpTime().toFixed(1)); })`);
     E(`startQueue(__s, 0, {from: 'Test', name: 'Test'})`);
     setInterval(() => { if (++ticks % 3 === 0) say('     ' + state()); }, 1000);
     try {
