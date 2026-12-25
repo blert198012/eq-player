@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="8b14b46a844b">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 17 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="a83c4fd83f62">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 18 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -2169,11 +2169,19 @@ function hpStart(t, at) {
     } catch (e) { if (!gone()) hpFailed(t, e, at); }
   })();
 }
+// How many pieces to begin with. Two sound half a second sooner than four, but then the rest has to be there within 20 seconds.
+// So two only when the connection is quick enough for that: two pieces that aren't here yet are timed.
+async function quickly(s, i, b) {
+  const T = performance.now(), l = Array.from({length: b - i}, (_, k) => i + k), have = l.filter(k => s.seg[k]).length, get = l.filter(k => !s.seg[k]).slice(0, 2);
+  await Promise.all([pieces(s, i, i + 2), ...get.map(k => piece(s, k))]);
+  return (performance.now() - T) / Math.max(1, get.length) * (b - i - have - get.length) < 9000 ? 2 : QUICK;
+}
 // From HP.at on: a few pieces first, then the rest.
 async function hpGo(gone) {
   const s = HP.s, i = pieceAt(s, HP.at), [, b] = winOf(s, i);
   if (s.parts && b - i > QUICK + 2) {
-    const q = await finish(s, i, i + QUICK, gone); if (gone()) return drop(q);
+    const n = await quickly(s, i, b); if (gone()) return;
+    const q = await finish(s, i, i + n, gone); if (gone()) return drop(q);
     hpUse(q, HP.at);
   } else HP.wait = true;
   hpSettle();
