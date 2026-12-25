@@ -1,5 +1,5 @@
 /* eqp-api: 2 */
-/* eqp-ver: 10 */
+/* eqp-ver: 11 */
 // EQ Player network logic for the iPhone app. Runs inside the app's own JavaScript engine
 // (JavaScriptCore), not in the web page, so it is not limited by browser CORS rules and keeps
 // working while the phone is locked. It only finds songs and works out where their audio is;
