@@ -702,6 +702,8 @@ var EQR = (function () {
   // One song, spelled differently: YouTube often has "Sh*t", "F**k" or "B!tch" where SoundCloud has the word itself, and names
   // are written like "Dumb3r" or "A$AP". This gives the plain word, so both are the same. A star that hides an unknown word: left out.
   var HIDDEN = 'shit fuck bitch nigga ass hoe pussy dick fucking fuckin fucked fucker bullshit bitches niggas hoes shitty shittin motherfucker motherfuckin motherfucking motherfuckers whore whores damn cunt cock cum tits slut sluts sex sexy porn asshole asses dicks fucks shits kill killer killing killed kills suicide suicidal murder dead death die gun guns drug drugs weed coke crack cocaine heroin meth molly xanax percocet perc percs blunt rape hell bastard faggot retard retarded'.split(' ');
+  // "BAND4BAND", "Love4Ever", "One4Me": there the 4 is a word, not an A. ("Bec4me" isn't one of them.)
+  function isFor(a, b) { a = a.toLowerCase(); b = b.toLowerCase(); return a === b || a.length > 1 && /[aeiouy]/.test(a) && a !== 'bec' && /^(me|u|you|ya|us|him|her|it|ever|eva|life|love|real|that|this|your|my|money|nothing|free|bed|christmas|hire|sale)$/.test(b); }
   function spelled(s) {
     s = String(s || ''); if (!/[*$!@#%\u0024]|\d/.test(s) && !/[a-z]x[a-z]|sht|fck|btch|fuk/i.test(s)) return s;
     return s.replace(/[\p{L}\d*$!@#%]+/gu, function (w) {
@@ -715,7 +717,7 @@ var EQR = (function () {
       }
       low = {bxtch: 'bitch', btch: 'bitch', biatch: 'bitch', sht: 'shit', shxt: 'shit', fck: 'fuck', fxck: 'fuck', fuk: 'fuck', phuck: 'fuck', fckin: 'fuckin', fxckin: 'fuckin', fcking: 'fucking', nxgga: 'nigga', dxck: 'dick', pxssy: 'pussy'}[low]; if (low) return low;
       return core.replace(/\$+(?=\p{L})|(\p{L})\$+/gu, function (x, l) { return (l || '') + x.replace(/[^$]/g, '').replace(/\$/g, 's'); }).replace(/(\p{L})!(?=\p{L})/gu, '$1i').replace(/(\p{L})@(?=\p{L})/gu, '$1a')
-        .replace(/(\p{L})([013457])(?=\p{L})/gu, function (x, l, d) { return l + {0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't'}[d]; });
+        .replace(/(\p{L})([013457])(?=\p{L})/gu, function (x, l, d, at, all) { return d === '4' && isFor(all.slice(0, at + 1), all.slice(at + 2)) ? x : l + {0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't'}[d]; });
     });
   }
   /*spell end*/
