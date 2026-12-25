@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="dc353810c591">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 26 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="e55e84a1abc8">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 27 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -527,7 +527,7 @@ body.kb .dock{visibility:hidden}
 img[data-src]:not(.pic){visibility:hidden}
 
 /* on a computer (desk.js): the menu at the side, the player along the bottom. The same condition as DESK in app1.js. */
-.dk,.sarr{display:none}
+@media not all and (min-width:820px) and (min-height:501px) and (hover:hover) and (pointer:fine){.dk,.sarr{display:none!important}}
 @media (hover:hover) and (pointer:fine){
 .li:hover,.pl:hover,.act:hover,.rq:hover{background:rgba(255,255,255,.06)}
 .li:hover .row{background:none}
