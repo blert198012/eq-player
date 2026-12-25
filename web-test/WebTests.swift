@@ -100,6 +100,18 @@ final class WebTests: XCTestCase {
         XCTAssertTrue(self.reach("BACK", 90), "didn't get through HOME: " + self.step()); XCTAssertTrue(self.find(icon), "the icon is gone"); icon.tap(); sleep(3); self.shot("yt-3")
         XCTAssertTrue(self.reach("DONE", 120), "didn't finish: " + self.step()); self.shot("yt-4")
     } }
+    /// SoundCloud's own player inside a page (sc-test.html): which starts iOS allows. It only finds out, so nothing here has to work.
+    func test6SoundCloud() {
+        forget(); for _ in 0..<3 { open("http://localhost:8099/sc-test.html"); if reach("TAP1", 60) { break } }
+        var last = ""; let end = Date().addingTimeInterval(420)
+        while Date() < end && last != "DONE" {
+            let s = step(); if s == last { usleep(300_000); continue }; last = s; print("[look] " + s)
+            if s.hasPrefix("TAP") { sleep(1); shot("sc-" + s); safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(3); shot("sc-" + s + "-after") }
+            if s == "HOME" { XCUIDevice.shared.press(.home) }
+            if s == "BACK" { safari.activate() }
+        }
+        XCTAssertEqual(last, "DONE")
+    }
     private func fromHome(_ then: (XCUIElement) -> Void) {
         forget(); open("http://localhost:8099/")
         guard let menu = bar("Share") ?? bar("More") ?? bar("Page Menu") else { list("no menu"); return XCTFail("no menu in Safari's bar") }
