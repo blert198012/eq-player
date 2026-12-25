@@ -100,6 +100,20 @@ final class WebTests: XCTestCase {
         XCTAssertTrue(self.reach("BACK", 90), "didn't get through HOME: " + self.step()); XCTAssertTrue(self.find(icon), "the icon is gone"); icon.tap(); sleep(3); self.shot("yt-3")
         XCTAssertTrue(self.reach("DONE", 120), "didn't finish: " + self.step()); self.shot("yt-4")
     } }
+    /// The tab bar in the Home Screen app: touched where it is on the screen, whatever iOS has been doing (taps.js).
+    func test9Taps() { fromHome { icon in
+        let w = self.home.frame.width, h = self.home.frame.height
+        func at(_ i: Double, _ y: Double) { self.home.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: w * (i + 0.5) / 4, dy: h - y)).tap() }
+        var last = ""; let end = Date().addingTimeInterval(600)
+        while Date() < end && last != "DONE" {
+            let s = self.step(); if s == last { usleep(200_000); continue }; last = s; print("[look] " + s)
+            if s.hasPrefix("NAV") { self.shot("tap-" + s); for i in 0..<4 { at(Double(i), 62); usleep(900_000) }; self.shot("tap-" + s + "-after") }
+            if s.hasPrefix("KEYS") { at(1, 62); sleep(1); at(1, 62); sleep(2); self.shot("tap-" + s) }
+            if s.hasPrefix("HOME") || s.hasPrefix("KEYSHOME") { XCUIDevice.shared.press(.home); sleep(2); XCTAssertTrue(self.find(icon), "the icon is gone"); icon.tap() }
+            if s.hasPrefix("AGAIN") { XCUIApplication(bundleIdentifier: "com.apple.webapp").terminate(); XCUIDevice.shared.press(.home); sleep(2); XCTAssertTrue(self.find(icon), "the icon is gone"); icon.tap() }
+        }
+        XCTAssertEqual(last, "DONE")
+    } }
     /// SoundCloud's own player inside a page (sc-test.html): which starts iOS allows. It only finds out, so nothing here has to work.
     func test6SoundCloud() { soundCloud("sc-test.html", "TAP1") }
     /// The app itself: a tap on a song that only SoundCloud's own player can play.
