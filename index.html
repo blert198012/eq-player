@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="7e85aed42c72">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 24 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="39983ed93205">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 25 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -3784,10 +3784,10 @@ function drawBands() {
   $('hrTog').setAttribute('aria-checked', S.hr);
   $('bassTog').setAttribute('aria-checked', S.bassOn);
   $('knobs').classList.toggle('bassoff', !S.bassOn);
-  drawModes();
+  drawSound();
 }
 // The sound modes: on the equalizer and in the settings.
-function drawModes() {
+function drawSound() {
   const now = modeNow();
   document.querySelectorAll('[data-modes]').forEach(el => {
     if (!el.firstChild) el.innerHTML = `<div class="mrow" role="radiogroup" aria-label="Sound mode">${Object.entries(MODES).map(([k, m]) => `<button class="press" role="radio" data-mode="${k}">${ic(m.icon)}<b>${m.name}</b></button>`).join('')}</div><p aria-live="polite"></p>`;
@@ -4351,7 +4351,7 @@ for (const ev of ['online', 'offline']) addEventListener(ev, () => { if (!NATIVE
 if (NATIVE) {
   document.body.classList.add('native');
 }
-drawBands(); drawKnobs(); apply(); drawModes(); drawEqBits(); drawSearchHome();
+drawBands(); drawKnobs(); apply(); drawModes(); drawSound(); drawEqBits(); drawSearchHome();
 if (NATIVE) {
   tell('repeat', {mode: PP.repeat}); tell('warm');
   // If iOS reloaded the page while music kept playing, pick up where the player is.
@@ -4389,7 +4389,7 @@ function loudWhere(v) {
 }
 function modeSub(now) { return now === 'custom' ? `${loudNow()} of 100 · ${loudWhere(loudNow())}` : MODES[now].sub; }
 
-// Puts the slider in every card, and shows its level. Called by drawModes, and during a drag once per frame.
+// Puts the slider in every card, and shows its level. Called by drawSound, and during a drag once per frame.
 function drawLoud() {
   const on = modeNow() === 'custom', v = loudNow();
   document.querySelectorAll('[data-modes]').forEach(el => { if (!el.querySelector('.loud')) el.insertAdjacentHTML('beforeend', loudHtml()); });
