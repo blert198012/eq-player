@@ -41,5 +41,6 @@ kill $S; AUTO=1 node web-test/serve.js 8099 > /tmp/webt-server.log 2>&1 & S=$!  
 sleep 2; part test3HomeScreen 800
 yt; part test5YouTube 800
 part test6SoundCloud 600
+part test7SoundCloudApp 600
 kill $S 2>/dev/null
 sleep 2; [ -z "$bad" ] && echo "RESULT: everything passed" | tee -a /tmp/webt/report.txt || { echo "RESULT: failed:$bad" | tee -a /tmp/webt/report.txt; sleep 2; exit 1; }

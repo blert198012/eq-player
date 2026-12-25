@@ -19,7 +19,7 @@ Search once for YouTube and SoundCloud together, tap a song, and it plays with y
 
 ### The easy way on an iPhone: no install, no Apple ID, no computer
 
-Open https://eq-player.vercel.app in Safari, then Share → **Add to Home Screen**, with **Open as Web App** on. It opens like an app, without Safari's bar. Songs found on SoundCloud have your EQ and play on when the phone is locked. Songs that only YouTube has play in YouTube's own player, without the EQ.
+Open https://eq-player.vercel.app in Safari, then Share → **Add to Home Screen**, with **Open as Web App** on. It opens like an app, without Safari's bar. Songs found on SoundCloud have your EQ and play on when the phone is locked. Songs that SoundCloud has in full but keeps locked play in SoundCloud's own player, without the EQ. When SoundCloud only has a 30-second preview, YouTube's own player is used, also without the EQ.
 
 ### Extra: the EQ on YouTube songs in Safari
 
@@ -57,7 +57,7 @@ Apps installed with a free Apple ID stop opening after 7 days. SideStore or sibo
 
 ### Limits
 
-- SoundCloud releases with copy protection are hidden, because no app can put them through an EQ.
+- SoundCloud releases with copy protection can't go through an EQ. The iPhone app plays the same song from YouTube instead; the website uses SoundCloud's own player.
 - If YouTube refuses a song's audio, the app looks for the same song on SoundCloud and plays that with your EQ. Only the song itself counts, not remixes or sped-up copies, so many songs aren't there. Then it tries YouTube's own player, without the EQ, and says so. If that refuses too, the next song plays.
 - The app isn't in the App Store and is meant for personal use.
 
@@ -70,7 +70,7 @@ Open the page in Safari, then Share → Add to Home Screen.
 **Hosting it for free with [Vercel](https://vercel.com):** sign up with GitHub (Hobby plan), Add New → Project, import this repository and deploy. There's nothing to set. Every push to `main` updates the site.
 
 - A song is fetched, put through your EQ and handed to the phone as one finished sound, so it can go on with the screen locked. While you move the EQ you hear the change live.
-- Most hits from big labels are only previews on SoundCloud. Those play in YouTube's own player, without the EQ, and stop when you leave the page.
+- Many hits from big labels are on SoundCloud in full, but copy-protected. Those play in SoundCloud's own embedded player, which the EQ can't reach. Others are only 30-second previews there; those play in YouTube's own player, also without the EQ. Either can stop when you leave the page.
 - On a computer with Chrome or Edge, a small add-on (`eq-player-addon.zip`) puts the EQ, bass, treble and sound mode on songs in YouTube's own player. Settings → *EQ on YouTube songs* has the download and the steps. In Safari on an iPhone the same script (`eq-youtube.user.js`) is meant for the free **Userscripts** app; it has been tried on a real iPhone.
 
 There are no accounts: the library lives in the browser. Settings → *Back up* saves playlists, artists and EQ as a file, and *Restore a backup* loads it on another device or in the app.

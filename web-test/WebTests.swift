@@ -101,8 +101,11 @@ final class WebTests: XCTestCase {
         XCTAssertTrue(self.reach("DONE", 120), "didn't finish: " + self.step()); self.shot("yt-4")
     } }
     /// SoundCloud's own player inside a page (sc-test.html): which starts iOS allows. It only finds out, so nothing here has to work.
-    func test6SoundCloud() {
-        forget(); for _ in 0..<3 { open("http://localhost:8099/sc-test.html"); if reach("TAP1", 60) { break } }
+    func test6SoundCloud() { soundCloud("sc-test.html", "TAP1") }
+    /// The app itself: a tap on a song that only SoundCloud's own player can play.
+    func test7SoundCloudApp() { soundCloud("?scapp", "TAPROW") }
+    private func soundCloud(_ page: String, _ first: String) {
+        forget(); for _ in 0..<3 { open("http://localhost:8099/" + page); if reach(first, 90) { break } }
         var last = ""; let end = Date().addingTimeInterval(420)
         while Date() < end && last != "DONE" {
             let s = step(); if s == last { usleep(300_000); continue }; last = s; print("[look] " + s)

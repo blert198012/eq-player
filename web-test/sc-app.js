@@ -1,0 +1,30 @@
+// The app itself with SoundCloud's real player, on a phone: does the tap on a song start it in there? The song finder is made up here, so this doesn't
+// depend on YouTube; the uploads are real ones without a lock, because a simulator can't open locked ones. See test7SoundCloudApp in WebTests.swift.
+(() => {
+  const T0 = Date.now(), E = s => window.__E(s), wait = ms => new Promise(r => setTimeout(r, ms)), say = m => real('/log', {method: 'POST', body: ((Date.now() - T0) / 1000).toFixed(1) + ' ' + m}).catch(() => {}), step = t => say('STEP ' + t);
+  const real = window.fetch.bind(window), UP = [268755440, 300486600, 338559317], song = i => ({key: 'yLOCKED' + i + 'xxxx', yt: 'LOCKED' + i + 'xxxx', title: 'Locked ' + i, artist: 'Somebody', art: '', artBig: '', dur: 200, full: true});
+  window.fetch = async (u, o) => {
+    const x = new URL(String(u.url || u), location.href); if (!x.pathname.endsWith('/api/find')) return real(u, o);
+    const c = x.searchParams.get('c'), a = JSON.parse(x.searchParams.get('a') || '{}'), n = +(/LOCKED(\d)/.exec(a.yt || '') || /Locked (\d)/.exec(a.title || '') || [])[1];
+    return new Response(JSON.stringify(!c || c === 'up' || c === 'warm' ? true : c === 'resolve' ? {tries: [], dur: 200, title: a.title, artist: a.artist, acts: [a.artist], whole: {sc: UP[n], dur: 200}} : a.src === 'yt' ? [0, 1, 2].map(song) : a.src === 'whole' ? [{sc: UP[n], dur: 200}] : []), {headers: {'content-type': 'application/json'}});
+  };
+  // YouTube's player is made up too: it plays the second song and refuses the third.
+  const add = Element.prototype.appendChild; Element.prototype.appendChild = function (e) { if (e.src !== 'https://www.youtube.com/iframe_api') return add.call(this, e); setTimeout(() => { let s = -1; const set = (o, x) => { s = x; o.events.onStateChange({data: x}); };
+    window.YT = {Player: function (id, o) { this.loadVideoById = v => { s = -1; setTimeout(() => /LOCKED2/.test(v.videoId) ? o.events.onError({data: 150}) : set(o, 1), 200); }; this.playVideo = () => set(o, 1); this.pauseVideo = () => s === 1 && set(o, 2); this.stopVideo = () => { s = 0; }; this.getPlayerState = () => s; this.getCurrentTime = () => 5; this.getDuration = () => 200; this.seekTo = this.setVolume = this.mute = this.unMute = () => {}; this.isMuted = () => false; this.getIframe = () => ({contentWindow: {postMessage() {}}}); setTimeout(() => o.events.onReady({}), 50); }}; window.onYouTubeIframeAPIReady?.(); }, 100); return e; };
+  const until = async (x, ms) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (E(x)) return Date.now() - t; } catch {} await wait(60); } return -1; };
+  const ok = (y, m) => say((y ? 'ok   ' : 'FAIL ') + m), at = () => E('[mode, "on", SCP.on, "at", P.time().toFixed(1), "slow", !!SCP.slow, "ready", [...SPARE.values()].map(x => x.ready).join()].join(" ")');
+  // What's to be tapped is put in the middle of the screen, where the test taps.
+  const middle = async (sel, name, css = '{position:fixed!important;left:0!important;right:0!important;top:calc(50% - 40px)!important;height:80px!important;z-index:9999!important;margin:0!important;background:#333!important}') => { const st = document.createElement('style'); st.textContent = css && sel + css; document.head.append(st); await wait(300);
+    const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); say('     in the middle: ' + (e?.closest(sel) ? name : 'NOT ' + name + ' but ' + e?.outerHTML.slice(0, 80))); let hit; const got = new Promise(r => hit = r); addEventListener('click', () => { st.remove(); hit(); }, {once: true, capture: true}); await step('TAP' + name); await Promise.race([got, wait(30000)]); say('     tapped'); };
+  addEventListener('load', async () => { try {
+    ok(await until('FULL', 30000) >= 0, 'the app is up, ONETAP ' + E('ONETAP')); await wait(1500);
+    document.getElementById('navSearch').click(); await wait(800); const q = document.getElementById('q'); q.value = 'locked'; q.dispatchEvent(new Event('input', {bubbles: true})); q.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); q.form?.requestSubmit?.(); 
+    let n = await until(`document.querySelectorAll('#rList .row').length > 2`, 20000); ok(n >= 0, 'results after ' + n + ' ms'); q.blur(); n = await until('[...SPARE.values()].some(x => x.ready)', 40000); ok(n >= 0, 'the player of the first one is ready ' + n + ' ms later');
+    const row = '.row[data-key="yLOCKED0xxxx"]', r0 = document.querySelector(row).getBoundingClientRect(); document.getElementById('rList').style.marginTop = innerHeight / 2 - r0.top - r0.height / 2 + 'px'; await middle(row, 'ROW', ''); n = await until('mode === "sc" && SCP.on', 15000); ok(n >= 0, `1 one tap on the song: SoundCloud's player sounds after ${n} ms (${at()})`); await wait(3000); say('     goes on: ' + at());
+    E('(playIdx(1), 1)'); await wait(500); say('     the next one by itself: ' + at()); n = await until('mode === "yt" && SPARE.size && [...SPARE.values()][0].ready && document.querySelector("[data-sc]")', 40000); ok(n >= 0, 'the next one by itself: YouTube, and the offer is there after ' + n + ' ms');
+    E('(openFull(), 1)'); await wait(1200); await middle('[data-sc]', 'OFFER'); n = await until('mode === "sc" && SCP.on', 15000); ok(n >= 0, `2 "Play it from SoundCloud": sounds after ${n} ms (${at()})`); await wait(2000); say('     goes on: ' + at());
+    E('(playIdx(2), 1)'); n = await until('mode === "sc" && (SCP.slow || SCP.on)', 20000); ok(n >= 0, `YouTube refuses the third: SoundCloud's player has it after ${n} ms, a tap is ${E('SCP.on') ? 'not ' : ''}needed`); await wait(800);
+    const box = document.getElementById('fArtBox'), b = box.getBoundingClientRect(); box.style.position = 'relative'; box.style.top = innerHeight / 2 - b.top - b.height / 2 + 'px'; await step('TAPCOVER'); n = await until('SCP.on', 40000); ok(n >= 0, `3 a tap on the cover: sounds ${n} ms after it was asked for (${at()})`);
+    await step('DONE');
+  } catch (e) { await say('FAIL ' + e.message); await step('DONE'); } });
+})();
