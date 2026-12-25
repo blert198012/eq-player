@@ -1,0 +1,25 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SoundCloud's player</title>
+<style>body{margin:0;background:#222}#b{position:fixed;left:10%;right:10%;top:35%;height:30%;font-size:40px;z-index:9}iframe{position:fixed;left:0;top:20%;width:100%;height:60%;border:0}</style><button id="b">WAIT</button>
+<script>
+// Which starts does iOS allow SoundCloud's own player inside another page? With a tap, with a tap handed on, by itself, and while the page is away.
+const T0 = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms)), say = m => fetch('/log', {method: 'POST', body: ((Date.now() - T0) / 1000).toFixed(1) + ' ' + m}).catch(() => {});
+const b = document.getElementById('b'), step = t => { b.textContent = t; b.hidden = !/^TAP/.test(t) || t === 'TAPIN'; return say('STEP ' + t); }, SONGS = [268755440, 300486600, 338559317];
+let f, pos = -1, seen = [], ready, auto;
+const send = (m, v) => f.contentWindow.postMessage(JSON.stringify({method: m, value: v}), 'https://w.soundcloud.com');
+addEventListener('message', e => { if (e.origin !== 'https://w.soundcloud.com' || e.source !== f?.contentWindow) return; let d; try { d = JSON.parse(e.data); } catch { return; }
+  if (d.method === 'playProgress') pos = d.value.currentPosition; else seen.push(d.method); if (d.method === 'ready') { ready?.(); for (const x of ['play', 'pause', 'finish', 'playProgress', 'error']) send('addEventListener', x); if (auto) send('play'); } });
+function mk(i, by) { const old = f; auto = by; f = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media'; f.src = 'https://w.soundcloud.com/player/?visual=true&hide_related=true&show_comments=false&auto_play=' + by + '&url=' + encodeURIComponent('https://api.soundcloud.com/tracks/' + SONGS[i]); pos = -1; seen = []; const p = new Promise(r => ready = r); old?.remove(); document.body.append(f); return p; }
+const plays = async (what, secs = 15) => { const t = Date.now(); while (Date.now() - t < secs * 1000 && !(pos > 400)) await wait(100); const y = pos > 400; say((y ? 'ok   ' : '---- ') + what + ': ' + (y ? 'plays after ' + (Date.now() - t) + ' ms' : 'no sound in ' + secs + ' s') + ' (' + seen.join(' ') + ')' + (document.hidden ? ' while away' : '')); return y; };
+const tapped = t => new Promise(r => { b.onclick = () => { b.onclick = null; r(); }; step(t); });
+const onTap = (t, go) => new Promise(r => { b.onclick = () => { b.onclick = null; go(); b.hidden = true; say('     tapped'); r(); }; step(t); });
+document.addEventListener('visibilitychange', () => say(document.hidden ? '--- hidden' : '--- shown'));
+(async () => {
+  await onTap('TAP1', () => mk(0, true)); if (!await plays('1 a tap makes the player')) { step('TAPIN'); await plays('1b then a tap on the player itself', 25); }
+  mk(1, true); await plays('2 the next song by itself');
+  await Promise.race([mk(2, false), wait(15000)]); await wait(4000); await onTap('TAP2', () => send('play')); if (!await plays('3 it was ready, and a tap is handed on')) { step('TAPIN'); await plays('3b then a tap on the player itself', 25); }
+  mk(0, true); await plays('4 the next song by itself');
+  if (!(pos > 400)) { step('TAPIN'); await plays('4b then a tap on the player itself', 25); }
+  await step('HOME'); while (!document.hidden) await wait(200); await wait(2000); const x = pos; await wait(8000); say((pos - x > 5000 ? 'ok   ' : '---- ') + '5 away from the page it goes on: ' + ((pos - x) / 1000).toFixed(1) + ' s in 8 s');
+  mk(1, true); await plays('6 the next song by itself'); await step('BACK'); while (document.hidden) await wait(200); await wait(3000); say('     back: at ' + pos); await step('DONE');
+})().catch(e => say('FAIL ' + e.message));
+</script>

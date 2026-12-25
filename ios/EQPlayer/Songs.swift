@@ -256,7 +256,7 @@ final class Songs {
         var mime = ""
         let dur = (r["dur"] as? NSNumber)?.doubleValue ?? (t["dur"] as? NSNumber)?.doubleValue ?? 0
         let began = Date(), making = Flag()
-        var made = 0, nextAt = 20.0
+        var made = 0, nextAt = 10.0
         do {
             // Pieces are written in order as they arrive. The first comes alone, so a slow connection can start
             // playing it soon; then up to 6 at once.
@@ -278,7 +278,7 @@ final class Songs {
                     while asked < parts.count, asked - done < min(6, done + 1) { ask() }
                     // Taking a while: hand over what is here, and again each time it has doubled.
                     let secs = dur * p
-                    if next < parts.count, secs >= nextAt, Date().timeIntervalSince(began) > 1.5, !making.on, self.wanted == key {
+                    if next < parts.count, secs >= nextAt, Date().timeIntervalSince(began) > 0.8, !making.on, self.wanted == key {
                         made += 1
                         nextAt = secs * 2
                         let e = (r["ext"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? Songs.ext(mime: mime, url: parts[0])

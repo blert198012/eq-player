@@ -1,0 +1,39 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The graphics chip</title><body style="background:#222"><script>
+// Can a page (and a worker of it) use the graphics chip here, and what does it offer? "Voice only" wants to run its network on it.
+const T0 = Date.now(), say = m => fetch('/log', {method: 'POST', body: ((Date.now() - T0) / 1000).toFixed(1) + ' ' + m}).catch(() => {});
+const look = async () => {
+  if (!navigator.gpu) return 'no navigator.gpu';
+  const a = await navigator.gpu.requestAdapter({powerPreference: 'high-performance'}); if (!a) return 'no adapter';
+  const l = a.limits, half = a.features.has('shader-f16'), d = await a.requestDevice({requiredFeatures: half ? ['shader-f16'] : [], requiredLimits: {maxBufferSize: l.maxBufferSize, maxStorageBufferBindingSize: l.maxStorageBufferBindingSize}});
+  // a hundred million multiply-adds, to see that it really counts
+  const n = 1 << 20, st = GPUBufferUsage.STORAGE, b = d.createBuffer({size: n * 4, usage: st | GPUBufferUsage.COPY_SRC}), r = d.createBuffer({size: 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ});
+  const p = await d.createComputePipelineAsync({layout: 'auto', compute: {entryPoint: 'main', module: d.createShaderModule({code: '@group(0) @binding(0) var<storage, read_write> o: array<f32>; @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3u) { var x = f32(g.x & 1023u) / 1024.0; for (var i = 0; i < 100; i++) { x = x * 0.5 + 0.25; } o[g.x] = x; }'})}});
+  const t = performance.now(), e = d.createCommandEncoder(), c = e.beginComputePass(); c.setPipeline(p); c.setBindGroup(0, d.createBindGroup({layout: p.getBindGroupLayout(0), entries: [{binding: 0, resource: {buffer: b}}]})); c.dispatchWorkgroups(n / 64); c.end(); e.copyBufferToBuffer(b, 0, r, 0, 16); d.queue.submit([e.finish()]);
+  await r.mapAsync(GPUMapMode.READ); const v = new Float32Array(r.getMappedRange())[3];
+  return `works (${v}, ${(performance.now() - t).toFixed(1)} ms), f16 ${half}, buffer ${l.maxBufferSize / 1048576} MB, bound ${l.maxStorageBufferBindingSize / 1048576} MB, in a group ${l.maxComputeWorkgroupStorageSize}, ${JSON.stringify([a.info?.vendor, a.info?.architecture, a.info?.device, a.info?.description])}, features ${[...a.features].join(' ')}`;
+};
+(async () => {
+  await say('STEP RUN'); await say('---- in the page: ' + await look().catch(e => 'FAILS: ' + e.message));
+  const w = new Worker(URL.createObjectURL(new Blob([`const look = ${look};look().catch(e => 'FAILS: ' + e.message).then(m => postMessage(m))`])));
+  await say('---- in a worker: ' + await Promise.race([new Promise(r => { w.onmessage = e => r(e.data); w.onerror = e => r('FAILS: ' + e.message); }), new Promise(r => setTimeout(r, 20000, 'no answer'))]));
+  // The engine of "Voice only", on a made-up spectrum: is its answer the one of the original network (gpu-ref.bin has every 511th number of it)?
+  const get = async u => (await fetch(u)).arrayBuffer(); let fine = true;
+  if (navigator.gpu && await navigator.gpu.requestAdapter()) try {
+    await new Promise((ok, no) => { const c = document.createElement('script'); c.src = 'voice2-worker.js'; c.onload = ok; c.onerror = no; document.head.append(c); });
+    const bin = await get('voice2.bin'), ref = new Float32Array(await get('gpu-ref.bin')), x = new Float32Array(256 * 2048 * 4);
+    for (let i = 0; i < x.length; i++) x[i] = Math.sin(i * .37 + i % 97 * .9) * 25 * Math.exp(-(i >> 2 & 2047) / 160) * (1 + Math.sin((i >> 13) * .21));
+    for (const half of [true, false]) {
+      let t = performance.now(); const net = await VOICE2.network(bin, half), made = performance.now() - t, ms = []; let o;
+      for (let i = 0; i < 4; i++) { t = performance.now(); o = await net.run(x); ms.push(Math.round(performance.now() - t)); }
+      let d = 0, e = 0; ref.forEach((v, i) => { d += (o[i * 511] - v) ** 2; e += v * v; }); const db = 10 * Math.log10(d / e); if (!(db < -35)) fine = false;
+      await say(`---- the engine (half ${net.half}): off by ${db.toFixed(1)} dB, ready after ${Math.round(made)} ms, one look (5.2 s of music) in ${ms} ms${net.dead ? ', ' + net.dead : ''}`); net.d.destroy(); if (!net.half) break;
+    }
+    // And as the app uses it: 10 seconds of sound, in a worker
+    const v = new Worker('voice2-worker.js'), ask = (m, t) => new Promise((ok, no) => { v.onmessage = e => { if (e.data.t === 'fail') no(new Error(e.data.why)); else if (e.data.t !== 'load') ok(e.data); }; v.onerror = e => no(new Error(e.message)); v.postMessage(m); });
+    const r = await ask({t: 'load', bin: 'voice2.bin'}), L = Float32Array.from({length: 524288}, (_, i) => Math.sin(i * .03) * .3 * (1 + Math.sin(i * .0003)) + Math.sin(i * .1) * .1), l = [];
+    for (let i = 0; i < 3; i++) l.push(Math.round((await ask({t: 'run', id: i, L: L.slice(), R: L.slice(), a: 41644, b: 41644 + 441000})).ms));
+    await say(`---- in a worker: ready after ${Math.round(r.ms)} ms, half ${r.half}, 10 seconds of music in ${l} ms`);
+  } catch (e) { fine = false; await say('---- the engine FAILS: ' + e.message.slice(0, 600)); }
+  await say(fine ? 'ok   looked' : 'FAIL the engine'); await say('STEP DONE');
+})();
+</script>

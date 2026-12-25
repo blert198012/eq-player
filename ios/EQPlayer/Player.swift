@@ -319,7 +319,8 @@ final class Player {
         // The page can be a song behind when it just woke up: stay with the song that is on.
         let on = current.map { Songs.key($0) }
         queue = q
-        index = Songs.key(q[i]) == on ? i : q.firstIndex { Songs.key($0) == on } ?? i
+        // The same song can be in there twice: the one nearest to where the page is.
+        index = Songs.key(q[i]) == on ? i : q.indices.filter { Songs.key(q[$0]) == on }.min { abs($0 - i) < abs($1 - i) } ?? i
         prefetchNext()
         changed()
     }

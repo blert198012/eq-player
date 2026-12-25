@@ -85,7 +85,40 @@ final class WebTests: XCTestCase {
         follow(safari, "safari") { safari.activate() }
     }
     /// Safari's Share > Add to Home Screen, then the same from its icon.
-    func test3HomeScreen() {
+    func test3HomeScreen() { fromHome { icon in
+        self.follow(nil, "app") {
+            XCUIDevice.shared.press(.home); sleep(1)
+            XCTAssertTrue(self.find(icon), "the icon is gone"); icon.tap()
+        }
+    } }
+    /// YouTube's own player inside the Home Screen app, in turn with SoundCloud songs.
+    func test5YouTube() { fromHome { icon in
+        XCTAssertTrue(self.reach("START", 90), "the page isn't ready: " + self.step()); sleep(2)
+        for _ in 0..<5 { self.home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); if self.reach("RUNNING", 6) || self.step() != "START" { break } }
+        sleep(15); self.shot("yt-1")
+        XCTAssertTrue(self.reach("HOME", 200), "didn't come to HOME: " + self.step()); self.shot("yt-2"); XCUIDevice.shared.press(.home)
+        XCTAssertTrue(self.reach("BACK", 90), "didn't get through HOME: " + self.step()); XCTAssertTrue(self.find(icon), "the icon is gone"); icon.tap(); sleep(3); self.shot("yt-3")
+        XCTAssertTrue(self.reach("DONE", 120), "didn't finish: " + self.step()); self.shot("yt-4")
+    } }
+    /// SoundCloud's own player inside a page (sc-test.html): which starts iOS allows. It only finds out, so nothing here has to work.
+    func test6SoundCloud() { soundCloud("sc-test.html", "TAP1") }
+    /// The app itself: a tap on a song that only SoundCloud's own player can play.
+    func test7SoundCloudApp() { soundCloud("?scapp", "TAPROW") }
+    /// What the graphics chip gives a page, for "Voice only".
+    func test8Gpu() { soundCloud("gpu-test.html", "RUN") }
+    private func soundCloud(_ page: String, _ first: String) {
+        forget(); for _ in 0..<3 { open("http://localhost:8099/" + page); if reach(first, 90) { break } }
+        var last = ""; let end = Date().addingTimeInterval(420)
+        while Date() < end && last != "DONE" {
+            let s = step(); if s == last { usleep(300_000); continue }; last = s; print("[look] " + s)
+            if s.hasPrefix("TAP") { sleep(1); for e in [safari.popovers.buttons.firstMatch, any(safari, "Close")] where e.exists && e.isHittable { e.tap(); sleep(1); break }      // a tip of Safari's own takes the tap otherwise
+                shot("sc-" + s); safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(3); shot("sc-" + s + "-after") }
+            if s == "HOME" { XCUIDevice.shared.press(.home) }
+            if s == "BACK" { safari.activate() }
+        }
+        XCTAssertEqual(last, "DONE")
+    }
+    private func fromHome(_ then: (XCUIElement) -> Void) {
         forget(); open("http://localhost:8099/")
         guard let menu = bar("Share") ?? bar("More") ?? bar("Page Menu") else { list("no menu"); return XCTFail("no menu in Safari's bar") }
         let direct = menu.label == "Share"; menu.tap()
@@ -107,9 +140,31 @@ final class WebTests: XCTestCase {
         let icon = home.icons["EQ Player"].firstMatch
         let there = find(icon)
         shot("add-icon"); XCTAssertTrue(there, "no icon"); forget(); icon.tap()          // Safari's page has left its own START
-        follow(nil, "app") {
-            XCUIDevice.shared.press(.home); sleep(1)
-            XCTAssertTrue(find(icon), "the icon is gone"); icon.tap()
+        then(icon)
+    }
+    /// Hides Safari's bar with its own menu, then uses the app's buttons, which sit where the bar was.
+    func test4Bar() {
+        forget(); open("http://localhost:8099/"); sleep(4); shot("bar-1before"); list("before")
+        func shown() -> Bool { ["Page Menu", "Share", "More", "Tabs"].contains { bar($0)?.isHittable == true } }
+        func hide(_ n: String) -> Bool {
+            guard let menu = bar("Page Menu") ?? bar("More") else { list("no menu " + n); return false }
+            print("[look] menu button: \(menu.label) at \(menu.frame)"); menu.tap(); sleep(2); shot("bar-menu" + n); list("the menu " + n)
+            var h = wait(["Hide Toolbar"], 4)
+            if h == nil, let more = safari.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] 'More' AND elementType != 48")).allElementsBoundByIndex.last(where: { $0.isHittable }) {
+                print("[look] More at \(more.frame)"); more.tap(); sleep(2); shot("bar-more" + n); list("after More " + n); h = wait(["Hide Toolbar"], 6)
+            }
+            guard let x = h else { return false }
+            print("[look] Hide Toolbar at \(x.frame)"); x.tap(); sleep(3); return true
         }
+        guard hide("1") else { return XCTFail("no Hide Toolbar") }
+        shot("bar-2hidden"); print("[look] bar shown after hiding: \(shown())")
+        for name in ["Search", "Library", "Equalizer", "Home"] {
+            let b = safari.webViews.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", name)).allElementsBoundByIndex.last { $0.isHittable && $0.frame.midY > safari.frame.height - 130 }
+            print("[look] \(name): \(b.map { "\($0.frame)" } ?? "none")"); b?.tap(); sleep(2); shot("bar-3" + name); print("[look] bar shown after \(name): \(shown())")
+        }
+        safari.swipeUp(); sleep(1); safari.swipeDown(); sleep(1); print("[look] bar shown after scrolling: \(shown())")
+        XCUIDevice.shared.press(.home); sleep(2); safari.activate(); sleep(3); shot("bar-4again"); print("[look] bar shown after leaving and coming back: \(shown())")
+        XCUIDevice.shared.system.open(URL(string: "http://localhost:8099/")!); sleep(6); shot("bar-5link"); print("[look] bar shown after opening the address again: \(shown())")
+        if !shown() { safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.995)).tap(); sleep(2); shot("bar-6back"); print("[look] bar shown after a tap at the bottom edge: \(shown())") }
     }
 }

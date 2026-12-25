@@ -114,10 +114,11 @@
   window.addEventListener('message', e => {
     if (e.source !== window.parent || !e.data || e.data.eqp !== 'set' || e.origin !== APP) return;
     const v = read(e.data); if (!v) return;
-    cfg = v; apply(); attach(); report(status || 'waiting');
+    cfg = v; apply(); attach(); report(status || 'waiting'); watch();
   });
   for (const ev of ['touchend', 'click', 'play', 'playing', 'loadeddata']) document.addEventListener(ev, attach, true);
-  setInterval(attach, 700);
+  // Looks every 0.7 s for a song to take over, but only once EQ Player has sent its settings: before that there's nothing to do.
+  let poll = 0; const watch = () => { if (!poll) poll = setInterval(attach, 700); };
   report('here');                                            // so EQ Player knows it's there before a song is tapped
 
   /* The hidden frame: gives EQ Player the sound of a song.
