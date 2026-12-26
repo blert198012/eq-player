@@ -1,5 +1,5 @@
 /* eqp-api: 2 */
-/* eqp-ver: 13 */
+/* eqp-ver: 14 */
 // EQ Player network logic for the iPhone app. Runs inside the app's own JavaScript engine
 // (JavaScriptCore), not in the web page, so it is not limited by browser CORS rules and keeps
 // working while the phone is locked. It only finds songs and works out where their audio is;
@@ -389,9 +389,11 @@ var EQR = (function () {
       paced = paced.concat(asIs.filter(function (r) { var k = dur / secs(r); return /reverb/i.test(r.title) && !/reverb/i.test(title) && fits(r) && byIt(r) && !changed(dry(r)) && !scLocked(r) && had.indexOf(r.id) < 0 && k > .6 && k < 1.67 && extra(dry(r)) < 2 && paced.indexOf(r) < 0 && picks.indexOf(r) < 0; })
         .sort(function (x, y) { return (y.playback_count || 0) - (x.playback_count || 0); }).slice(0, 3).map(function (r) { return Object.assign({}, r, {wet: true}); })); }
     var usable = async function (l) { return (await Promise.all(l.map(function (r) {
-      return resolveSoundCloud(r.id, null, r, t.mp3).then(function (o) { return o.secs ? Object.assign({sc: r.id, dur: o.dur, parts: o.parts, secs: o.secs, by: (r.user || {}).id, named: whos.length > 0 && byIt(r), more: extra(r)}, r.wet ? {wet: true} : {}) : null; }, function (e) { log('sc ' + r.id + ': ' + e.message); return null; });
+      return resolveSoundCloud(r.id, null, r, t.mp3).then(function (o) { return o.secs ? Object.assign({sc: r.id, dur: o.dur, parts: o.parts, secs: o.secs, by: (r.user || {}).id, named: whos.length > 0 && byIt(r), more: extra(r)}, r.wet ? {wet: true} : {}, /96k|64k/.test(o.via || '') ? {low: true} : {}) : null; }, function (e) { log('sc ' + r.id + ': ' + e.message); return null; });
     }))).filter(Boolean); };
-    var two = await Promise.all([usable(picks), usable(paced)]), tries = two[0];
+    // Of uploads that are as likely, those with the better sound file first (160 instead of 96 kbit/s).
+    var clear = function (l, kind) { return l.map(function (x, i) { return [kind(x), x.low ? 1 : 0, i, x]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; }).map(function (x) { return x[3]; }); };
+    var two = await Promise.all([usable(picks), usable(paced)]), tries = clear(two[0], function (x) { return own && x.sc === own.id ? 0 : len && Math.abs(x.dur - len) / len <= .02 ? 1 : 2; }); two[1] = clear(two[1], function (x) { return x.wet ? 1 : 0; });
     return {tries: tries, slow: two[1], same: ref ? [] : await sameNames(asIs.filter(function (r) { return !guest(r); }), acts, title, dur || t.dur || 0, tries, t.mp3), ref: ref, clip: clip && clip.url || '', dur: Math.round(dur * 10) / 10, title: title, artist: by, acts: acts, whole: whole};
   }
 

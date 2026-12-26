@@ -50,7 +50,7 @@
     const shape = shaper(c);
     pre.gain.value = Math.pow(10, v.pre / 20); nodes.forEach((b, i) => { b.gain.value = v.g[i]; }); bass.gain.value = v.bass; treb.gain.value = v.treble;
     // A phone's speaker can't play deep bass. What it can play are the overtones, and the ear hears the deep note in them. So
-    // when the bass is turned up, overtones of what's below 110 Hz are added.
+    // when the bass is turned up, overtones of what's below 110 Hz could be added. Off (over: 0): on headphones it was the biggest dirt in the sound.
     const over = c.createGain(); over.gain.value = v.over;
     const row = (...l) => l.reduce((a, b) => (a.connect(b), b));
     row(src, pre, ...nodes, bass, treb, sum);

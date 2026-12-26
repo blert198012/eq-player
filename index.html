@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EQ Player">
 <title>EQ Player</title>
-<meta name="build" content="90d58411a6d7">
-<!-- iPhone app: eqp-api: 2 / eqp-ver: 59 (raise eqp-ver when changing this file so the app picks it up) -->
+<meta name="build" content="1d06a68472eb">
+<!-- iPhone app: eqp-api: 2 / eqp-ver: 60 (raise eqp-ver when changing this file so the app picks it up) -->
 <!-- Font: Figtree (SIL Open Font License). Icons: Lucide (ISC License). -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -1347,7 +1347,7 @@ function chain(c, src, v) {
   const shape = shaper(c);
   pre.gain.value = Math.pow(10, v.pre / 20); nodes.forEach((b, i) => { b.gain.value = v.g[i]; }); bass.gain.value = v.bass; treb.gain.value = v.treble;
   // A phone's speaker can't play deep bass. What it can play are the overtones, and the ear hears the deep note in them. So
-  // when the bass is turned up, overtones of what's below 110 Hz are added.
+  // when the bass is turned up, overtones of what's below 110 Hz could be added. Off (over: 0): on headphones it was the biggest dirt in the sound.
   const over = c.createGain(); over.gain.value = v.over;
   const row = (...l) => l.reduce((a, b) => (a.connect(b), b));
   row(src, pre, ...nodes, bass, treb, sum);
@@ -1394,7 +1394,7 @@ function eqValues() {
   // Bass and treble add less where the sliders are far up already: more would only bury the singing and crackle.
   const left = (...a) => Math.min(16, 26 - Math.max(0, ...a)), bass = S.bassOn ? S.bass * left(g[0], g[1]) : 0, treble = S.bassOn ? S.treble * left(g[6], g[7]) : 0;
   const peak = Math.max(0, ...g) + Math.max(bass, treble) * 0.6;
-  return {g, bass, treble, pre: S.hr ? -peak * 0.4 : 0, over: Math.min(2.6, Math.max(0, bass / 6.5, g[0] / 10, g[1] / 10)), mode: modeNow() === 'airpods' ? undefined : modeNow(), lv: modeNow() === 'custom' ? loudNow() : undefined, vox: voxOn() || undefined};
+  return {g, bass, treble, pre: S.hr ? -peak * 0.6 : 0, over: 0, mode: modeNow() === 'airpods' ? undefined : modeNow(), lv: modeNow() === 'custom' ? loudNow() : undefined, vox: voxOn() || undefined};
 }
 // For players with their own limiter: how loud the mode is goes into the volume before it.
 const eqThere = () => { const v = eqValues(); return {...v, pre: v.pre + soundOf(v).add}; };
@@ -2428,9 +2428,25 @@ function printDiff(a, b, from = 0, secs = 10) {
 // A wave (44.1 kHz, one channel) played k times as fast: sample i of the result is sample i * k of the wave.
 function faster(x, k) { const n = Math.max(0, Math.floor((x.length - 1) / k)), o = new Float32Array(n); for (let i = 0; i < n; i++) { const p = i * k, j = p | 0; o[i] = x[j] + ((x[j + 1] ?? x[j]) - x[j]) * (p - j); } return o; }
 // Decoded sound at another speed: sample j of the result is sample j / k of the upload, so it runs at the original speed.
+// Between two samples it takes 32 around that place, weighted (a windowed sinc). A straight line between two dulls the highs and adds noise.
+const SINC = new Map();
+function sincFor(k) {
+  const cut = Math.min(1, k) * .96, id = cut.toFixed(4); if (SINC.has(id)) return SINC.get(id);
+  const w = new Float32Array(514 * 32); for (let p = 0; p <= 512; p++) { let sum = 0; for (let t = 0; t < 32; t++) { const d = t - 15 - p / 512, y = Math.PI * d * cut, u = d / 16, h = Math.abs(u) >= 1 ? 0 : .42 + .5 * Math.cos(Math.PI * u) + .08 * Math.cos(2 * Math.PI * u); sum += w[p * 32 + t] = (y ? Math.sin(y) / y : 1) * h; } for (let t = 0; t < 32; t++) w[p * 32 + t] /= sum; }
+  if (SINC.size > 3) SINC.clear(); SINC.set(id, w); return w;
+}
 function stretch(pcm, k, rate) {
-  const n = Math.floor((pcm.length - 1) * k) + 1, out = [];
-  for (let c = 0; c < pcm.numberOfChannels; c++) { const x = pcm.getChannelData(c), o = new Float32Array(n); for (let j = 0; j < n; j++) { const p = j / k, i = p | 0; o[j] = x[i] + ((x[i + 1] ?? x[i]) - x[i]) * (p - i); } out.push(o); }
+  const n = Math.floor((pcm.length - 1) * k) + 1, out = [], w = sincFor(k), seen = new Map();
+  for (let c = 0; c < pcm.numberOfChannels; c++) {
+    const x = pcm.getChannelData(c), last = x.length - 1; if (seen.has(x)) { out.push(seen.get(x)); continue; } const o = new Float32Array(n);
+    for (let j = 0; j < n; j++) {
+      const p = j / k, i = p | 0, q = (p - i) * 512, h = q | 0, m = q - h, at = h * 32, from = i - 15; let a = 0, b = 0;
+      if (from >= 0 && from + 31 <= last) for (let t = 0; t < 32; t++) { const v = x[from + t]; a += v * w[at + t]; b += v * w[at + 32 + t]; }
+      else for (let t = 0; t < 32; t++) { const v = x[Math.max(0, Math.min(last, from + t))]; a += v * w[at + t]; b += v * w[at + 32 + t]; }
+      o[j] = a + (b - a) * m;
+    }
+    seen.set(x, o); out.push(o);
+  }
   return {length: n, numberOfChannels: out.length, duration: n / rate, getChannelData: c => out[c]};
 }
 
