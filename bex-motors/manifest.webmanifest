@@ -1,0 +1,13 @@
+{
+  "name": "Bex Motors",
+  "short_name": "Bex Motors",
+  "description": "Offline workshop reference for one mechanic.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f4f1",
+  "theme_color": "#8a4400",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
